@@ -35,6 +35,7 @@ export class AnalysisAggregator {
   private fen: string;
   private startedAtMs: number;
   private readonly latestLines = new Map<ParsedInfoLine['multipv'], ParsedInfoLine>();
+  private maxDepth = 0;
   private nodes?: number;
   private nps?: number;
 
@@ -47,12 +48,15 @@ export class AnalysisAggregator {
     this.fen = fen;
     this.startedAtMs = Date.now();
     this.latestLines.clear();
+    this.maxDepth = 0;
     this.nodes = undefined;
     this.nps = undefined;
   }
 
   accept(info: ParsedInfoLine): void {
-    this.latestLines.set(info.multipv, info);
+    if (info.depth !== undefined) {
+      this.maxDepth = Math.max(this.maxDepth, info.depth);
+    }
 
     if (info.nodes !== undefined) {
       this.nodes = info.nodes;
@@ -60,6 +64,10 @@ export class AnalysisAggregator {
 
     if (info.nps !== undefined) {
       this.nps = info.nps;
+    }
+
+    if (info.pv.length > 0) {
+      this.latestLines.set(info.multipv, info);
     }
   }
 
@@ -71,7 +79,7 @@ export class AnalysisAggregator {
     const message: AnalysisUpdateMessage = {
       type: 'analysis_update',
       fen: this.fen,
-      maxDepth: maxDepth(lines),
+      maxDepth: this.maxDepth,
       elapsedMs: Date.now() - this.startedAtMs,
       lines,
       debug: {
@@ -107,7 +115,7 @@ function toAnalysisLine(info: ParsedInfoLine): AnalysisLine {
 function firstMoveArrows(info: ParsedInfoLine): AnalysisArrow[] {
   const firstMove = info.pv[0];
 
-  if (firstMove === undefined || firstMove.length < 4) {
+  if (firstMove === undefined || !/^[a-i][0-9][a-i][0-9]$/.test(firstMove)) {
     return [];
   }
 
@@ -118,8 +126,4 @@ function firstMoveArrows(info: ParsedInfoLine): AnalysisArrow[] {
       rank: info.multipv
     }
   ];
-}
-
-function maxDepth(lines: AnalysisLine[]): number {
-  return lines.reduce((currentMax, line) => Math.max(currentMax, line.depth), 0);
 }

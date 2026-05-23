@@ -24,6 +24,7 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
 export const analysisArrowSchema = z.object({
   from: z.string().min(2),
   to: z.string().min(2),
+  rank: multiPvSchema,
   color: z.string().min(1).optional()
 });
 
@@ -48,7 +49,16 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('analysis_update'),
     fen: z.string().min(1),
-    lines: z.array(analysisLineSchema)
+    maxDepth: z.number().int().nonnegative(),
+    elapsedMs: z.number().int().nonnegative(),
+    nodes: z.number().int().nonnegative().optional(),
+    nps: z.number().int().nonnegative().optional(),
+    lines: z.array(analysisLineSchema),
+    debug: z
+      .object({
+        lineCount: z.number().int().nonnegative()
+      })
+      .optional()
   }),
   z.object({
     type: z.literal('analysis_error'),

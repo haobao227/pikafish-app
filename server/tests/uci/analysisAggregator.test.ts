@@ -52,6 +52,30 @@ describe('AnalysisAggregator', () => {
     }
   });
 
+  test('keeps displayed pv lines when later stats-only info arrives', () => {
+    const aggregator = new AnalysisAggregator('startpos');
+    aggregator.accept(mustParse('info depth 8 multipv 1 score cp 12 nodes 100 nps 200 pv h2e2'));
+    aggregator.accept(mustParse('info depth 12 multipv 1 nodes 500 nps 900'));
+
+    expect(aggregator.snapshot()).toMatchObject({
+      maxDepth: 12,
+      nodes: 500,
+      nps: 900,
+      lines: [
+        {
+          multipv: 1,
+          depth: 8,
+          scoreCp: 12,
+          pv: ['h2e2'],
+          raw: 'info depth 8 multipv 1 score cp 12 nodes 100 nps 200 pv h2e2'
+        }
+      ],
+      debug: {
+        lineCount: 1
+      }
+    });
+  });
+
   test('sorts lines by multipv rank and emits arrows', () => {
     const aggregator = new AnalysisAggregator('startpos');
     aggregator.accept(mustParse('info depth 7 multipv 3 score mate 2 pv a0a1 b0b1'));
@@ -70,6 +94,15 @@ describe('AnalysisAggregator', () => {
       mate: 2,
       scoreCp: undefined
     });
+  });
+
+  test('does not emit arrows for malformed first moves', () => {
+    for (const firstMove of ['zzzz', 'hxe2', 'h2e2junk']) {
+      const aggregator = new AnalysisAggregator('startpos');
+      aggregator.accept(mustParse(`info depth 8 multipv 1 score cp 50 pv ${firstMove}`));
+
+      expect(aggregator.snapshot().lines[0]?.arrows).toEqual([]);
+    }
   });
 
   test('reset clears lines and starts elapsed time over for the new fen', () => {

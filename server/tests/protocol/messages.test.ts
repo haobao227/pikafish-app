@@ -72,21 +72,28 @@ describe('server protocol messages', () => {
     });
   });
 
-  test('accepts analysis_update messages with raw and pvCn fields', () => {
+  test('accepts aggregator-shaped analysis_update messages', () => {
     const message = {
       type: 'analysis_update',
       fen: 'startpos',
+      maxDepth: 12,
+      elapsedMs: 1250,
+      nodes: 300,
+      nps: 400,
       lines: [
         {
           multipv: 1,
           depth: 12,
           scoreCp: 35,
           pv: ['h2e2', 'h9g7'],
-          pvCn: ['炮二平五', '马8进7'],
-          arrows: [{ from: 'h2', to: 'e2', color: 'best' }],
+          pvCn: ['h2e2', 'h9g7'],
+          arrows: [{ from: 'h2', to: 'e2', rank: 1 }],
           raw: 'info depth 12 multipv 1 score cp 35 pv h2e2 h9g7'
         }
-      ]
+      ],
+      debug: {
+        lineCount: 1
+      }
     };
 
     expect(serverMessageSchema.parse(message)).toEqual(message);
