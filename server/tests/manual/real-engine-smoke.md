@@ -8,9 +8,11 @@ access key.
 
 1. From the repository root, copy the server environment template:
 
-   ```sh
-   cp server/.env.example server/.env
+   ```powershell
+   Copy-Item server/.env.example server/.env
    ```
+
+   In Git Bash, `cp server/.env.example server/.env` is also fine.
 
 2. Edit `server/.env` and set these values with local-only placeholders replaced:
 
