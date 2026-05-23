@@ -1,4 +1,4 @@
-package com.example.pikafish_mobile
+package com.pikafish.analysis
 
 import io.flutter.embedding.android.FlutterActivity
 
