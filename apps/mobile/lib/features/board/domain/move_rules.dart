@@ -1,5 +1,6 @@
 import 'piece.dart';
 import 'position_state.dart';
+import 'position_validator.dart';
 import 'square.dart';
 
 class MoveRules {
@@ -29,7 +30,7 @@ class MoveRules {
     final absFileDelta = fileDelta.abs();
     final absRankDelta = rankDelta.abs();
 
-    return switch (piece.role) {
+    final hasLegalShape = switch (piece.role) {
       PieceRole.rook => _isRookMove(position, from, to),
       PieceRole.cannon => _isCannonMove(position, from, to, target != null),
       PieceRole.knight => _isKnightMove(position, from, fileDelta, rankDelta),
@@ -61,6 +62,8 @@ class MoveRules {
         rankDelta,
       ),
     };
+
+    return hasLegalShape && !_exposesFacingKings(position, from, to, piece);
   }
 
   static bool _isRookMove(
@@ -209,5 +212,25 @@ class MoveRules {
       PieceColor.red => square.rank <= 4,
       PieceColor.black => square.rank >= 5,
     };
+  }
+
+  static bool _exposesFacingKings(
+    PositionState position,
+    BoardSquare from,
+    BoardSquare to,
+    Piece piece,
+  ) {
+    final board = [for (final rank in position.board) List<Piece?>.of(rank)];
+    board[from.rank][from.file] = null;
+    board[to.rank][to.file] = piece;
+
+    final afterMove = PositionState(
+      board: board,
+      sideToMove: position.sideToMove,
+      mode: position.mode,
+    );
+    return PositionValidator.validate(
+      afterMove,
+    ).errors.contains('facing_kings');
   }
 }
