@@ -15,18 +15,19 @@ class AnalysisController extends ChangeNotifier {
 
   void enable(String fen) {
     _setState(
-      _state.copyWith(
-        enabled: true,
-        connection: AnalysisConnectionState.analyzing,
-        currentFen: fen,
-        errorText: null,
-      ),
+      _state
+          .copyWith(
+            enabled: true,
+            connection: AnalysisConnectionState.analyzing,
+            currentFen: fen,
+          )
+          .clearErrorText(),
     );
   }
 
   void disable() {
     _setState(
-      _state.copyWith(
+      _state.clearAnalysisData(
         enabled: false,
         connection: AnalysisConnectionState.ready,
       ),
@@ -64,7 +65,7 @@ class AnalysisController extends ChangeNotifier {
 
   void _handleAnalysisUpdate(AnalysisUpdate message) {
     _setState(
-      _state.copyWith(
+      _state.copyWithAnalysisData(
         enabled: true,
         connection: AnalysisConnectionState.analyzing,
         currentFen: message.fen,

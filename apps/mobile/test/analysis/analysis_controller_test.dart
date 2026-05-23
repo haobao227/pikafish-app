@@ -2,11 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/core/protocol/messages.dart';
 import 'package:pikafish_mobile/features/analysis/application/analysis_controller.dart';
 import 'package:pikafish_mobile/features/analysis/domain/analysis_state.dart';
+import 'package:pikafish_mobile/features/analysis/domain/move_line.dart';
 
 void main() {
   group('AnalysisController', () {
     test(
-      'starts disabled, enables a fen, updates multipv, and disables ready',
+      'starts disabled, updates multipv, and disables ready with cleared data',
       () {
         final controller = AnalysisController();
         addTearDown(controller.dispose);
@@ -19,11 +20,19 @@ void main() {
         expect(controller.state.multipv, 3);
         expect(controller.state.currentFen, isNull);
 
-        controller.enable(_fenA);
+        controller.handleServerMessage(_updateWithMetrics(_fenA));
+        controller.handleServerMessage(
+          const AnalysisError(message: 'engine died'),
+        );
 
         expect(controller.state.enabled, isTrue);
-        expect(controller.state.connection, AnalysisConnectionState.analyzing);
         expect(controller.state.currentFen, _fenA);
+        expect(controller.state.depth, 18);
+        expect(controller.state.elapsedMs, 1250);
+        expect(controller.state.nodes, 32000);
+        expect(controller.state.nps, 25600);
+        expect(controller.state.lines, isNotEmpty);
+        expect(controller.state.errorText, 'engine died');
 
         controller.setMultipv(2);
         expect(controller.state.multipv, 2);
@@ -32,9 +41,26 @@ void main() {
 
         expect(controller.state.enabled, isFalse);
         expect(controller.state.connection, AnalysisConnectionState.ready);
-        expect(controller.state.currentFen, _fenA);
+        expect(controller.state.currentFen, isNull);
+        expect(controller.state.depth, isNull);
+        expect(controller.state.elapsedMs, isNull);
+        expect(controller.state.nodes, isNull);
+        expect(controller.state.nps, isNull);
+        expect(controller.state.lines, isEmpty);
+        expect(controller.state.errorText, isNull);
       },
     );
+
+    test('enables a fen for analysis', () {
+      final controller = AnalysisController();
+      addTearDown(controller.dispose);
+
+      controller.enable(_fenA);
+
+      expect(controller.state.enabled, isTrue);
+      expect(controller.state.connection, AnalysisConnectionState.analyzing);
+      expect(controller.state.currentFen, _fenA);
+    });
 
     test('rejects multipv values outside one through three', () {
       final controller = AnalysisController();
@@ -61,33 +87,7 @@ void main() {
       final controller = AnalysisController();
       addTearDown(controller.dispose);
 
-      controller.handleServerMessage(
-        AnalysisUpdate(
-          fen: _fenB,
-          maxDepth: 18,
-          elapsedMs: 1250,
-          nodes: 32000,
-          nps: 25600,
-          lines: [
-            AnalysisLineDto(
-              multipv: 1,
-              depth: 18,
-              scoreCp: -42,
-              pv: ['h2e2'],
-              pvCn: ['炮二平五'],
-              arrows: const [
-                AnalysisArrowDto(
-                  from: 'h2',
-                  to: 'e2',
-                  rank: 1,
-                  color: '#d23f31',
-                ),
-              ],
-              raw: 'info depth 18 multipv 1 score cp -42 pv h2e2',
-            ),
-          ],
-        ),
-      );
+      controller.handleServerMessage(_updateWithMetrics(_fenB));
 
       expect(controller.state.connection, AnalysisConnectionState.analyzing);
       expect(controller.state.currentFen, _fenB);
@@ -105,7 +105,7 @@ void main() {
       expect(line.scoreCp, -42);
       expect(line.mate, isNull);
       expect(line.pv, ['h2e2']);
-      expect(line.pvCn, ['炮二平五']);
+      expect(line.pvCn, [_moveCn]);
       expect(line.raw, contains('depth 18'));
       expect(() => line.pv.add('h9h8'), throwsUnsupportedError);
       expect(line.arrows.single.from, 'h2');
@@ -139,12 +139,18 @@ void main() {
       final controller = AnalysisController();
       addTearDown(controller.dispose);
 
+      controller.handleServerMessage(_updateWithMetrics(_fenB));
       controller.handleServerMessage(
         const AnalysisError(message: 'engine died'),
       );
 
       expect(controller.state.connection, AnalysisConnectionState.error);
       expect(controller.state.errorText, 'engine died');
+      expect(controller.state.depth, 18);
+      expect(controller.state.elapsedMs, 1250);
+      expect(controller.state.nodes, 32000);
+      expect(controller.state.nps, 25600);
+      expect(controller.state.lines, hasLength(1));
 
       controller.handleServerMessage(
         AnalysisUpdate(
@@ -159,30 +165,34 @@ void main() {
 
       expect(controller.state.connection, AnalysisConnectionState.analyzing);
       expect(controller.state.errorText, isNull);
+      expect(controller.state.depth, 1);
+      expect(controller.state.elapsedMs, 2);
       expect(controller.state.nodes, isNull);
       expect(controller.state.nps, isNull);
+      expect(controller.state.lines, isEmpty);
     });
   });
 
   group('AnalysisState', () {
-    test('copyWith can clear nullable fields', () {
-      final state = AnalysisState.initial().copyWith(
+    test('clearAnalysisData clears nullable analysis fields', () {
+      final state = AnalysisState.initial().copyWithAnalysisData(
         currentFen: _fenA,
+        depth: 18,
+        elapsedMs: 1250,
         nps: 100,
         nodes: 200,
+        lines: [_line()],
         errorText: 'stale',
       );
 
-      final cleared = state.copyWith(
-        currentFen: null,
-        nps: null,
-        nodes: null,
-        errorText: null,
-      );
+      final cleared = state.clearAnalysisData();
 
       expect(cleared.currentFen, isNull);
+      expect(cleared.depth, isNull);
+      expect(cleared.elapsedMs, isNull);
       expect(cleared.nps, isNull);
       expect(cleared.nodes, isNull);
+      expect(cleared.lines, isEmpty);
       expect(cleared.errorText, isNull);
     });
   });
@@ -190,3 +200,33 @@ void main() {
 
 const _fenA = '9/9/9/9/9/9/9/9/9/9 w';
 const _fenB = '9/9/9/9/9/9/9/9/9/9 b';
+const _moveCn = '\u70ae\u4e8c\u5e73\u4e94';
+
+AnalysisUpdate _updateWithMetrics(String fen) {
+  return AnalysisUpdate(
+    fen: fen,
+    maxDepth: 18,
+    elapsedMs: 1250,
+    nodes: 32000,
+    nps: 25600,
+    lines: [_lineDto()],
+  );
+}
+
+AnalysisLineDto _lineDto() {
+  return AnalysisLineDto(
+    multipv: 1,
+    depth: 18,
+    scoreCp: -42,
+    pv: ['h2e2'],
+    pvCn: [_moveCn],
+    arrows: const [
+      AnalysisArrowDto(from: 'h2', to: 'e2', rank: 1, color: '#d23f31'),
+    ],
+    raw: 'info depth 18 multipv 1 score cp -42 pv h2e2',
+  );
+}
+
+MoveLine _line() {
+  return MoveLine.fromDto(_lineDto());
+}
