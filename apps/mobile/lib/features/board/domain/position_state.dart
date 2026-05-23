@@ -10,26 +10,32 @@ class PositionState {
     required List<List<Piece?>> board,
     required this.sideToMove,
     this.mode = BoardMode.play,
-  }) : board = _copyBoard(board) {
-    _validateBoard(this.board);
+  }) : _board = _copyBoard(board) {
+    _validateBoard(_board);
   }
 
   PositionState.empty({required this.sideToMove, this.mode = BoardMode.play})
-    : board = List.generate(
+    : _board = List.generate(
         BoardSquare.rankCount,
         (_) => List<Piece?>.filled(BoardSquare.fileCount, null),
       );
 
-  final List<List<Piece?>> board;
+  final List<List<Piece?>> _board;
   final SideToMove sideToMove;
   final BoardMode mode;
+
+  List<List<Piece?>> get board {
+    return List.unmodifiable([
+      for (final rank in _board) List<Piece?>.unmodifiable(rank),
+    ]);
+  }
 
   Piece? pieceAt(int file, int rank) {
     final square = BoardSquare(file, rank);
     if (!square.isInsideBoard) {
       return null;
     }
-    return board[rank][file];
+    return _board[rank][file];
   }
 
   PositionState copyWith({
@@ -38,7 +44,7 @@ class PositionState {
     BoardMode? mode,
   }) {
     return PositionState(
-      board: board ?? this.board,
+      board: board ?? _board,
       sideToMove: sideToMove ?? this.sideToMove,
       mode: mode ?? this.mode,
     );

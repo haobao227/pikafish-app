@@ -51,6 +51,29 @@ void main() {
       expect(FenCodec.write(position), '9/9/9/9/9/9/9/9/9/9 b');
     });
 
+    test('defensively copies and exposes an immutable board view', () {
+      final sourceBoard = List.generate(
+        10,
+        (_) => List<Piece?>.filled(9, null, growable: true),
+        growable: true,
+      );
+      sourceBoard[0][0] = const Piece(PieceColor.black, PieceRole.rook);
+
+      final position = PositionState(
+        board: sourceBoard,
+        sideToMove: SideToMove.red,
+      );
+
+      sourceBoard[0][0] = const Piece(PieceColor.red, PieceRole.king);
+      sourceBoard[0].clear();
+
+      expect(position.pieceAt(0, 0)?.code, 'br');
+      expect(position.board[0][0]?.code, 'br');
+      expect(() => position.board[0][0] = null, throwsUnsupportedError);
+      expect(() => position.board[0].add(null), throwsUnsupportedError);
+      expect(() => position.board.clear(), throwsUnsupportedError);
+    });
+
     test('rejects FEN with invalid rank count', () {
       expect(
         () => FenCodec.parse('9/9/9/9/9/9/9/9/9 w'),
@@ -69,6 +92,21 @@ void main() {
       );
       expect(
         () => FenCodec.parse('10/9/9/9/9/9/9/9/9/9 w'),
+        throwsFormatException,
+      );
+      expect(
+        () => FenCodec.parse('0k7/9/9/9/9/9/9/9/9/9 w'),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects consecutive FEN empty-square digits', () {
+      expect(
+        () => FenCodec.parse('12k5/9/9/9/9/9/9/9/9/9 w'),
+        throwsFormatException,
+      );
+      expect(
+        () => FenCodec.parse('111111111/9/9/9/9/9/9/9/9/9 w'),
         throwsFormatException,
       );
     });

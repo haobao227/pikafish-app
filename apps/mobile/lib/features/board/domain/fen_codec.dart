@@ -37,21 +37,29 @@ class FenCodec {
 
   static List<Piece?> _parseRank(String rankText) {
     final rank = <Piece?>[];
+    var previousWasDigit = false;
 
     for (var index = 0; index < rankText.length; index += 1) {
       final char = rankText[index];
       final emptyCount = int.tryParse(char);
       if (emptyCount != null) {
+        if (previousWasDigit) {
+          throw const FormatException(
+            'FEN rank cannot contain consecutive digits',
+          );
+        }
         if (emptyCount < 1 || emptyCount > BoardSquare.fileCount) {
           throw FormatException('Invalid empty square count: $char');
         }
         rank.addAll(List<Piece?>.filled(emptyCount, null));
+        previousWasDigit = true;
       } else {
         final piece = Piece.fromFenSymbol(char);
         if (piece == null) {
           throw FormatException('Invalid FEN piece: $char');
         }
         rank.add(piece);
+        previousWasDigit = false;
       }
 
       if (rank.length > BoardSquare.fileCount) {
