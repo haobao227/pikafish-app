@@ -21,18 +21,24 @@ function redactMetadata(value: unknown, seen = new WeakSet<object>()): unknown {
     return '[Circular]';
   }
 
-  if (Object.prototype.toString.call(value) !== '[object Object]') {
-    return value;
-  }
-
   seen.add(value);
 
-  return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
+  const redactedEntries = Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => [
       key,
       SENSITIVE_KEYS.has(key.toLowerCase()) ? REDACTED : redactMetadata(entry, seen)
     ])
   );
+
+  if (value instanceof Error) {
+    return {
+      name: value.name,
+      message: value.message,
+      ...redactedEntries
+    };
+  }
+
+  return redactedEntries;
 }
 
 function serializeMeta(meta?: Record<string, unknown>) {
