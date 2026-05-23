@@ -203,8 +203,21 @@ async function connect(url: string, sockets: Set<WebSocket>): Promise<WebSocket>
     sockets.delete(socket);
   });
   await new Promise<void>((resolve, reject) => {
-    socket.once('open', resolve);
-    socket.once('error', reject);
+    const cleanup = () => {
+      socket.off('open', onOpen);
+      socket.off('error', onError);
+    };
+    const onOpen = () => {
+      cleanup();
+      resolve();
+    };
+    const onError = (error: Error) => {
+      cleanup();
+      reject(error);
+    };
+
+    socket.once('open', onOpen);
+    socket.once('error', onError);
   });
   return socket;
 }
@@ -215,22 +228,12 @@ async function closeSocket(socket: WebSocket): Promise<void> {
   }
 
   if (socket.readyState === WebSocket.CLOSING) {
-    await waitForClose(socket);
+    await waitForCloseWithTerminate(socket, 100);
     return;
   }
 
   socket.close();
-  await Promise.race([
-    waitForClose(socket),
-    new Promise<void>((resolve) =>
-      setTimeout(() => {
-        if (socket.readyState !== WebSocket.CLOSED) {
-          socket.terminate();
-        }
-        resolve();
-      }, 100)
-    )
-  ]);
+  await waitForCloseWithTerminate(socket, 100);
 }
 
 async function readJson(socket: WebSocket): Promise<unknown> {
@@ -250,6 +253,24 @@ async function waitForClose(socket: WebSocket): Promise<number> {
   return await new Promise<number>((resolve) => {
     socket.once('close', (code) => resolve(code));
   });
+}
+
+async function waitForCloseWithTerminate(socket: WebSocket, timeoutMs: number): Promise<void> {
+  if (socket.readyState === WebSocket.CLOSED) {
+    return;
+  }
+
+  await Promise.race([
+    waitForClose(socket).then(() => undefined),
+    new Promise<void>((resolve) =>
+      setTimeout(() => {
+        if (socket.readyState !== WebSocket.CLOSED) {
+          socket.terminate();
+        }
+        resolve();
+      }, timeoutMs)
+    )
+  ]);
 }
 
 async function closeServer(server: Server): Promise<void> {
