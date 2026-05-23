@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/features/board/domain/fen_codec.dart';
 import 'package:pikafish_mobile/features/board/domain/piece.dart';
+import 'package:pikafish_mobile/features/board/domain/position_state.dart';
 
 void main() {
   group('FenCodec', () {
@@ -10,7 +11,10 @@ void main() {
     test('parses and writes the Xiangqi starting position', () {
       final position = FenCodec.parse(startingFen);
 
-      expect(position.sideToMove, PieceColor.red);
+      expect(position.sideToMove, SideToMove.red);
+      expect(position.mode, BoardMode.play);
+      expect(position.pieceAt(0, 0)?.code, 'br');
+      expect(position.pieceAt(4, 9)?.code, 'rk');
       expect(
         position.pieceAt(0, 0),
         const Piece(PieceColor.black, PieceRole.rook),
@@ -43,7 +47,7 @@ void main() {
     test('parses black side to move', () {
       final position = FenCodec.parse('9/9/9/9/9/9/9/9/9/9 b');
 
-      expect(position.sideToMove, PieceColor.black);
+      expect(position.sideToMove, SideToMove.black);
       expect(FenCodec.write(position), '9/9/9/9/9/9/9/9/9/9 b');
     });
 

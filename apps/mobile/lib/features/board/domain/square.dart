@@ -1,5 +1,7 @@
 class BoardSquare {
-  const BoardSquare({required this.file, required this.rank});
+  const BoardSquare(this.file, this.rank);
+
+  const BoardSquare.from({required this.file, required this.rank});
 
   static const fileCount = 9;
   static const rankCount = 10;

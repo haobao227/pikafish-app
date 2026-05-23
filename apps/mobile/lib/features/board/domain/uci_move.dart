@@ -25,7 +25,7 @@ class UciMove {
       throw FormatException('Invalid UCI square: $value');
     }
 
-    final square = BoardSquare(file: fileCode - 97, rank: rankCode - 48);
+    final square = BoardSquare(fileCode - 97, rankCode - 48);
     if (!square.isInsideBoard) {
       throw FormatException('UCI square is outside the board: $value');
     }

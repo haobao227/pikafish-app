@@ -7,9 +7,17 @@ void main() {
     test('parses coordinate move notation', () {
       final move = UciMove.parse('h2e2');
 
-      expect(move.from, const BoardSquare(file: 7, rank: 2));
-      expect(move.to, const BoardSquare(file: 4, rank: 2));
+      expect(move.from, const BoardSquare(7, 2));
+      expect(move.to, const BoardSquare(4, 2));
       expect(move.toString(), 'h2e2');
+    });
+
+    test('supports the planned positional square constructor', () {
+      const square = BoardSquare(0, 9);
+
+      expect(square.file, 0);
+      expect(square.rank, 9);
+      expect(square.isInsideBoard, isTrue);
     });
 
     test('rejects move strings with invalid length', () {

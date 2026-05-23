@@ -29,8 +29,8 @@ class FenCodec {
   static String write(PositionState position) {
     final boardText = position.board.map(_writeRank).join('/');
     final sideText = switch (position.sideToMove) {
-      PieceColor.red => 'w',
-      PieceColor.black => 'b',
+      SideToMove.red => 'w',
+      SideToMove.black => 'b',
     };
     return '$boardText $sideText';
   }
@@ -66,10 +66,10 @@ class FenCodec {
     return rank;
   }
 
-  static PieceColor _parseSideToMove(String value) {
+  static SideToMove _parseSideToMove(String value) {
     return switch (value) {
-      'w' => PieceColor.red,
-      'b' => PieceColor.black,
+      'w' => SideToMove.red,
+      'b' => SideToMove.black,
       _ => throw FormatException('Invalid side-to-move: $value'),
     };
   }

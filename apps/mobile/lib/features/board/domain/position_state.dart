@@ -1,31 +1,31 @@
 import 'piece.dart';
 import 'square.dart';
 
-enum PositionMode { normal }
+enum SideToMove { red, black }
+
+enum BoardMode { play, edit }
 
 class PositionState {
   PositionState({
     required List<List<Piece?>> board,
     required this.sideToMove,
-    this.mode = PositionMode.normal,
+    this.mode = BoardMode.play,
   }) : board = _copyBoard(board) {
     _validateBoard(this.board);
   }
 
-  PositionState.empty({
-    required this.sideToMove,
-    this.mode = PositionMode.normal,
-  }) : board = List.generate(
-         BoardSquare.rankCount,
-         (_) => List<Piece?>.filled(BoardSquare.fileCount, null),
-       );
+  PositionState.empty({required this.sideToMove, this.mode = BoardMode.play})
+    : board = List.generate(
+        BoardSquare.rankCount,
+        (_) => List<Piece?>.filled(BoardSquare.fileCount, null),
+      );
 
   final List<List<Piece?>> board;
-  final PieceColor sideToMove;
-  final PositionMode mode;
+  final SideToMove sideToMove;
+  final BoardMode mode;
 
   Piece? pieceAt(int file, int rank) {
-    final square = BoardSquare(file: file, rank: rank);
+    final square = BoardSquare(file, rank);
     if (!square.isInsideBoard) {
       return null;
     }
@@ -34,8 +34,8 @@ class PositionState {
 
   PositionState copyWith({
     List<List<Piece?>>? board,
-    PieceColor? sideToMove,
-    PositionMode? mode,
+    SideToMove? sideToMove,
+    BoardMode? mode,
   }) {
     return PositionState(
       board: board ?? this.board,
