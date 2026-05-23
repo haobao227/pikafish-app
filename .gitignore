@@ -14,7 +14,8 @@ Thumbs.db
 # Provided runtime binaries and weights
 assets/engine/
 **/*.nnue
-**/pikafish*
+assets/engine/pikafish*
+server/runtime/pikafish*
 !docs/**/pikafish*
 
 # Node
@@ -28,6 +29,7 @@ apps/mobile/.flutter-plugins
 apps/mobile/.flutter-plugins-dependencies
 apps/mobile/build/
 apps/mobile/android/.gradle/
+apps/mobile/android/local.properties
 apps/mobile/ios/Pods/
 apps/mobile/ios/Flutter/Generated.xcconfig
 apps/mobile/ios/Flutter/flutter_export_environment.sh
