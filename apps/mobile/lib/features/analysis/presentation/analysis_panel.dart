@@ -27,8 +27,12 @@ class AnalysisPanel extends StatelessWidget {
           children: [
             _StatusBar(state: state),
             const SizedBox(height: 12),
+            if (state.errorText case final errorText?) ...[
+              _ErrorBanner(message: errorText),
+              const SizedBox(height: 8),
+            ],
             if (state.lines.isEmpty)
-              _EmptyAnalysis(errorText: state.errorText)
+              const _EmptyAnalysis()
             else
               ...state.lines.map((line) => _MoveLineTile(line: line)),
           ],
@@ -130,9 +134,7 @@ class _MetricTile extends StatelessWidget {
 }
 
 class _EmptyAnalysis extends StatelessWidget {
-  const _EmptyAnalysis({this.errorText});
-
-  final String? errorText;
+  const _EmptyAnalysis();
 
   @override
   Widget build(BuildContext context) {
@@ -149,20 +151,63 @@ class _EmptyAnalysis extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          if (errorText case final text?)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                text,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final errorColor = theme.colorScheme.error;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: errorColor.withValues(alpha: 0.35)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.error_outline, color: errorColor, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '分析错误',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.onErrorContainer,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    message,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onErrorContainer,
+                    ),
+                  ),
+                ],
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
