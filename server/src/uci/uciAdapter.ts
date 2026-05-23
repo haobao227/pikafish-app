@@ -12,6 +12,7 @@ export interface UciAdapterOptions {
   hashMb: number;
   multipv: 1 | 2 | 3;
   explainMode?: boolean;
+  readyTimeoutMs?: number;
   onLine: (line: string) => void;
 }
 
@@ -98,11 +99,14 @@ export class UciAdapter implements EngineLease {
       this.exited = true;
     });
 
-    const readyPromise = this.waitForReady(child);
+    this.hookStdout(child);
     this.hookStderr(child);
     this.hookExit(child);
 
+    const uciOkPromise = this.waitForLine(child, 'uciok', 'uciok');
     this.write('uci');
+    await uciOkPromise;
+
     this.write(`setoption name Threads value ${this.options.threads}`);
     this.write(`setoption name Hash value ${this.options.hashMb}`);
     this.write(`setoption name EvalFile value ${this.options.evalFile}`);
@@ -112,19 +116,40 @@ export class UciAdapter implements EngineLease {
       this.write(`setoption name ExplainMode value ${this.options.explainMode ? 'true' : 'false'}`);
     }
 
+    const readyOkPromise = this.waitForLine(child, 'readyok', 'readyok');
     this.write('isready');
-    await readyPromise;
+    await readyOkPromise;
   }
 
-  private waitForReady(child: ChildProcessWithoutNullStreams): Promise<void> {
+  private hookStdout(child: ChildProcessWithoutNullStreams): void {
+    const reader = readline.createInterface({ input: child.stdout, crlfDelay: Infinity });
+    this.stdoutReader = reader;
+
+    reader.on('line', (line) => {
+      this.options.onLine(line);
+    });
+  }
+
+  private waitForLine(
+    child: ChildProcessWithoutNullStreams,
+    expectedLine: string,
+    label: string
+  ): Promise<void> {
     return new Promise((resolve, reject) => {
       let settled = false;
-      const reader = readline.createInterface({ input: child.stdout, crlfDelay: Infinity });
-      this.stdoutReader = reader;
+      const timeoutMs = this.options.readyTimeoutMs ?? 5000;
+      const timer = setTimeout(() => {
+        settleReject(
+          new Error(`Timed out after ${timeoutMs}ms waiting for UCI engine ${label}`),
+          true
+        );
+      }, timeoutMs);
 
       const cleanup = () => {
+        clearTimeout(timer);
         child.off('error', onError);
         child.off('exit', onExit);
+        this.stdoutReader?.off('line', onLine);
       };
 
       const settleResolve = () => {
@@ -136,12 +161,17 @@ export class UciAdapter implements EngineLease {
         resolve();
       };
 
-      const settleReject = (error: Error) => {
+      const settleReject = (error: Error, terminate = false) => {
         if (settled) {
           return;
         }
         settled = true;
         cleanup();
+        if (terminate) {
+          void this.terminateChild(child).finally(() => reject(error));
+          return;
+        }
+
         reject(error);
       };
 
@@ -152,17 +182,18 @@ export class UciAdapter implements EngineLease {
 
       const onExit = (code: number | null, signal: NodeJS.Signals | null) => {
         this.exited = true;
-        settleReject(new Error(`UCI engine exited before readyok: code ${code}, signal ${signal}`));
+        settleReject(
+          new Error(`UCI engine exited before ${label}: code ${code}, signal ${signal}`)
+        );
       };
 
-      reader.on('line', (line) => {
-        this.options.onLine(line);
-
-        if (line === 'readyok') {
+      const onLine = (line: string) => {
+        if (line === expectedLine) {
           settleResolve();
         }
-      });
+      };
 
+      this.stdoutReader?.on('line', onLine);
       child.once('error', onError);
       child.once('exit', onExit);
     });
@@ -193,6 +224,42 @@ export class UciAdapter implements EngineLease {
     }
 
     this.child.stdin.write(`${command}\n`);
+  }
+
+  private async terminateChild(child: ChildProcessWithoutNullStreams): Promise<void> {
+    if (this.child === child) {
+      this.startPromise = undefined;
+      this.child = undefined;
+      this.exited = true;
+    }
+
+    this.closeReaders();
+
+    if (child.exitCode !== null || child.signalCode !== null) {
+      return;
+    }
+
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        if (child.exitCode === null && child.signalCode === null) {
+          child.kill();
+        }
+        resolve();
+      }, 250);
+
+      child.once('exit', () => {
+        clearTimeout(timer);
+        resolve();
+      });
+
+      try {
+        child.stdin.write('quit\n');
+        child.stdin.end();
+      } catch {
+        clearTimeout(timer);
+        resolve();
+      }
+    });
   }
 
   private closeReaders(): void {
