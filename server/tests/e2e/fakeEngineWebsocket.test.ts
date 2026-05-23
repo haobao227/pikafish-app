@@ -82,13 +82,16 @@ describe('fake engine websocket e2e', () => {
       pv: ['b0c2']
     });
     expect(enginePool.leases).toHaveLength(1);
+    const lease = enginePool.leases[0];
 
     await closeSocket(socket);
+    await expect(lease.disposed).resolves.toBeUndefined();
+    expect(lease.disposeCalls).toBe(1);
   });
 });
 
 class FakeEnginePool implements EnginePoolLike {
-  readonly leases: EngineLease[] = [];
+  readonly leases: TrackedEngineLease[] = [];
 
   async lease(request: LeaseRequest): Promise<EngineLease> {
     const adapter = new UciAdapter({
@@ -106,8 +109,9 @@ class FakeEnginePool implements EnginePoolLike {
 
     try {
       await adapter.start();
-      this.leases.push(adapter);
-      return adapter;
+      const lease = new TrackedEngineLease(adapter);
+      this.leases.push(lease);
+      return lease;
     } catch (error) {
       await adapter.dispose();
       throw error;
@@ -117,6 +121,37 @@ class FakeEnginePool implements EnginePoolLike {
   async dispose(): Promise<void> {
     await Promise.all(this.leases.map((lease) => lease.dispose()));
     this.leases.length = 0;
+  }
+}
+
+class TrackedEngineLease implements EngineLease {
+  private readonly disposeDeferred = createDeferred<void>();
+  disposeCalls = 0;
+
+  constructor(private readonly inner: EngineLease) {}
+
+  get disposed(): Promise<void> {
+    return this.disposeDeferred.promise;
+  }
+
+  async setPositionAndGo(fen: string): Promise<void> {
+    await this.inner.setPositionAndGo(fen);
+  }
+
+  async stop(): Promise<void> {
+    await this.inner.stop();
+  }
+
+  async dispose(): Promise<void> {
+    this.disposeCalls += 1;
+
+    try {
+      await this.inner.dispose();
+      this.disposeDeferred.resolve();
+    } catch (error) {
+      this.disposeDeferred.reject(error);
+      throw error;
+    }
   }
 }
 
@@ -142,8 +177,21 @@ async function connect(url: string, sockets: Set<WebSocket>): Promise<WebSocket>
     sockets.delete(socket);
   });
   await new Promise<void>((resolve, reject) => {
-    socket.once('open', resolve);
-    socket.once('error', reject);
+    const cleanup = () => {
+      socket.off('open', onOpen);
+      socket.off('error', onError);
+    };
+    const onOpen = () => {
+      cleanup();
+      resolve();
+    };
+    const onError = (error: Error) => {
+      cleanup();
+      reject(error);
+    };
+
+    socket.once('open', onOpen);
+    socket.once('error', onError);
   });
   return socket;
 }
@@ -154,22 +202,12 @@ async function closeSocket(socket: WebSocket): Promise<void> {
   }
 
   if (socket.readyState === WebSocket.CLOSING) {
-    await waitForClose(socket);
+    await waitForCloseWithTerminate(socket, 100);
     return;
   }
 
   socket.close();
-  await Promise.race([
-    waitForClose(socket),
-    new Promise<void>((resolve) =>
-      setTimeout(() => {
-        if (socket.readyState !== WebSocket.CLOSED) {
-          socket.terminate();
-        }
-        resolve();
-      }, 100)
-    )
-  ]);
+  await waitForCloseWithTerminate(socket, 100);
 }
 
 async function readJson(socket: WebSocket): Promise<unknown> {
@@ -242,6 +280,24 @@ async function waitForClose(socket: WebSocket): Promise<number> {
   });
 }
 
+async function waitForCloseWithTerminate(socket: WebSocket, timeoutMs: number): Promise<void> {
+  if (socket.readyState === WebSocket.CLOSED) {
+    return;
+  }
+
+  await Promise.race([
+    waitForClose(socket).then(() => undefined),
+    new Promise<void>((resolve) =>
+      setTimeout(() => {
+        if (socket.readyState !== WebSocket.CLOSED) {
+          socket.terminate();
+        }
+        resolve();
+      }, timeoutMs)
+    )
+  ]);
+}
+
 async function closeServer(server: Server): Promise<void> {
   if (!server.listening) {
     return;
@@ -253,6 +309,17 @@ async function closeServer(server: Server): Promise<void> {
       else resolve();
     });
   });
+}
+
+function createDeferred<T>() {
+  let resolve: (value: T | PromiseLike<T>) => void = () => {};
+  let reject: (reason?: unknown) => void = () => {};
+  const promise = new Promise<T>((innerResolve, innerReject) => {
+    resolve = innerResolve;
+    reject = innerReject;
+  });
+
+  return { promise, resolve, reject };
 }
 
 async function closeWebSocketServer(wss: WebSocketServer): Promise<void> {
