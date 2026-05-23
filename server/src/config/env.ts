@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const integerFromEnv = (defaultValue: number) =>
+const integerFromEnv = (defaultValue: number, schema = z.number().int().positive()) =>
   z
     .preprocess((value) => {
       if (value === undefined || value === '') {
@@ -8,20 +8,31 @@ const integerFromEnv = (defaultValue: number) =>
       }
 
       return Number(value);
-    }, z.number().int().positive());
+    }, schema);
 
-const envSchema = z.object({
-  PORT: integerFromEnv(8787),
-  ACCESS_KEY: z.string().min(1).default('change-me'),
-  PIKAFISH_BIN: z.string().min(1).default('/opt/pikafish/pikafish-avx2'),
-  PIKAFISH_WORKDIR: z.string().min(1).default('/opt/pikafish'),
-  PIKAFISH_EVALFILE: z.string().min(1).default('/opt/pikafish/pikafish.nnue'),
-  ENGINE_THREADS: integerFromEnv(1),
-  ENGINE_HASH_MB: integerFromEnv(64),
-  ANALYSIS_UPDATE_MS: integerFromEnv(300),
-  ANALYSIS_MAX_MS: integerFromEnv(60000),
-  ANALYSIS_IDLE_MS: integerFromEnv(120000)
-});
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: integerFromEnv(8787, z.number().int().min(1).max(65535)),
+    ACCESS_KEY: z.string().min(1).default('change-me'),
+    PIKAFISH_BIN: z.string().min(1).default('/opt/pikafish/pikafish-avx2'),
+    PIKAFISH_WORKDIR: z.string().min(1).default('/opt/pikafish'),
+    PIKAFISH_EVALFILE: z.string().min(1).default('/opt/pikafish/pikafish.nnue'),
+    ENGINE_THREADS: integerFromEnv(1),
+    ENGINE_HASH_MB: integerFromEnv(64),
+    ANALYSIS_UPDATE_MS: integerFromEnv(300),
+    ANALYSIS_MAX_MS: integerFromEnv(60000),
+    ANALYSIS_IDLE_MS: integerFromEnv(120000)
+  })
+  .superRefine((env, context) => {
+    if (env.NODE_ENV === 'production' && env.ACCESS_KEY === 'change-me') {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['ACCESS_KEY'],
+        message: 'ACCESS_KEY must be set to a private value in production'
+      });
+    }
+  });
 
 export type AppEnv = z.infer<typeof envSchema>;
 

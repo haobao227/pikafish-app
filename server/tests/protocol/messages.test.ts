@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
+import { loadEnv } from '../../src/config/env.js';
+import { serverMessageSchema } from '../../src/protocol/messages.js';
 import { parseClientMessage } from '../../src/protocol/validate.js';
 
 describe('client protocol messages', () => {
@@ -50,5 +52,72 @@ describe('client protocol messages', () => {
         fen: 'startpos'
       })
     ).toThrow(/^Invalid client message:/);
+  });
+});
+
+describe('server protocol messages', () => {
+  test('accepts analysis_state messages', () => {
+    expect(
+      serverMessageSchema.parse({
+        type: 'analysis_state',
+        active: true,
+        fen: 'startpos',
+        multipv: 2
+      })
+    ).toEqual({
+      type: 'analysis_state',
+      active: true,
+      fen: 'startpos',
+      multipv: 2
+    });
+  });
+
+  test('accepts analysis_update messages with raw and pvCn fields', () => {
+    const message = {
+      type: 'analysis_update',
+      fen: 'startpos',
+      lines: [
+        {
+          multipv: 1,
+          depth: 12,
+          scoreCp: 35,
+          pv: ['h2e2', 'h9g7'],
+          pvCn: ['炮二平五', '马8进7'],
+          arrows: [{ from: 'h2', to: 'e2', color: 'best' }],
+          raw: 'info depth 12 multipv 1 score cp 35 pv h2e2 h9g7'
+        }
+      ]
+    };
+
+    expect(serverMessageSchema.parse(message)).toEqual(message);
+  });
+
+  test('accepts analysis_error messages', () => {
+    expect(
+      serverMessageSchema.parse({
+        type: 'analysis_error',
+        message: 'engine exited'
+      })
+    ).toEqual({
+      type: 'analysis_error',
+      message: 'engine exited'
+    });
+  });
+});
+
+describe('environment config', () => {
+  test('rejects missing or default access key in production', () => {
+    expect(() => loadEnv({ NODE_ENV: 'production' })).toThrow();
+    expect(() => loadEnv({ NODE_ENV: 'production', ACCESS_KEY: 'change-me' })).toThrow();
+  });
+
+  test('allows local default access key outside production', () => {
+    expect(loadEnv({ NODE_ENV: 'development' }).ACCESS_KEY).toBe('change-me');
+    expect(loadEnv({ NODE_ENV: 'test' }).ACCESS_KEY).toBe('change-me');
+  });
+
+  test('rejects ports outside 1..65535', () => {
+    expect(() => loadEnv({ PORT: '0' })).toThrow();
+    expect(() => loadEnv({ PORT: '65536' })).toThrow();
   });
 });
