@@ -78,6 +78,49 @@ describe('AnalysisSession', () => {
     await session.dispose();
   });
 
+  test('does not emit restart snapshots before the new engine starts', async () => {
+    vi.useFakeTimers();
+
+    try {
+      const pool = new FakeEnginePool();
+      const messages: ServerMessage[] = [];
+      const session = new AnalysisSession({
+        enginePool: pool,
+        updateMs: 100,
+        send: (message) => messages.push(message)
+      });
+
+      await session.start('fen-a', 1);
+      pool.emit('info depth 4 multipv 1 score cp 7 pv h2e2');
+      await vi.advanceTimersByTimeAsync(100);
+      expect(messages).toHaveLength(2);
+
+      const resumeLease = createDeferred<void>();
+      pool.delayNextLease = resumeLease.promise;
+
+      const restarting = session.updatePosition('fen-b');
+      await Promise.resolve();
+      await Promise.resolve();
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(messages).toHaveLength(2);
+
+      resumeLease.resolve();
+      await restarting;
+
+      expect(messages[2]).toEqual({
+        type: 'analysis_state',
+        active: true,
+        fen: 'fen-b',
+        multipv: 1
+      });
+
+      await session.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('accepts info emitted while setPositionAndGo is starting search', async () => {
     vi.useFakeTimers();
 
@@ -172,12 +215,18 @@ class FakeEnginePool implements EnginePoolLike {
   readonly leases: FakeEngineLease[] = [];
   failNextLease: Error | undefined;
   emitDuringSetPosition: string | undefined;
+  delayNextLease: Promise<void> | undefined;
 
   async lease(request: LeaseRequest): Promise<EngineLease> {
     this.requests.push(request);
 
     if (this.failNextLease !== undefined) {
       throw this.failNextLease;
+    }
+
+    if (this.delayNextLease !== undefined) {
+      await this.delayNextLease;
+      this.delayNextLease = undefined;
     }
 
     const lease = new FakeEngineLease(() => {
@@ -192,6 +241,17 @@ class FakeEnginePool implements EnginePoolLike {
   emit(line: string): void {
     this.requests.at(-1)?.onLine(line);
   }
+}
+
+function createDeferred<T>() {
+  let resolve: (value: T | PromiseLike<T>) => void = () => {};
+  let reject: (reason?: unknown) => void = () => {};
+  const promise = new Promise<T>((innerResolve, innerReject) => {
+    resolve = innerResolve;
+    reject = innerReject;
+  });
+
+  return { promise, resolve, reject };
 }
 
 class FakeEngineLease implements EngineLease {

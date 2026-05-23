@@ -99,6 +99,8 @@ export class AnalysisSession {
   }
 
   private async clearActiveLease(): Promise<void> {
+    this.stopTimer();
+
     const lease = this.lease;
     this.lease = undefined;
     this.aggregator = undefined;
