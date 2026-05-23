@@ -33,4 +33,4 @@ This test launches the checked-in fake UCI fixture with Node, so it does not req
 
 ## Android Validation
 
-After the test server passes a real-engine smoke test with the provided Pikafish executable and NNUE file, run the Android MVP real-device validation checklist in [android-validation.md](android-validation.md). Do not treat the mobile validation as complete until it has been run on a physical Android device.
+After the test server passes a real-engine smoke test with the provided Pikafish executable and NNUE file, run the Android MVP real-device validation checklist in [android-validation.md](android-validation.md). This checklist includes future MVP acceptance items; do not mark mobile validation complete until those features are implemented and tested on a physical Android device.
