@@ -34,15 +34,21 @@ export function parseUciInfoLine(raw: string): ParsedInfoLine | null {
     const token = tokens[index];
 
     switch (token) {
-      case 'depth':
-        parsed.depth = parseInteger(tokens[index + 1]);
-        index += 1;
+      case 'depth': {
+        const depth = parseInteger(tokens[index + 1]);
+        if (depth !== undefined) {
+          parsed.depth = depth;
+          index += 1;
+        }
         break;
+      }
       case 'multipv': {
         const multipv = parseInteger(tokens[index + 1]);
-        if (multipv === 1 || multipv === 2 || multipv === 3) {
-          parsed.multipv = multipv;
+        if (multipv !== 1 && multipv !== 2 && multipv !== 3) {
+          return null;
         }
+
+        parsed.multipv = multipv;
         index += 1;
         break;
       }
@@ -50,29 +56,44 @@ export function parseUciInfoLine(raw: string): ParsedInfoLine | null {
         const scoreKind = tokens[index + 1];
         const scoreValue = parseInteger(tokens[index + 2]);
 
-        if (scoreKind === 'cp') {
+        if (scoreKind === 'cp' && scoreValue !== undefined) {
           parsed.scoreCp = scoreValue;
           parsed.mate = undefined;
-        } else if (scoreKind === 'mate') {
+          index += 2;
+        } else if (scoreKind === 'mate' && scoreValue !== undefined) {
           parsed.mate = scoreValue;
           parsed.scoreCp = undefined;
+          index += 2;
+        } else if (scoreKind === 'cp' || scoreKind === 'mate') {
+          index += 1;
         }
 
-        index += 2;
         break;
       }
-      case 'nodes':
-        parsed.nodes = parseInteger(tokens[index + 1]);
-        index += 1;
+      case 'nodes': {
+        const nodes = parseInteger(tokens[index + 1]);
+        if (nodes !== undefined) {
+          parsed.nodes = nodes;
+          index += 1;
+        }
         break;
-      case 'nps':
-        parsed.nps = parseInteger(tokens[index + 1]);
-        index += 1;
+      }
+      case 'nps': {
+        const nps = parseInteger(tokens[index + 1]);
+        if (nps !== undefined) {
+          parsed.nps = nps;
+          index += 1;
+        }
         break;
-      case 'time':
-        parsed.elapsedMs = parseInteger(tokens[index + 1]);
-        index += 1;
+      }
+      case 'time': {
+        const elapsedMs = parseInteger(tokens[index + 1]);
+        if (elapsedMs !== undefined) {
+          parsed.elapsedMs = elapsedMs;
+          index += 1;
+        }
         break;
+      }
       case 'pv':
         parsed.pv = tokens.slice(index + 1);
         index = tokens.length;

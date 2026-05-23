@@ -38,6 +38,62 @@ describe('parseUciInfoLine', () => {
   test('returns null for non-info lines', () => {
     expect(parseUciInfoLine('readyok')).toBeNull();
   });
+
+  test('returns null for invalid explicit multipv values', () => {
+    expect(parseUciInfoLine('info multipv 0 score cp 78 pv h2e2')).toBeNull();
+    expect(parseUciInfoLine('info multipv 4 score cp 78 pv h2e2')).toBeNull();
+    expect(parseUciInfoLine('info multipv nope score cp 78 pv h2e2')).toBeNull();
+  });
+
+  test('defaults missing multipv to one', () => {
+    expect(parseUciInfoLine('info score cp 78 pv h2e2')).toMatchObject({
+      multipv: 1,
+      scoreCp: 78,
+      pv: ['h2e2']
+    });
+  });
+
+  test('preserves later fields after missing depth value', () => {
+    const parsed = parseUciInfoLine('info depth score cp 78 pv h2e2');
+
+    expect(parsed?.depth).toBeUndefined();
+    expect(parsed).toMatchObject({
+      multipv: 1,
+      scoreCp: 78,
+      pv: ['h2e2']
+    });
+  });
+
+  test('preserves later fields after missing nodes value', () => {
+    const parsed = parseUciInfoLine('info nodes pv h2e2');
+
+    expect(parsed?.nodes).toBeUndefined();
+    expect(parsed).toMatchObject({
+      multipv: 1,
+      pv: ['h2e2']
+    });
+  });
+
+  test('parses score lowerbound annotations', () => {
+    expect(parseUciInfoLine('info score cp 12 lowerbound pv h2e2')).toMatchObject({
+      scoreCp: 12,
+      pv: ['h2e2']
+    });
+  });
+
+  test('parses empty principal variations', () => {
+    expect(parseUciInfoLine('info depth 3 pv')).toMatchObject({
+      depth: 3,
+      pv: []
+    });
+  });
+
+  test('ignores unknown tokens before principal variation', () => {
+    expect(parseUciInfoLine('info string searching pv h2e2')).toMatchObject({
+      multipv: 1,
+      pv: ['h2e2']
+    });
+  });
 });
 
 describe('parseBestMoveLine', () => {
