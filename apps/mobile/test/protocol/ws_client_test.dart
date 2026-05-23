@@ -116,6 +116,65 @@ void main() {
       await client.close();
     });
 
+    test('cleans up failed ready connections before reconnecting', () async {
+      final failedInbound = StreamController<dynamic>.broadcast();
+      final failedOutbound = StreamController<dynamic>.broadcast();
+      final successfulInbound = StreamController<dynamic>.broadcast();
+      final failedSink = _FakeWebSocketSink(failedOutbound.sink);
+      final readyError = StateError('ready failed');
+      var connectionCount = 0;
+      final client = AnalysisWsClient(
+        channelFactory: (_) {
+          connectionCount += 1;
+          if (connectionCount == 1) {
+            return _FakeWebSocketChannel(
+              failedInbound.stream,
+              failedSink,
+              ready: Future<void>.error(readyError),
+            );
+          }
+          return _FakeWebSocketChannel(
+            successfulInbound.stream,
+            _FakeWebSocketSink(outbound.sink),
+          );
+        },
+      );
+      final receivedMessages = <ServerMessage>[];
+      final messageSubscription = client.messages.listen(receivedMessages.add);
+
+      await expectLater(
+        client.connect(
+          Uri.parse('ws://localhost:3000/analysis'),
+          accessKey: 'first',
+        ),
+        throwsA(same(readyError)),
+      );
+
+      failedInbound.add(
+        jsonEncode({'type': 'analysis_state', 'active': false, 'multipv': 1}),
+      );
+      await pumpEventQueue();
+
+      expect(failedSink.closeCount, 1);
+      expect(receivedMessages, isEmpty);
+
+      await client.connect(
+        Uri.parse('ws://localhost:3000/analysis'),
+        accessKey: 'second',
+      );
+      await pumpEventQueue();
+
+      expect(sentMessages, [
+        {'type': 'hello', 'accessKey': 'second'},
+      ]);
+
+      await messageSubscription.cancel();
+      await client.close();
+      await failedInbound.close();
+      await failedOutbound.close();
+      await successfulInbound.close();
+    });
+
     test(
       'can reconnect after remote close using the same message stream',
       () async {
@@ -230,6 +289,7 @@ class _FakeWebSocketSink implements WebSocketSink {
   _FakeWebSocketSink(this._sink);
 
   final StreamSink<dynamic> _sink;
+  var closeCount = 0;
 
   @override
   void add(dynamic event) => _sink.add(event);
@@ -242,7 +302,10 @@ class _FakeWebSocketSink implements WebSocketSink {
   Future<void> addStream(Stream<dynamic> stream) => _sink.addStream(stream);
 
   @override
-  Future<void> close([int? closeCode, String? closeReason]) => _sink.close();
+  Future<void> close([int? closeCode, String? closeReason]) {
+    closeCount += 1;
+    return _sink.close();
+  }
 
   @override
   Future<void> get done => _sink.done;

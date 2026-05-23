@@ -30,18 +30,28 @@ class AnalysisWsClient {
 
     final channel = _channelFactory(uri);
     _channel = channel;
-    _subscription = channel.stream.listen(
+    final subscription = channel.stream.listen(
       _handleInbound,
       onError: _messagesController.addError,
       onDone: _handleRemoteDone,
     );
+    _subscription = subscription;
 
     try {
       await channel.ready;
     } on Object {
+      var shouldDispose = false;
       if (identical(_channel, channel)) {
         _channel = null;
+        shouldDispose = true;
+      }
+      if (identical(_subscription, subscription)) {
         _subscription = null;
+        shouldDispose = true;
+      }
+      if (shouldDispose) {
+        await subscription.cancel();
+        await channel.sink.close();
       }
       rethrow;
     }
