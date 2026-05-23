@@ -38,7 +38,7 @@ void main() {
     test('sends hello on connect and command messages afterward', () async {
       final client = AnalysisWsClient(channelFactory: fakeChannel);
 
-      client.connect(
+      await client.connect(
         Uri.parse('ws://localhost:3000/analysis'),
         accessKey: 'secret',
       );
@@ -64,7 +64,7 @@ void main() {
 
     test('decodes inbound JSON to broadcast server messages', () async {
       final client = AnalysisWsClient(channelFactory: fakeChannel);
-      client.connect(
+      await client.connect(
         Uri.parse('ws://localhost:3000/analysis'),
         accessKey: 'secret',
       );
@@ -87,6 +87,106 @@ void main() {
       await client.close();
     });
 
+    test('does not send hello until channel ready completes', () async {
+      final ready = Completer<void>();
+      final client = AnalysisWsClient(
+        channelFactory: (_) => _FakeWebSocketChannel(
+          inbound.stream,
+          _FakeWebSocketSink(outbound.sink),
+          ready: ready.future,
+        ),
+      );
+
+      final connect = client.connect(
+        Uri.parse('ws://localhost:3000/analysis'),
+        accessKey: 'secret',
+      );
+      await pumpEventQueue();
+
+      expect(sentMessages, isEmpty);
+
+      ready.complete();
+      await connect;
+      await pumpEventQueue();
+
+      expect(sentMessages, [
+        {'type': 'hello', 'accessKey': 'secret'},
+      ]);
+
+      await client.close();
+    });
+
+    test(
+      'can reconnect after remote close using the same message stream',
+      () async {
+        final firstInbound = StreamController<dynamic>.broadcast();
+        final firstOutbound = StreamController<dynamic>.broadcast();
+        final secondInbound = StreamController<dynamic>.broadcast();
+        final secondOutbound = StreamController<dynamic>.broadcast();
+        final sent = <Map<String, dynamic>>[];
+        final subscriptions = <StreamSubscription<dynamic>>[
+          firstOutbound.stream.listen((event) {
+            sent.add(jsonDecode(event as String) as Map<String, dynamic>);
+          }),
+          secondOutbound.stream.listen((event) {
+            sent.add(jsonDecode(event as String) as Map<String, dynamic>);
+          }),
+        ];
+        var connectionCount = 0;
+        final client = AnalysisWsClient(
+          channelFactory: (_) {
+            connectionCount += 1;
+            if (connectionCount == 1) {
+              return _FakeWebSocketChannel(
+                firstInbound.stream,
+                _FakeWebSocketSink(firstOutbound.sink),
+              );
+            }
+            return _FakeWebSocketChannel(
+              secondInbound.stream,
+              _FakeWebSocketSink(secondOutbound.sink),
+            );
+          },
+        );
+        final receivedMessages = <ServerMessage>[];
+        final messageSubscription = client.messages.listen(
+          receivedMessages.add,
+        );
+
+        await client.connect(
+          Uri.parse('ws://localhost:3000/analysis'),
+          accessKey: 'first',
+        );
+        await pumpEventQueue();
+        await firstInbound.close();
+        await pumpEventQueue();
+
+        await client.connect(
+          Uri.parse('ws://localhost:3000/analysis'),
+          accessKey: 'second',
+        );
+        secondInbound.add(
+          jsonEncode({'type': 'analysis_state', 'active': false, 'multipv': 1}),
+        );
+        await pumpEventQueue();
+
+        expect(sent, [
+          {'type': 'hello', 'accessKey': 'first'},
+          {'type': 'hello', 'accessKey': 'second'},
+        ]);
+        expect(receivedMessages, hasLength(1));
+
+        await messageSubscription.cancel();
+        await client.close();
+        for (final subscription in subscriptions) {
+          await subscription.cancel();
+        }
+        await secondInbound.close();
+        await firstOutbound.close();
+        await secondOutbound.close();
+      },
+    );
+
     test('throws StateError when sending before connect', () {
       final client = AnalysisWsClient(channelFactory: fakeChannel);
 
@@ -99,7 +199,8 @@ void main() {
 }
 
 class _FakeWebSocketChannel implements WebSocketChannel {
-  _FakeWebSocketChannel(this.stream, this.sink);
+  _FakeWebSocketChannel(this.stream, this.sink, {Future<void>? ready})
+    : _ready = ready ?? Future<void>.value();
 
   @override
   final Stream<dynamic> stream;
@@ -117,7 +218,9 @@ class _FakeWebSocketChannel implements WebSocketChannel {
   String? get protocol => null;
 
   @override
-  Future<void> get ready => Future<void>.value();
+  Future<void> get ready => _ready;
+
+  final Future<void> _ready;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

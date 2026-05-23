@@ -20,7 +20,7 @@ class AnalysisWsClient {
 
   Stream<ServerMessage> get messages => _messagesController.stream;
 
-  void connect(Uri uri, {required String accessKey}) {
+  Future<void> connect(Uri uri, {required String accessKey}) async {
     if (_closed) {
       throw StateError('AnalysisWsClient is closed');
     }
@@ -33,8 +33,22 @@ class AnalysisWsClient {
     _subscription = channel.stream.listen(
       _handleInbound,
       onError: _messagesController.addError,
-      onDone: _closeMessagesController,
+      onDone: _handleRemoteDone,
     );
+
+    try {
+      await channel.ready;
+    } on Object {
+      if (identical(_channel, channel)) {
+        _channel = null;
+        _subscription = null;
+      }
+      rethrow;
+    }
+
+    if (_closed || !identical(_channel, channel)) {
+      throw StateError('AnalysisWsClient disconnected before it was ready');
+    }
 
     final hello = <String, dynamic>{'type': 'hello', 'accessKey': accessKey};
     send(hello);
@@ -67,8 +81,13 @@ class AnalysisWsClient {
     }
 
     _closed = true;
-    await _subscription?.cancel();
-    await _channel?.sink.close();
+    final subscription = _subscription;
+    final channel = _channel;
+    _subscription = null;
+    _channel = null;
+
+    await subscription?.cancel();
+    await channel?.sink.close();
     await _messagesController.close();
   }
 
@@ -85,10 +104,10 @@ class AnalysisWsClient {
     }
   }
 
-  void _closeMessagesController() {
+  void _handleRemoteDone() {
     if (!_closed) {
-      _closed = true;
-      unawaited(_messagesController.close());
+      _subscription = null;
+      _channel = null;
     }
   }
 }

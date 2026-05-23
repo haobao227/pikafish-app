@@ -43,10 +43,10 @@ class AnalysisUpdate extends ServerMessage {
   factory AnalysisUpdate.fromJson(Map<String, dynamic> json) {
     return AnalysisUpdate(
       fen: _requiredString(json, 'fen'),
-      maxDepth: _requiredInt(json, 'maxDepth'),
-      elapsedMs: _requiredInt(json, 'elapsedMs'),
-      nodes: _optionalInt(json, 'nodes'),
-      nps: _optionalInt(json, 'nps'),
+      maxDepth: _requiredNonNegativeInt(json, 'maxDepth'),
+      elapsedMs: _requiredNonNegativeInt(json, 'elapsedMs'),
+      nodes: _optionalNonNegativeInt(json, 'nodes'),
+      nps: _optionalNonNegativeInt(json, 'nps'),
       lines: _requiredList(json, 'lines', AnalysisLineDto.fromJson),
       debug: _optionalObject(json, 'debug', AnalysisDebugDto.fromJson),
     );
@@ -65,7 +65,9 @@ class AnalysisDebugDto {
   const AnalysisDebugDto({required this.lineCount});
 
   factory AnalysisDebugDto.fromJson(Map<String, dynamic> json) {
-    return AnalysisDebugDto(lineCount: _requiredInt(json, 'lineCount'));
+    return AnalysisDebugDto(
+      lineCount: _requiredNonNegativeInt(json, 'lineCount'),
+    );
   }
 
   final int lineCount;
@@ -88,7 +90,7 @@ class AnalysisLineDto {
   factory AnalysisLineDto.fromJson(Map<String, dynamic> json) {
     return AnalysisLineDto(
       multipv: _requiredMultiPv(json, 'multipv'),
-      depth: _requiredInt(json, 'depth'),
+      depth: _requiredNonNegativeInt(json, 'depth'),
       scoreCp: _optionalInt(json, 'scoreCp'),
       mate: _optionalInt(json, 'mate'),
       pv: _requiredStringList(json, 'pv'),
@@ -185,6 +187,26 @@ int? _optionalInt(Map<String, dynamic> json, String key) {
     return value;
   }
   throw FormatException('Expected integer field "$key"');
+}
+
+int _requiredNonNegativeInt(Map<String, dynamic> json, String key) {
+  final value = _requiredInt(json, key);
+  return _validateNonNegative(value, key);
+}
+
+int? _optionalNonNegativeInt(Map<String, dynamic> json, String key) {
+  final value = _optionalInt(json, key);
+  if (value == null) {
+    return null;
+  }
+  return _validateNonNegative(value, key);
+}
+
+int _validateNonNegative(int value, String key) {
+  if (value >= 0) {
+    return value;
+  }
+  throw FormatException('Expected "$key" to be non-negative');
 }
 
 int _requiredMultiPv(Map<String, dynamic> json, String key) {

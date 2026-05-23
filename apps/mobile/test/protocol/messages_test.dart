@@ -16,13 +16,13 @@ void main() {
           {
             'multipv': 1,
             'depth': 18,
-            'scoreCp': 42,
+            'scoreCp': -42,
             'pv': ['h2e2'],
             'pvCn': ['炮二平五'],
             'arrows': [
               {'from': 'h2', 'to': 'e2', 'rank': 1, 'color': '#d23f31'},
             ],
-            'raw': 'info depth 18 multipv 1 score cp 42 pv h2e2',
+            'raw': 'info depth 18 multipv 1 score cp -42 pv h2e2',
           },
         ],
       });
@@ -44,7 +44,7 @@ void main() {
       final line = update.lines.single;
       expect(line.multipv, 1);
       expect(line.depth, 18);
-      expect(line.scoreCp, 42);
+      expect(line.scoreCp, -42);
       expect(line.mate, isNull);
       expect(line.pv, ['h2e2']);
       expect(line.pvCn, ['炮二平五']);
@@ -101,5 +101,63 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('throws FormatException for negative non-negative update fields', () {
+      expect(
+        () => ServerMessage.fromJson(_analysisUpdateJson(maxDepth: -1)),
+        throwsFormatException,
+      );
+      expect(
+        () => ServerMessage.fromJson(_analysisUpdateJson(elapsedMs: -1)),
+        throwsFormatException,
+      );
+      expect(
+        () => ServerMessage.fromJson(_analysisUpdateJson(nodes: -1)),
+        throwsFormatException,
+      );
+      expect(
+        () => ServerMessage.fromJson(_analysisUpdateJson(nps: -1)),
+        throwsFormatException,
+      );
+      expect(
+        () => ServerMessage.fromJson(_analysisUpdateJson(lineDepth: -1)),
+        throwsFormatException,
+      );
+      expect(
+        () => ServerMessage.fromJson(_analysisUpdateJson(lineCount: -1)),
+        throwsFormatException,
+      );
+    });
   });
+}
+
+Map<String, dynamic> _analysisUpdateJson({
+  int maxDepth = 1,
+  int elapsedMs = 1,
+  int nodes = 1,
+  int nps = 1,
+  int lineDepth = 1,
+  int lineCount = 1,
+}) {
+  return {
+    'type': 'analysis_update',
+    'fen': '9/9/9/9/9/9/9/9/9/9 w',
+    'maxDepth': maxDepth,
+    'elapsedMs': elapsedMs,
+    'nodes': nodes,
+    'nps': nps,
+    'debug': {'lineCount': lineCount},
+    'lines': [
+      {
+        'multipv': 1,
+        'depth': lineDepth,
+        'scoreCp': -12,
+        'mate': -2,
+        'pv': ['h2e2'],
+        'pvCn': ['炮二平五'],
+        'arrows': <Map<String, dynamic>>[],
+        'raw': 'info depth $lineDepth pv h2e2',
+      },
+    ],
+  };
 }
