@@ -4,8 +4,51 @@ export interface Logger {
   error(message: string, meta?: Record<string, unknown>): void;
 }
 
+const REDACTED = '[REDACTED]';
+const UNAVAILABLE = '[metadata unavailable]';
+const SENSITIVE_KEYS = new Set(['accesskey', 'access_key', 'authorization', 'token', 'password', 'secret']);
+
+function redactMetadata(value: unknown, seen = new WeakSet<object>()): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => redactMetadata(item, seen));
+  }
+
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+
+  if (seen.has(value)) {
+    return '[Circular]';
+  }
+
+  if (Object.prototype.toString.call(value) !== '[object Object]') {
+    return value;
+  }
+
+  seen.add(value);
+
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
+      key,
+      SENSITIVE_KEYS.has(key.toLowerCase()) ? REDACTED : redactMetadata(entry, seen)
+    ])
+  );
+}
+
+function serializeMeta(meta?: Record<string, unknown>) {
+  if (!meta) {
+    return '';
+  }
+
+  try {
+    return JSON.stringify(redactMetadata(meta));
+  } catch {
+    return UNAVAILABLE;
+  }
+}
+
 function write(level: 'info' | 'warn' | 'error', message: string, meta?: Record<string, unknown>) {
-  const safeMeta = meta ? JSON.stringify(meta) : '';
+  const safeMeta = serializeMeta(meta);
   const line = `[${new Date().toISOString()}] ${level.toUpperCase()} ${message} ${safeMeta}`.trim();
   if (level === 'error') console.error(line);
   else console.log(line);
