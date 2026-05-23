@@ -11,10 +11,11 @@ class AppSettings {
       multipv = 3;
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
+    const defaults = AppSettings.defaults();
     return AppSettings(
-      serverUrl: _stringField(json, 'serverUrl'),
-      accessKey: _stringField(json, 'accessKey'),
-      multipv: _multipvField(json, 'multipv'),
+      serverUrl: _stringField(json, 'serverUrl', defaults.serverUrl),
+      accessKey: _stringField(json, 'accessKey', defaults.accessKey),
+      multipv: _multipvField(json, 'multipv', defaults.multipv),
     );
   }
 
@@ -27,16 +28,22 @@ class AppSettings {
   }
 }
 
-String _stringField(Map<String, dynamic> json, String key) {
+String _stringField(Map<String, dynamic> json, String key, String fallback) {
   final value = json[key];
+  if (value == null) {
+    return fallback;
+  }
   if (value is String) {
     return value;
   }
   throw FormatException('Expected string field "$key"');
 }
 
-int _multipvField(Map<String, dynamic> json, String key) {
+int _multipvField(Map<String, dynamic> json, String key, int fallback) {
   final value = json[key];
+  if (value == null) {
+    return fallback;
+  }
   if (value is! int) {
     throw FormatException('Expected integer field "$key"');
   }

@@ -24,5 +24,17 @@ void main() {
       expect(decoded.accessKey, settings.accessKey);
       expect(decoded.multipv, settings.multipv);
     });
+
+    test('defaults missing json fields for compatibility', () {
+      final empty = AppSettings.fromJson({});
+      final partial = AppSettings.fromJson({'serverUrl': 'ws://server:8787'});
+
+      expect(empty.serverUrl, 'ws://localhost:8787');
+      expect(empty.accessKey, isEmpty);
+      expect(empty.multipv, 3);
+      expect(partial.serverUrl, 'ws://server:8787');
+      expect(partial.accessKey, isEmpty);
+      expect(partial.multipv, 3);
+    });
   });
 }
