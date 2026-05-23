@@ -67,7 +67,7 @@ describe('UciAdapter with fake Pikafish engine', () => {
 
     adapter = createAdapter({
       args: [fakeEnginePath, '--withhold-readyok', `--event-log=${eventLogPath}`],
-      readyTimeoutMs: 75
+      readyTimeoutMs: 500
     });
 
     await expect(adapter.start()).rejects.toThrow(/readyok/i);

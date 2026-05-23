@@ -38,15 +38,26 @@ export class WebSocketGateway {
 
   private handleConnection(socket: WebSocket): void {
     let authorized = false;
+    let messageQueue = Promise.resolve();
     const session = this.options.sessionManager.create((message) => send(socket, message));
 
     socket.on('message', (data) => {
-      void this.handleMessage(socket, session, data, {
-        isAuthorized: () => authorized,
-        authorize: () => {
-          authorized = true;
-        }
-      });
+      messageQueue = messageQueue
+        .then(() =>
+          this.handleMessage(socket, session, data, {
+            isAuthorized: () => authorized,
+            authorize: () => {
+              authorized = true;
+            }
+          })
+        )
+        .catch((error) => {
+          logger.warn('WebSocket message handling failed', { error });
+          send(socket, {
+            type: 'analysis_error',
+            message: error instanceof Error ? error.message : 'WebSocket message handling failed'
+          });
+        });
     });
 
     socket.on('close', () => {

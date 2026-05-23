@@ -1,3 +1,5 @@
+import 'dotenv/config';
+
 import { createServer } from 'node:http';
 
 import { loadEnv } from './config/env.js';
