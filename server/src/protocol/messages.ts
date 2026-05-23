@@ -1,0 +1,63 @@
+import { z } from 'zod';
+
+export const multiPvSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+
+export const clientMessageSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('hello'),
+    accessKey: z.string().min(1)
+  }),
+  z.object({
+    type: z.literal('start_analysis'),
+    fen: z.string().min(1),
+    multipv: multiPvSchema
+  }),
+  z.object({
+    type: z.literal('update_position'),
+    fen: z.string().min(1)
+  }),
+  z.object({
+    type: z.literal('stop_analysis')
+  })
+]);
+
+export const analysisArrowSchema = z.object({
+  from: z.string().min(2),
+  to: z.string().min(2),
+  color: z.string().min(1).optional()
+});
+
+export const analysisLineSchema = z.object({
+  multipv: multiPvSchema,
+  depth: z.number().int().nonnegative(),
+  scoreCp: z.number().int().optional(),
+  mate: z.number().int().optional(),
+  pv: z.array(z.string()),
+  pvCn: z.array(z.string()),
+  arrows: z.array(analysisArrowSchema),
+  raw: z.string()
+});
+
+export const serverMessageSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('analysis_state'),
+    active: z.boolean(),
+    fen: z.string().min(1).optional(),
+    multipv: multiPvSchema.optional()
+  }),
+  z.object({
+    type: z.literal('analysis_update'),
+    fen: z.string().min(1),
+    lines: z.array(analysisLineSchema)
+  }),
+  z.object({
+    type: z.literal('analysis_error'),
+    message: z.string().min(1)
+  })
+]);
+
+export type MultiPv = z.infer<typeof multiPvSchema>;
+export type ClientMessage = z.infer<typeof clientMessageSchema>;
+export type AnalysisArrow = z.infer<typeof analysisArrowSchema>;
+export type AnalysisLine = z.infer<typeof analysisLineSchema>;
+export type ServerMessage = z.infer<typeof serverMessageSchema>;
