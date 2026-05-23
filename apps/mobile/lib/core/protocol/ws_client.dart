@@ -20,7 +20,7 @@ class AnalysisWsClient {
 
   Stream<ServerMessage> get messages => _messagesController.stream;
 
-  void connect(Uri uri, {required String accessKey, String? clientVersion}) {
+  void connect(Uri uri, {required String accessKey}) {
     if (_closed) {
       throw StateError('AnalysisWsClient is closed');
     }
@@ -36,11 +36,7 @@ class AnalysisWsClient {
       onDone: _closeMessagesController,
     );
 
-    final hello = <String, dynamic>{
-      'type': 'hello',
-      'accessKey': accessKey,
-      if (clientVersion != null) 'clientVersion': clientVersion,
-    };
+    final hello = <String, dynamic>{'type': 'hello', 'accessKey': accessKey};
     send(hello);
   }
 

@@ -62,26 +62,6 @@ void main() {
       await client.close();
     });
 
-    test('optionally includes clientVersion in hello', () async {
-      final client = AnalysisWsClient(channelFactory: fakeChannel);
-
-      client.connect(
-        Uri.parse('ws://localhost:3000/analysis'),
-        accessKey: 'secret',
-        clientVersion: '0.1.0',
-      );
-
-      await pumpEventQueue();
-
-      expect(sentMessages.single, {
-        'type': 'hello',
-        'accessKey': 'secret',
-        'clientVersion': '0.1.0',
-      });
-
-      await client.close();
-    });
-
     test('decodes inbound JSON to broadcast server messages', () async {
       final client = AnalysisWsClient(channelFactory: fakeChannel);
       client.connect(
