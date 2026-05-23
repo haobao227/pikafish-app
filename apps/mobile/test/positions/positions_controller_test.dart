@@ -53,5 +53,27 @@ void main() {
         expect(notifications, 23);
       },
     );
+
+    test('preserves stored fens when saving before an explicit load', () async {
+      final preferences = await SharedPreferences.getInstance();
+      final store = LocalStore(preferences);
+      await store.savePositionFens([
+        for (var index = 0; index < 20; index += 1) 'fen $index',
+      ]);
+      final controller = PositionsController(store);
+      addTearDown(controller.dispose);
+
+      await controller.saveFen('fen 10');
+      await controller.saveFen('new');
+
+      final fens = controller.positions
+          .map((position) => position.fen)
+          .toList();
+      expect(fens, hasLength(20));
+      expect(fens.take(3), ['new', 'fen 10', 'fen 0']);
+      expect(fens.where((fen) => fen == 'fen 10'), hasLength(1));
+      expect(fens, isNot(contains('fen 19')));
+      expect(store.loadPositionFens(), fens);
+    });
   });
 }

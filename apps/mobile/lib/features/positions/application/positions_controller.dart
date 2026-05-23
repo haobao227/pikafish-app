@@ -9,19 +9,21 @@ class PositionsController extends ChangeNotifier {
 
   final LocalStore _store;
   List<SavedPosition> _positions = const [];
+  bool _loaded = false;
 
   List<SavedPosition> get positions =>
       List<SavedPosition>.unmodifiable(_positions);
 
   Future<void> load() async {
-    _positions = _store
-        .loadPositionFens()
-        .map((fen) => SavedPosition(fen: fen))
-        .toList(growable: false);
+    _loadFromStore();
     notifyListeners();
   }
 
   Future<void> saveFen(String fen) async {
+    if (!_loaded) {
+      _loadFromStore();
+    }
+
     final fens = [
       fen,
       ..._positions
@@ -34,5 +36,13 @@ class PositionsController extends ChangeNotifier {
         .map((savedFen) => SavedPosition(fen: savedFen))
         .toList(growable: false);
     notifyListeners();
+  }
+
+  void _loadFromStore() {
+    _positions = _store
+        .loadPositionFens()
+        .map((fen) => SavedPosition(fen: fen))
+        .toList(growable: false);
+    _loaded = true;
   }
 }
