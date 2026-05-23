@@ -20,3 +20,13 @@ ANALYSIS_IDLE_MS=120000
 The server talks to Pikafish through UCI. It does not compile or modify engine source.
 
 Keep the engine package license file and source provenance with the deployed engine package because Pikafish is GPLv3.
+
+## Local Fake Engine Test
+
+Run the websocket-to-UCI end-to-end test from `server/`:
+
+```sh
+npm test -- tests/e2e/fakeEngineWebsocket.test.ts
+```
+
+This test launches the checked-in fake UCI fixture with Node, so it does not require a real Pikafish binary or engine package.
