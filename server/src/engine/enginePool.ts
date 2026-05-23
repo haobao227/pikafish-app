@@ -28,7 +28,12 @@ export class EnginePool implements EnginePoolLike {
       onLine: request.onLine
     });
 
-    await adapter.start();
-    return adapter;
+    try {
+      await adapter.start();
+      return adapter;
+    } catch (error) {
+      await adapter.dispose();
+      throw error;
+    }
   }
 }

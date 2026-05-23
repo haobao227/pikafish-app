@@ -17,10 +17,17 @@ export class AnalysisSession {
   private currentFen: string | undefined;
   private multipv: MultiPv = 1;
   private explainMode = false;
+  private generation = 0;
+  private disposed = false;
 
   constructor(private readonly options: AnalysisSessionOptions) {}
 
   async start(fen: string, multipv: MultiPv, explainMode = false): Promise<void> {
+    if (this.disposed) {
+      throw new Error('Analysis session has been disposed');
+    }
+
+    const generation = this.nextGeneration();
     await this.clearActiveLease();
 
     this.currentFen = fen;
@@ -30,25 +37,42 @@ export class AnalysisSession {
     const aggregator = new AnalysisAggregator(fen);
     this.aggregator = aggregator;
     let lease: EngineLease | undefined;
+    let searchStarted = false;
 
     try {
       lease = await this.options.enginePool.lease({
         multipv,
         explainMode,
-        onLine: (line) => this.acceptEngineLine(line)
+        onLine: (line) => this.acceptEngineLine(line, generation, aggregator)
       });
+
+      if (!this.isCurrentGeneration(generation)) {
+        await this.disposeStaleLease(lease, searchStarted);
+        return;
+      }
+
       await lease.setPositionAndGo(fen);
+      searchStarted = true;
+
+      if (!this.isCurrentGeneration(generation)) {
+        await this.disposeStaleLease(lease, searchStarted);
+        return;
+      }
     } catch (error) {
       await this.disposeLeaseQuietly(lease);
-      this.aggregator = undefined;
-      this.lease = undefined;
-      this.stopTimer();
+      if (this.isCurrentGeneration(generation)) {
+        this.aggregator = undefined;
+        this.lease = undefined;
+        this.stopTimer();
+        this.safeSendError(error);
+        this.safeSend({ type: 'analysis_state', active: false, fen, multipv });
+      }
       throw error;
     }
 
     this.lease = lease;
-    this.startTimer();
-    this.options.send({ type: 'analysis_state', active: true, fen, multipv });
+    this.startTimer(generation, aggregator);
+    this.safeSend({ type: 'analysis_state', active: true, fen, multipv });
   }
 
   async updatePosition(fen: string): Promise<void> {
@@ -62,31 +86,50 @@ export class AnalysisSession {
   }
 
   async stop(): Promise<void> {
+    this.nextGeneration();
     this.stopTimer();
     await this.clearActiveLease();
-    this.options.send({ type: 'analysis_state', active: false, fen: this.currentFen });
+    this.safeSend({ type: 'analysis_state', active: false, fen: this.currentFen });
   }
 
   async dispose(): Promise<void> {
+    this.disposed = true;
+    this.nextGeneration();
     this.stopTimer();
     await this.clearActiveLease();
   }
 
-  private acceptEngineLine(line: string): void {
-    const parsed = parseUciInfoLine(line);
+  private acceptEngineLine(
+    line: string,
+    generation: number,
+    aggregator: AnalysisAggregator
+  ): void {
+    if (!this.isCurrentGeneration(generation) || this.aggregator !== aggregator) {
+      return;
+    }
 
-    if (parsed !== null) {
-      this.aggregator?.accept(parsed);
+    try {
+      const parsed = parseUciInfoLine(line);
+
+      if (parsed !== null) {
+        aggregator.accept(parsed);
+      }
+    } catch (error) {
+      void this.failCurrentAnalysis(generation, error);
     }
   }
 
-  private startTimer(): void {
+  private startTimer(generation: number, aggregator: AnalysisAggregator): void {
     this.stopTimer();
     this.timer = setInterval(() => {
-      const update = this.aggregator?.snapshot();
+      if (!this.isCurrentGeneration(generation) || this.aggregator !== aggregator) {
+        return;
+      }
 
-      if (update !== undefined) {
-        this.options.send(update);
+      try {
+        this.options.send(aggregator.snapshot());
+      } catch (error) {
+        void this.failCurrentAnalysis(generation, error);
       }
     }, this.options.updateMs);
   }
@@ -130,6 +173,52 @@ export class AnalysisSession {
       await lease.dispose();
     } catch {
       // Nothing else can safely recover a lease that failed disposal.
+    }
+  }
+
+  private async disposeStaleLease(lease: EngineLease, searchStarted: boolean): Promise<void> {
+    if (searchStarted) {
+      await this.stopLeaseQuietly(lease);
+    }
+
+    await this.disposeLeaseQuietly(lease);
+  }
+
+  private async failCurrentAnalysis(generation: number, error: unknown): Promise<void> {
+    if (!this.isCurrentGeneration(generation)) {
+      return;
+    }
+
+    this.nextGeneration();
+    const fen = this.currentFen;
+    const multipv = this.multipv;
+
+    this.safeSendError(error);
+    await this.clearActiveLease();
+    this.safeSend({ type: 'analysis_state', active: false, fen, multipv });
+  }
+
+  private nextGeneration(): number {
+    this.generation += 1;
+    return this.generation;
+  }
+
+  private isCurrentGeneration(generation: number): boolean {
+    return !this.disposed && this.generation === generation;
+  }
+
+  private safeSendError(error: unknown): void {
+    this.safeSend({
+      type: 'analysis_error',
+      message: error instanceof Error ? error.message : 'Analysis session failed'
+    });
+  }
+
+  private safeSend(message: ServerMessage): void {
+    try {
+      this.options.send(message);
+    } catch {
+      // The connection may already be gone; lifecycle cleanup must still continue.
     }
   }
 }

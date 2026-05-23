@@ -121,6 +121,168 @@ describe('AnalysisSession', () => {
     }
   });
 
+  test('ignores lines emitted by a disposed old lease after restart', async () => {
+    vi.useFakeTimers();
+
+    try {
+      const messages: ServerMessage[] = [];
+      const pool = new FakeEnginePool();
+      const session = new AnalysisSession({
+        enginePool: pool,
+        updateMs: 100,
+        send: (message) => messages.push(message)
+      });
+
+      await session.start('fen-a', 1);
+      const oldLease = pool.leases[0];
+
+      await session.updatePosition('fen-b');
+      oldLease?.emit('info depth 20 multipv 1 score cp 99 pv h2e2');
+      pool.leases[1]?.emit('info depth 5 multipv 1 score cp 10 pv b0c2');
+
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(messages.at(-1)).toMatchObject({
+        type: 'analysis_update',
+        fen: 'fen-b',
+        lines: [
+          {
+            depth: 5,
+            scoreCp: 10,
+            pv: ['b0c2']
+          }
+        ]
+      });
+
+      await session.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('reports engine errors and inactive state when leasing fails', async () => {
+    vi.useFakeTimers();
+
+    try {
+      const messages: ServerMessage[] = [];
+      const pool = new FakeEnginePool();
+      pool.failNextLease = new Error('engine unavailable');
+
+      const session = new AnalysisSession({
+        enginePool: pool,
+        updateMs: 100,
+        send: (message) => messages.push(message)
+      });
+
+      await expect(session.start('fen-a', 1)).rejects.toThrow('engine unavailable');
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(messages).toEqual([
+        {
+          type: 'analysis_error',
+          message: 'engine unavailable'
+        },
+        {
+          type: 'analysis_state',
+          active: false,
+          fen: 'fen-a',
+          multipv: 1
+        }
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('does not resurrect a pending start after stop', async () => {
+    vi.useFakeTimers();
+
+    try {
+      const messages: ServerMessage[] = [];
+      const pool = new FakeEnginePool();
+      const resumeLease = createDeferred<void>();
+      pool.delayNextLease = resumeLease.promise;
+
+      const session = new AnalysisSession({
+        enginePool: pool,
+        updateMs: 100,
+        send: (message) => messages.push(message)
+      });
+
+      const starting = session.start('fen-a', 1);
+      await Promise.resolve();
+      await session.stop();
+
+      resumeLease.resolve();
+      await starting;
+      pool.leases[0]?.emit('info depth 4 multipv 1 score cp 7 pv h2e2');
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(pool.leases[0]).toMatchObject({ stopCount: 0, disposeCount: 1, positions: [] });
+      expect(messages).toEqual([
+        {
+          type: 'analysis_state',
+          active: false,
+          fen: 'fen-a'
+        }
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('reports callback errors and stops analysis when snapshot send fails', async () => {
+    vi.useFakeTimers();
+
+    try {
+      const messages: ServerMessage[] = [];
+      const pool = new FakeEnginePool();
+      const send = vi.fn((message: ServerMessage) => {
+        if (message.type === 'analysis_update') {
+          throw new Error('socket closed');
+        }
+
+        messages.push(message);
+      });
+
+      const session = new AnalysisSession({
+        enginePool: pool,
+        updateMs: 100,
+        send
+      });
+
+      await session.start('fen-a', 1);
+      pool.emit('info depth 8 multipv 1 score cp 20 pv h2e2');
+
+      await vi.advanceTimersByTimeAsync(100);
+      await vi.advanceTimersByTimeAsync(100);
+
+      expect(messages).toEqual([
+        {
+          type: 'analysis_state',
+          active: true,
+          fen: 'fen-a',
+          multipv: 1
+        },
+        {
+          type: 'analysis_error',
+          message: 'socket closed'
+        },
+        {
+          type: 'analysis_state',
+          active: false,
+          fen: 'fen-a',
+          multipv: 1
+        }
+      ]);
+      expect(pool.leases[0]).toMatchObject({ stopCount: 1, disposeCount: 1 });
+
+      await session.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('accepts info emitted while setPositionAndGo is starting search', async () => {
     vi.useFakeTimers();
 
@@ -178,7 +340,7 @@ describe('AnalysisSession', () => {
     ]);
   });
 
-  test('does not leave active state or timers when leasing fails', async () => {
+  test('does not leave timers running after leasing fails', async () => {
     vi.useFakeTimers();
 
     try {
@@ -195,15 +357,7 @@ describe('AnalysisSession', () => {
       await expect(session.start('fen-a', 1)).rejects.toThrow('engine unavailable');
       await vi.advanceTimersByTimeAsync(300);
 
-      expect(messages).toEqual([]);
-      await session.stop();
-      expect(messages).toEqual([
-        {
-          type: 'analysis_state',
-          active: false,
-          fen: 'fen-a'
-        }
-      ]);
+      expect(messages).toHaveLength(2);
     } finally {
       vi.useRealTimers();
     }
@@ -233,7 +387,7 @@ class FakeEnginePool implements EnginePoolLike {
       if (this.emitDuringSetPosition !== undefined) {
         request.onLine(this.emitDuringSetPosition);
       }
-    });
+    }, request.onLine);
     this.leases.push(lease);
     return lease;
   }
@@ -259,11 +413,18 @@ class FakeEngineLease implements EngineLease {
   stopCount = 0;
   disposeCount = 0;
 
-  constructor(private readonly onSetPosition: () => void = () => {}) {}
+  constructor(
+    private readonly onSetPosition: () => void = () => {},
+    private readonly onLine: (line: string) => void = () => {}
+  ) {}
 
   async setPositionAndGo(fen: string): Promise<void> {
     this.positions.push(fen);
     this.onSetPosition();
+  }
+
+  emit(line: string): void {
+    this.onLine(line);
   }
 
   async stop(): Promise<void> {
