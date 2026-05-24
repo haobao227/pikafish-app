@@ -1,5 +1,5 @@
 import type { ParsedInfoLine } from './uciParser.js';
-import { pvToChineseFallback } from './chineseMoves.js';
+import { pvToChineseMoves } from './chineseMoves.js';
 
 export interface AnalysisArrow {
   from: string;
@@ -74,7 +74,7 @@ export class AnalysisAggregator {
   snapshot(): AnalysisUpdateMessage {
     const lines = [...this.latestLines.values()]
       .sort((left, right) => left.multipv - right.multipv)
-      .map(toAnalysisLine);
+      .map((line) => toAnalysisLine(this.fen, line));
 
     const message: AnalysisUpdateMessage = {
       type: 'analysis_update',
@@ -99,14 +99,14 @@ export class AnalysisAggregator {
   }
 }
 
-function toAnalysisLine(info: ParsedInfoLine): AnalysisLine {
+function toAnalysisLine(fen: string, info: ParsedInfoLine): AnalysisLine {
   return {
     multipv: info.multipv,
     depth: info.depth ?? 0,
     scoreCp: info.scoreCp,
     mate: info.mate,
     pv: info.pv,
-    pvCn: pvToChineseFallback(info.pv),
+    pvCn: pvToChineseMoves(fen, info.pv),
     arrows: firstMoveArrows(info),
     raw: info.raw
   };

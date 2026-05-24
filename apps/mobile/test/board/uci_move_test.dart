@@ -7,9 +7,17 @@ void main() {
     test('parses coordinate move notation', () {
       final move = UciMove.parse('h2e2');
 
-      expect(move.from, const BoardSquare(7, 2));
-      expect(move.to, const BoardSquare(4, 2));
+      expect(move.from, const BoardSquare(7, 7));
+      expect(move.to, const BoardSquare(4, 7));
       expect(move.toString(), 'h2e2');
+    });
+
+    test('maps UCI rank zero to the red home rank', () {
+      final move = UciMove.parse('c3c4');
+
+      expect(move.from, const BoardSquare(2, 6));
+      expect(move.to, const BoardSquare(2, 5));
+      expect(move.toString(), 'c3c4');
     });
 
     test('supports the planned positional square constructor', () {
