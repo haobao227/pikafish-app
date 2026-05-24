@@ -7,6 +7,8 @@ import '../domain/position_state.dart';
 import '../domain/position_validator.dart';
 import '../domain/square.dart';
 import 'board_painter.dart';
+import 'position_editor_tools.dart';
+import 'position_paste_dialog.dart';
 import 'board_view.dart';
 
 class PositionEditorScreen extends StatefulWidget {
@@ -85,8 +87,8 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
                       runSpacing: 8,
                       alignment: WrapAlignment.center,
                       children: [
-                        for (final piece in _piecePalette)
-                          _PieceTool(
+                        for (final piece in positionEditorPiecePalette)
+                          PositionPieceTool(
                             piece: piece,
                             selected: piece == _selectedPiece,
                             onTap: () {
@@ -96,7 +98,7 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
                               });
                             },
                           ),
-                        _EraseTool(
+                        PositionEraseTool(
                           selected: _selectedPiece == null,
                           onTap: () {
                             setState(() {
@@ -113,6 +115,10 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
                       spacing: 12,
                       runSpacing: 8,
                       children: [
+                        OutlinedButton(
+                          onPressed: _pastePosition,
+                          child: const Text('\u7c98\u8d34\u5c40\u9762'),
+                        ),
                         OutlinedButton(
                           onPressed: _clearBoard,
                           child: const Text('\u6e05\u7a7a\u68cb\u76d8'),
@@ -181,6 +187,21 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
     });
   }
 
+  Future<void> _pastePosition() async {
+    final position = await showDialog<PositionState>(
+      context: context,
+      builder: (context) => const PositionPasteDialog(),
+    );
+    if (!mounted || position == null) {
+      return;
+    }
+
+    setState(() {
+      _draft = position.copyWith(mode: BoardMode.edit);
+      _errorText = null;
+    });
+  }
+
   void _save() {
     final validation = PositionValidator.validate(_draft);
     if (!validation.isValid) {
@@ -193,141 +214,4 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
 
     Navigator.of(context).pop(_draft.copyWith(mode: BoardMode.play));
   }
-}
-
-const _piecePalette = [
-  Piece(PieceColor.red, PieceRole.king),
-  Piece(PieceColor.red, PieceRole.advisor),
-  Piece(PieceColor.red, PieceRole.bishop),
-  Piece(PieceColor.red, PieceRole.knight),
-  Piece(PieceColor.red, PieceRole.rook),
-  Piece(PieceColor.red, PieceRole.cannon),
-  Piece(PieceColor.red, PieceRole.pawn),
-  Piece(PieceColor.black, PieceRole.king),
-  Piece(PieceColor.black, PieceRole.advisor),
-  Piece(PieceColor.black, PieceRole.bishop),
-  Piece(PieceColor.black, PieceRole.knight),
-  Piece(PieceColor.black, PieceRole.rook),
-  Piece(PieceColor.black, PieceRole.cannon),
-  Piece(PieceColor.black, PieceRole.pawn),
-];
-
-class _PieceTool extends StatelessWidget {
-  const _PieceTool({
-    required this.piece,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final Piece piece;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Tooltip(
-      message: _pieceTooltip(piece),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: selected
-                ? theme.colorScheme.primaryContainer
-                : theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: selected
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.outlineVariant,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(5),
-            child: Image.asset(
-              _pieceAsset(piece),
-              width: 34,
-              height: 34,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EraseTool extends StatelessWidget {
-  const _EraseTool({required this.selected, required this.onTap});
-
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Tooltip(
-      message: '\u79fb\u9664',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: selected
-                ? theme.colorScheme.primaryContainer
-                : theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: selected
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.outlineVariant,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: const SizedBox.square(
-            dimension: 46,
-            child: Icon(Icons.clear_outlined),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-String _pieceAsset(Piece piece) {
-  final colorPrefix = piece.color == PieceColor.red ? 'r' : 'b';
-  final roleSuffix = switch (piece.role) {
-    PieceRole.king => 'k',
-    PieceRole.advisor => 'a',
-    PieceRole.bishop => 'b',
-    PieceRole.knight => 'n',
-    PieceRole.rook => 'r',
-    PieceRole.cannon => 'c',
-    PieceRole.pawn => 'p',
-  };
-  return 'assets/pieces/$colorPrefix$roleSuffix.png';
-}
-
-String _pieceTooltip(Piece piece) {
-  return switch ((piece.color, piece.role)) {
-    (PieceColor.red, PieceRole.king) => '\u7ea2\u5e05',
-    (PieceColor.red, PieceRole.advisor) => '\u7ea2\u4ed5',
-    (PieceColor.red, PieceRole.bishop) => '\u7ea2\u76f8',
-    (PieceColor.red, PieceRole.knight) => '\u7ea2\u9a6c',
-    (PieceColor.red, PieceRole.rook) => '\u7ea2\u8f66',
-    (PieceColor.red, PieceRole.cannon) => '\u7ea2\u70ae',
-    (PieceColor.red, PieceRole.pawn) => '\u7ea2\u5175',
-    (PieceColor.black, PieceRole.king) => '\u9ed1\u5c06',
-    (PieceColor.black, PieceRole.advisor) => '\u9ed1\u58eb',
-    (PieceColor.black, PieceRole.bishop) => '\u9ed1\u8c61',
-    (PieceColor.black, PieceRole.knight) => '\u9ed1\u9a6c',
-    (PieceColor.black, PieceRole.rook) => '\u9ed1\u8f66',
-    (PieceColor.black, PieceRole.cannon) => '\u9ed1\u70ae',
-    (PieceColor.black, PieceRole.pawn) => '\u9ed1\u5352',
-  };
 }

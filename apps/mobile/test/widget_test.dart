@@ -6,6 +6,7 @@ import 'package:pikafish_mobile/app/pikafish_app.dart';
 import 'package:pikafish_mobile/core/protocol/messages.dart';
 import 'package:pikafish_mobile/core/protocol/ws_client.dart';
 import 'package:pikafish_mobile/features/board/domain/piece.dart';
+import 'package:pikafish_mobile/features/board/domain/position_state.dart';
 import 'package:pikafish_mobile/features/board/domain/square.dart';
 import 'package:pikafish_mobile/features/board/presentation/board_painter.dart';
 import 'package:pikafish_mobile/features/board/presentation/board_view.dart';
@@ -143,6 +144,70 @@ void main() {
     expect(find.text('\u7f16\u8f91\u5c40\u9762'), findsOneWidget);
     expect(
       find.textContaining('\u5c40\u9762\u4e0d\u5408\u6cd5'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('pastes fen text into the position editor', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+
+    await tester.tap(find.byTooltip('\u7f16\u8f91\u5c40\u9762'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u7c98\u8d34\u5c40\u9762'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField),
+      'position fen 4k4/9/9/9/4p4/9/9/9/9/4K4 b moves e9e8',
+    );
+    await tester.tap(find.text('\u89e3\u6790'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u4fdd\u5b58'));
+    await tester.pumpAndSettle();
+
+    final boardView = _currentBoard(tester);
+    expect(
+      boardView.position.pieceAt(4, 0),
+      const Piece(PieceColor.black, PieceRole.king),
+    );
+    expect(
+      boardView.position.pieceAt(4, 4),
+      const Piece(PieceColor.black, PieceRole.pawn),
+    );
+    expect(
+      boardView.position.pieceAt(4, 9),
+      const Piece(PieceColor.red, PieceRole.king),
+    );
+    expect(boardView.position.sideToMove, SideToMove.black);
+  });
+
+  testWidgets('keeps the paste dialog open for malformed position text', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+
+    await tester.tap(find.byTooltip('\u7f16\u8f91\u5c40\u9762'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u7c98\u8d34\u5c40\u9762'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'not a xiangqi position');
+    await tester.tap(find.text('\u89e3\u6790'));
+    await tester.pump();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(
+      find.textContaining('\u65e0\u6cd5\u89e3\u6790\u5c40\u9762'),
       findsOneWidget,
     );
   });
