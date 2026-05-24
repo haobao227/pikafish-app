@@ -53,6 +53,36 @@ void main() {
     expect(client.commands.last, {'type': 'stop_analysis'});
   });
 
+  testWidgets('changes candidate mode to single best move before analysis', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+
+    await tester.pumpWidget(
+      PikafishApp(
+        analysisClient: client,
+        serverUrl: 'ws://10.0.2.2:8787',
+        accessKey: 'local-test-key',
+      ),
+    );
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u5355\u4e00\u6700\u4f73\u62db'));
+    await tester.pump();
+    await tester.tap(find.text('\u4fdd\u5b58'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+
+    expect(client.commands.single, {
+      'type': 'start_analysis',
+      'fen': 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+      'multipv': 1,
+    });
+  });
+
   testWidgets('pushes a new fen after moving while analysis is active', (
     WidgetTester tester,
   ) async {

@@ -23,6 +23,14 @@ class AppSettings {
   final String accessKey;
   final int multipv;
 
+  AppSettings copyWith({String? serverUrl, String? accessKey, int? multipv}) {
+    return AppSettings(
+      serverUrl: serverUrl ?? this.serverUrl,
+      accessKey: accessKey ?? this.accessKey,
+      multipv: multipv ?? this.multipv,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {'serverUrl': serverUrl, 'accessKey': accessKey, 'multipv': multipv};
   }

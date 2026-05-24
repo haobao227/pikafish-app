@@ -15,11 +15,15 @@ import '../features/board/domain/uci_move.dart';
 import '../features/board/presentation/board_painter.dart';
 import '../features/board/presentation/board_view.dart';
 import '../features/board/presentation/position_editor_screen.dart';
+import '../features/settings/application/settings_controller.dart';
+import '../features/settings/domain/app_settings.dart';
+import '../features/settings/presentation/analysis_settings_screen.dart';
 
 class PikafishApp extends StatelessWidget {
   const PikafishApp({
     super.key,
     this.analysisClient,
+    this.settingsController,
     this.serverUrl = const String.fromEnvironment(
       'PIKAFISH_SERVER_URL',
       defaultValue: 'ws://10.0.2.2:8787',
@@ -31,6 +35,7 @@ class PikafishApp extends StatelessWidget {
   });
 
   final AnalysisClient? analysisClient;
+  final SettingsController? settingsController;
   final String serverUrl;
   final String accessKey;
 
@@ -44,6 +49,7 @@ class PikafishApp extends StatelessWidget {
       ),
       home: _AnalysisHome(
         analysisClient: analysisClient,
+        settingsController: settingsController,
         serverUrl: serverUrl,
         accessKey: accessKey,
       ),
@@ -54,11 +60,13 @@ class PikafishApp extends StatelessWidget {
 class _AnalysisHome extends StatefulWidget {
   const _AnalysisHome({
     required this.analysisClient,
+    required this.settingsController,
     required this.serverUrl,
     required this.accessKey,
   });
 
   final AnalysisClient? analysisClient;
+  final SettingsController? settingsController;
   final String serverUrl;
   final String accessKey;
 
@@ -72,17 +80,22 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
   late PositionState _position = FenCodec.parse(_startingFen);
   late final AnalysisController _analysisController;
+  late AppSettings _settings;
   BoardSquare? _selectedSquare;
 
   @override
   void initState() {
     super.initState();
-    _analysisController = AnalysisController(client: widget.analysisClient)
-      ..addListener(_handleAnalysisChanged);
+    _settings = _effectiveSettings(widget.settingsController?.settings);
+    _analysisController = AnalysisController(client: widget.analysisClient);
+    _analysisController.setMultipv(_settings.multipv);
+    _analysisController.addListener(_handleAnalysisChanged);
+    widget.settingsController?.addListener(_handleSettingsChanged);
   }
 
   @override
   void dispose() {
+    widget.settingsController?.removeListener(_handleSettingsChanged);
     _analysisController.removeListener(_handleAnalysisChanged);
     _analysisController.dispose();
     super.dispose();
@@ -117,7 +130,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           IconButton(
             tooltip: '\u8bbe\u7f6e',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () {},
+            onPressed: _openSettings,
           ),
         ],
       ),
@@ -150,6 +163,29 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     }
   }
 
+  void _handleSettingsChanged() {
+    _applySettings(widget.settingsController!.settings);
+  }
+
+  AppSettings _effectiveSettings(AppSettings? settings) {
+    return AppSettings(
+      serverUrl: widget.serverUrl,
+      accessKey: widget.accessKey,
+      multipv: settings?.multipv ?? const AppSettings.defaults().multipv,
+    );
+  }
+
+  void _applySettings(AppSettings settings) {
+    final nextSettings = _effectiveSettings(settings);
+    final nextMultipv = nextSettings.multipv;
+    setState(() {
+      _settings = nextSettings;
+    });
+    if (_analysisController.state.multipv != nextMultipv) {
+      _analysisController.setMultipv(nextMultipv);
+    }
+  }
+
   Future<void> _toggleAnalysis() async {
     if (_analysisController.state.enabled) {
       _analysisController.stopAnalysis();
@@ -167,7 +203,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       return;
     }
 
-    final uri = Uri.tryParse(widget.serverUrl);
+    final uri = Uri.tryParse(_settings.serverUrl);
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
       _analysisController.handleServerMessage(
         const AnalysisError(
@@ -178,7 +214,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     }
 
     try {
-      await _analysisController.connect(uri, accessKey: widget.accessKey);
+      await _analysisController.connect(uri, accessKey: _settings.accessKey);
       if (!mounted) {
         return;
       }
@@ -186,6 +222,27 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     } on Object {
       // The controller has already surfaced the connection error in its state.
     }
+  }
+
+  Future<void> _openSettings() async {
+    final edited = await Navigator.of(context).push<AppSettings>(
+      MaterialPageRoute(
+        builder: (context) =>
+            AnalysisSettingsScreen(initialSettings: _settings),
+      ),
+    );
+
+    if (!mounted || edited == null) {
+      return;
+    }
+
+    final controller = widget.settingsController;
+    if (controller == null) {
+      _applySettings(edited);
+      return;
+    }
+
+    await controller.save(edited);
   }
 
   Future<void> _openPositionEditor() async {
