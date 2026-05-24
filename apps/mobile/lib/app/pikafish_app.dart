@@ -1,18 +1,37 @@
 import 'package:flutter/material.dart';
 
+import '../core/protocol/messages.dart';
+import '../core/protocol/ws_client.dart';
+import '../features/analysis/application/analysis_controller.dart';
 import '../features/analysis/domain/analysis_state.dart';
-import '../features/analysis/domain/move_line.dart';
 import '../features/analysis/presentation/analysis_panel.dart';
 import '../features/board/domain/fen_codec.dart';
 import '../features/board/domain/move_rules.dart';
 import '../features/board/domain/piece.dart';
+import '../features/board/domain/position_validator.dart';
 import '../features/board/domain/position_state.dart';
 import '../features/board/domain/square.dart';
+import '../features/board/domain/uci_move.dart';
 import '../features/board/presentation/board_painter.dart';
 import '../features/board/presentation/board_view.dart';
 
 class PikafishApp extends StatelessWidget {
-  const PikafishApp({super.key});
+  const PikafishApp({
+    super.key,
+    this.analysisClient,
+    this.serverUrl = const String.fromEnvironment(
+      'PIKAFISH_SERVER_URL',
+      defaultValue: 'ws://10.0.2.2:8787',
+    ),
+    this.accessKey = const String.fromEnvironment(
+      'PIKAFISH_ACCESS_KEY',
+      defaultValue: 'local-test-key',
+    ),
+  });
+
+  final AnalysisClient? analysisClient;
+  final String serverUrl;
+  final String accessKey;
 
   @override
   Widget build(BuildContext context) {
@@ -22,13 +41,25 @@ class PikafishApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0EA5A4)),
         useMaterial3: true,
       ),
-      home: const _AnalysisHome(),
+      home: _AnalysisHome(
+        analysisClient: analysisClient,
+        serverUrl: serverUrl,
+        accessKey: accessKey,
+      ),
     );
   }
 }
 
 class _AnalysisHome extends StatefulWidget {
-  const _AnalysisHome();
+  const _AnalysisHome({
+    required this.analysisClient,
+    required this.serverUrl,
+    required this.accessKey,
+  });
+
+  final AnalysisClient? analysisClient;
+  final String serverUrl;
+  final String accessKey;
 
   @override
   State<_AnalysisHome> createState() => _AnalysisHomeState();
@@ -39,40 +70,44 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
 
   late PositionState _position = FenCodec.parse(_startingFen);
+  late final AnalysisController _analysisController;
   BoardSquare? _selectedSquare;
 
   @override
+  void initState() {
+    super.initState();
+    _analysisController = AnalysisController(client: widget.analysisClient)
+      ..addListener(_handleAnalysisChanged);
+  }
+
+  @override
+  void dispose() {
+    _analysisController.removeListener(_handleAnalysisChanged);
+    _analysisController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final currentFen = FenCodec.write(_position);
-    final analysisState = AnalysisState.initial().copyWithAnalysisData(
-      enabled: true,
-      connection: AnalysisConnectionState.analyzing,
-      currentFen: currentFen,
-      depth: 18,
-      elapsedMs: 2450,
-      nps: 658000,
-      nodes: 1612100,
-      lines: [
-        MoveLine(
-          multipv: 1,
-          depth: 18,
-          scoreCp: 36,
-          pv: const ['h2e2', 'h9g7', 'b0c2'],
-          pvCn: const [
-            '\u70ae\u4e8c\u5e73\u4e94',
-            '\u9a6c8\u8fdb7',
-            '\u9a6c\u4e8c\u8fdb\u4e09',
-          ],
-          arrows: const [],
-          raw: 'info depth 18 multipv 1 score cp 36 pv h2e2 h9g7 b0c2',
-        ),
-      ],
-    );
+    final analysisState = _analysisController.state;
+    final isConnecting =
+        analysisState.connection == AnalysisConnectionState.connecting;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Pikafish'),
         actions: [
+          IconButton(
+            tooltip: analysisState.enabled
+                ? '\u505c\u6b62\u5206\u6790'
+                : '\u5f00\u59cb\u5206\u6790',
+            icon: Icon(
+              analysisState.enabled
+                  ? Icons.stop_circle_outlined
+                  : Icons.flash_on_outlined,
+            ),
+            onPressed: isConnecting ? null : _toggleAnalysis,
+          ),
           IconButton(
             tooltip: '\u8bbe\u7f6e',
             icon: const Icon(Icons.settings_outlined),
@@ -92,13 +127,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
                   selectedSquare: _selectedSquare,
                   onSquareTap: _handleSquareTap,
                   onMoveRequested: _tryMove,
-                  arrows: const [
-                    BoardArrow(
-                      from: BoardSquare(7, 7),
-                      to: BoardSquare(4, 7),
-                      rank: 1,
-                    ),
-                  ],
+                  arrows: _analysisArrows(analysisState),
                   pieceBuilder: _buildPiece,
                 ),
               ),
@@ -108,6 +137,50 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         ),
       ),
     );
+  }
+
+  void _handleAnalysisChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  Future<void> _toggleAnalysis() async {
+    if (_analysisController.state.enabled) {
+      _analysisController.stopAnalysis();
+      return;
+    }
+
+    final validation = PositionValidator.validate(_position);
+    if (!validation.isValid) {
+      _analysisController.handleServerMessage(
+        AnalysisError(
+          message:
+              '\u5c40\u9762\u4e0d\u5408\u6cd5\uff1a${validation.errors.join(', ')}',
+        ),
+      );
+      return;
+    }
+
+    final uri = Uri.tryParse(widget.serverUrl);
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+      _analysisController.handleServerMessage(
+        const AnalysisError(
+          message: '\u670d\u52a1\u5668\u5730\u5740\u4e0d\u5408\u6cd5',
+        ),
+      );
+      return;
+    }
+
+    try {
+      await _analysisController.connect(uri, accessKey: widget.accessKey);
+      if (!mounted) {
+        return;
+      }
+      _analysisController.startAnalysis(FenCodec.write(_position));
+    } on Object {
+      // The controller has already surfaced the connection error in its state.
+    }
   }
 
   void _handleSquareTap(BoardSquare square) {
@@ -140,10 +213,15 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       return;
     }
 
+    final nextPosition = _position.movePiece(from, to);
     setState(() {
-      _position = _position.movePiece(from, to);
+      _position = nextPosition;
       _selectedSquare = null;
     });
+
+    if (_analysisController.state.enabled) {
+      _analysisController.updatePosition(FenCodec.write(nextPosition));
+    }
   }
 
   bool _canSelect(Piece? piece) {
@@ -216,6 +294,56 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       (PieceColor.black, PieceRole.rook) => '\u8f66',
       (PieceColor.black, PieceRole.cannon) => '\u70ae',
       (PieceColor.black, PieceRole.pawn) => '\u5352',
+    };
+  }
+
+  static List<BoardArrow> _analysisArrows(AnalysisState state) {
+    final boardArrows = <BoardArrow>[];
+    for (final line in state.lines) {
+      for (final arrow in line.arrows) {
+        try {
+          final move = UciMove.parse('${arrow.from}${arrow.to}');
+          boardArrows.add(
+            BoardArrow(
+              from: move.from,
+              to: move.to,
+              rank: arrow.rank,
+              color: _arrowColor(arrow.color),
+            ),
+          );
+        } on FormatException {
+          // Ignore malformed debug arrows from the server.
+        }
+      }
+
+      if (line.arrows.isEmpty && line.pv.isNotEmpty) {
+        try {
+          final move = UciMove.parse(line.pv.first);
+          boardArrows.add(
+            BoardArrow(from: move.from, to: move.to, rank: line.multipv),
+          );
+        } on FormatException {
+          // Ignore malformed fallback PV moves.
+        }
+      }
+    }
+    return boardArrows;
+  }
+
+  static Color _arrowColor(String? value) {
+    if (value == null) {
+      return const Color(0xAA2E7D32);
+    }
+
+    final hex = value.startsWith('#') ? value.substring(1) : value;
+    final parsed = int.tryParse(hex, radix: 16);
+    if (parsed == null) {
+      return const Color(0xAA2E7D32);
+    }
+    return switch (hex.length) {
+      6 => Color(0xAA000000 | parsed),
+      8 => Color(parsed),
+      _ => const Color(0xAA2E7D32),
     };
   }
 }

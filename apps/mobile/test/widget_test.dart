@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/app/pikafish_app.dart';
+import 'package:pikafish_mobile/core/protocol/messages.dart';
+import 'package:pikafish_mobile/core/protocol/ws_client.dart';
 import 'package:pikafish_mobile/features/board/domain/piece.dart';
 import 'package:pikafish_mobile/features/board/domain/square.dart';
 import 'package:pikafish_mobile/features/board/presentation/board_painter.dart';
@@ -13,7 +17,69 @@ void main() {
     expect(find.text('Pikafish'), findsOneWidget);
     expect(find.text('\u{8F66}'), findsWidgets);
     expect(find.text('\u6df1\u5ea6'), findsOneWidget);
-    expect(find.text('\u70ae\u4e8c\u5e73\u4e94'), findsOneWidget);
+    expect(find.text('\u6682\u65e0\u5206\u6790'), findsOneWidget);
+  });
+
+  testWidgets('starts and stops remote analysis from the app bar', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+
+    await tester.pumpWidget(
+      PikafishApp(
+        analysisClient: client,
+        serverUrl: 'ws://10.0.2.2:8787',
+        accessKey: 'local-test-key',
+      ),
+    );
+
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+
+    expect(client.connectedUri, Uri.parse('ws://10.0.2.2:8787'));
+    expect(client.connectedAccessKey, 'local-test-key');
+    expect(client.commands.single, {
+      'type': 'start_analysis',
+      'fen': 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+      'multipv': 3,
+    });
+
+    await tester.tap(find.byTooltip('\u505c\u6b62\u5206\u6790'));
+    await tester.pump();
+
+    expect(client.commands.last, {'type': 'stop_analysis'});
+  });
+
+  testWidgets('pushes a new fen after moving while analysis is active', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(
+      PikafishApp(
+        analysisClient: client,
+        serverUrl: 'ws://10.0.2.2:8787',
+        accessKey: 'local-test-key',
+      ),
+    );
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(7, 7)));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(4, 7)));
+    await tester.pump();
+
+    expect(client.commands.last, {
+      'type': 'update_position',
+      'fen': 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b',
+    });
   });
 
   testWidgets('moves a legal piece by tapping source and target', (
@@ -69,4 +135,43 @@ Offset _boardPoint(WidgetTester tester, BoardSquare square) {
   final size = tester.getSize(boardFinder);
   final layout = XiangqiBoardLayout.fromSize(size);
   return topLeft + layout.intersection(square.file, square.rank);
+}
+
+class _FakeAnalysisClient implements AnalysisClient {
+  final _messages = StreamController<ServerMessage>.broadcast();
+  final commands = <Map<String, dynamic>>[];
+  Uri? connectedUri;
+  String? connectedAccessKey;
+
+  @override
+  Stream<ServerMessage> get messages => _messages.stream;
+
+  @override
+  Future<void> connect(Uri uri, {required String accessKey}) async {
+    connectedUri = uri;
+    connectedAccessKey = accessKey;
+  }
+
+  @override
+  void startAnalysis({required String fen, required int multipv}) {
+    commands.add({'type': 'start_analysis', 'fen': fen, 'multipv': multipv});
+  }
+
+  @override
+  void updatePosition({required String fen}) {
+    commands.add({'type': 'update_position', 'fen': fen});
+  }
+
+  @override
+  void stopAnalysis() {
+    commands.add({'type': 'stop_analysis'});
+  }
+
+  @override
+  Future<void> close() async {
+    if (_messages.isClosed) {
+      return;
+    }
+    await _messages.close();
+  }
 }

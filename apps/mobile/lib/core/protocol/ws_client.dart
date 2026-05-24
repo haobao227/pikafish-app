@@ -7,7 +7,21 @@ import 'messages.dart';
 
 typedef WebSocketChannelFactory = WebSocketChannel Function(Uri uri);
 
-class AnalysisWsClient {
+abstract interface class AnalysisClient {
+  Stream<ServerMessage> get messages;
+
+  Future<void> connect(Uri uri, {required String accessKey});
+
+  void startAnalysis({required String fen, required int multipv});
+
+  void updatePosition({required String fen});
+
+  void stopAnalysis();
+
+  Future<void> close();
+}
+
+class AnalysisWsClient implements AnalysisClient {
   AnalysisWsClient({WebSocketChannelFactory? channelFactory})
     : _channelFactory = channelFactory ?? WebSocketChannel.connect;
 
@@ -18,8 +32,10 @@ class AnalysisWsClient {
   StreamSubscription<dynamic>? _subscription;
   var _closed = false;
 
+  @override
   Stream<ServerMessage> get messages => _messagesController.stream;
 
+  @override
   Future<void> connect(Uri uri, {required String accessKey}) async {
     if (_closed) {
       throw StateError('AnalysisWsClient is closed');
@@ -64,14 +80,17 @@ class AnalysisWsClient {
     send(hello);
   }
 
+  @override
   void startAnalysis({required String fen, required int multipv}) {
     send({'type': 'start_analysis', 'fen': fen, 'multipv': multipv});
   }
 
+  @override
   void updatePosition({required String fen}) {
     send({'type': 'update_position', 'fen': fen});
   }
 
+  @override
   void stopAnalysis() {
     send({'type': 'stop_analysis'});
   }
@@ -85,6 +104,7 @@ class AnalysisWsClient {
     channel.sink.add(jsonEncode(message));
   }
 
+  @override
   Future<void> close() async {
     if (_closed) {
       return;

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/core/protocol/messages.dart';
+import 'package:pikafish_mobile/core/protocol/ws_client.dart';
 import 'package:pikafish_mobile/features/analysis/application/analysis_controller.dart';
 import 'package:pikafish_mobile/features/analysis/domain/analysis_state.dart';
 import 'package:pikafish_mobile/features/analysis/domain/move_line.dart';
@@ -171,6 +174,51 @@ void main() {
       expect(controller.state.nps, isNull);
       expect(controller.state.lines, isEmpty);
     });
+
+    test('connects to a client and sends analysis commands', () async {
+      final client = _FakeAnalysisClient();
+      final controller = AnalysisController(client: client);
+      addTearDown(controller.dispose);
+
+      await controller.connect(
+        Uri.parse('ws://10.0.2.2:8787'),
+        accessKey: 'local-test-key',
+      );
+
+      expect(client.connectedUri, Uri.parse('ws://10.0.2.2:8787'));
+      expect(client.connectedAccessKey, 'local-test-key');
+      expect(controller.state.connection, AnalysisConnectionState.ready);
+
+      controller.startAnalysis(_fenA);
+      controller.updatePosition(_fenB);
+      controller.stopAnalysis();
+
+      expect(client.commands, [
+        {'type': 'start_analysis', 'fen': _fenA, 'multipv': 3},
+        {'type': 'update_position', 'fen': _fenB},
+        {'type': 'stop_analysis'},
+      ]);
+      expect(controller.state.enabled, isFalse);
+    });
+
+    test('subscribes to client messages after connecting', () async {
+      final client = _FakeAnalysisClient();
+      final controller = AnalysisController(client: client);
+      addTearDown(controller.dispose);
+
+      await controller.connect(
+        Uri.parse('ws://10.0.2.2:8787'),
+        accessKey: 'local-test-key',
+      );
+
+      client.emit(_updateWithMetrics(_fenA));
+      await pumpEventQueue();
+
+      expect(controller.state.enabled, isTrue);
+      expect(controller.state.currentFen, _fenA);
+      expect(controller.state.depth, 18);
+      expect(controller.state.lines.single.pvCn, [_moveCn]);
+    });
   });
 
   group('AnalysisState', () {
@@ -229,4 +277,46 @@ AnalysisLineDto _lineDto() {
 
 MoveLine _line() {
   return MoveLine.fromDto(_lineDto());
+}
+
+class _FakeAnalysisClient implements AnalysisClient {
+  final _messages = StreamController<ServerMessage>.broadcast();
+  final commands = <Map<String, dynamic>>[];
+  Uri? connectedUri;
+  String? connectedAccessKey;
+  var closed = false;
+
+  @override
+  Stream<ServerMessage> get messages => _messages.stream;
+
+  @override
+  Future<void> connect(Uri uri, {required String accessKey}) async {
+    connectedUri = uri;
+    connectedAccessKey = accessKey;
+  }
+
+  @override
+  void startAnalysis({required String fen, required int multipv}) {
+    commands.add({'type': 'start_analysis', 'fen': fen, 'multipv': multipv});
+  }
+
+  @override
+  void updatePosition({required String fen}) {
+    commands.add({'type': 'update_position', 'fen': fen});
+  }
+
+  @override
+  void stopAnalysis() {
+    commands.add({'type': 'stop_analysis'});
+  }
+
+  void emit(ServerMessage message) {
+    _messages.add(message);
+  }
+
+  @override
+  Future<void> close() async {
+    closed = true;
+    await _messages.close();
+  }
 }
