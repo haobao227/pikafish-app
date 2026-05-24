@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/features/board/domain/fen_codec.dart';
+import 'package:pikafish_mobile/features/board/domain/square.dart';
+import 'package:pikafish_mobile/features/board/presentation/board_painter.dart';
 import 'package:pikafish_mobile/features/board/presentation/board_view.dart';
 
 void main() {
@@ -67,5 +69,145 @@ void main() {
         }
       }
     });
+
+    testWidgets('reports board square taps', (tester) async {
+      final position = FenCodec.parse(startingFen);
+      final taps = <BoardSquare>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 360,
+                height: 400,
+                child: BoardView(position: position, onSquareTap: taps.add),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tapAt(_boardPoint(tester, const BoardSquare(7, 7)));
+
+      expect(taps, [const BoardSquare(7, 7)]);
+    });
+
+    testWidgets(
+      'treats a jittery press that ends on the same square as a tap',
+      (tester) async {
+        final position = FenCodec.parse(startingFen);
+        final taps = <BoardSquare>[];
+        final moves = <({BoardSquare from, BoardSquare to})>[];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 360,
+                  height: 400,
+                  child: BoardView(
+                    position: position,
+                    onSquareTap: taps.add,
+                    onMoveRequested: (from, to) {
+                      moves.add((from: from, to: to));
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final gesture = await tester.startGesture(
+          _boardPoint(tester, const BoardSquare(7, 7)),
+        );
+        await gesture.moveBy(const Offset(10, 0));
+        await gesture.up();
+        await tester.pump();
+
+        expect(taps, [const BoardSquare(7, 7)]);
+        expect(moves, isEmpty);
+      },
+    );
+
+    testWidgets('reports dragged piece moves', (tester) async {
+      final position = FenCodec.parse(startingFen);
+      final moves = <({BoardSquare from, BoardSquare to})>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 360,
+                height: 400,
+                child: BoardView(
+                  position: position,
+                  onMoveRequested: (from, to) {
+                    moves.add((from: from, to: to));
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final from = _boardPoint(tester, const BoardSquare(7, 7));
+      final to = _boardPoint(tester, const BoardSquare(4, 7));
+      await tester.dragFrom(from, to - from);
+      await tester.pump();
+
+      expect(moves, [
+        (from: const BoardSquare(7, 7), to: const BoardSquare(4, 7)),
+      ]);
+    });
+
+    testWidgets('finishes a dragged move when Android cancels the pointer', (
+      tester,
+    ) async {
+      final position = FenCodec.parse(startingFen);
+      final moves = <({BoardSquare from, BoardSquare to})>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 360,
+                height: 400,
+                child: BoardView(
+                  position: position,
+                  onMoveRequested: (from, to) {
+                    moves.add((from: from, to: to));
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final from = _boardPoint(tester, const BoardSquare(7, 7));
+      final to = _boardPoint(tester, const BoardSquare(4, 7));
+      final gesture = await tester.startGesture(from);
+      await gesture.moveTo(to);
+      await gesture.cancel();
+      await tester.pump();
+
+      expect(moves, [
+        (from: const BoardSquare(7, 7), to: const BoardSquare(4, 7)),
+      ]);
+    });
   });
+}
+
+Offset _boardPoint(WidgetTester tester, BoardSquare square) {
+  final boardFinder = find.byType(BoardView);
+  final topLeft = tester.getTopLeft(boardFinder);
+  final size = tester.getSize(boardFinder);
+  final layout = XiangqiBoardLayout.fromSize(size);
+  return topLeft + layout.intersection(square.file, square.rank);
 }

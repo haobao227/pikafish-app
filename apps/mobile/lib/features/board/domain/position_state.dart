@@ -50,6 +50,27 @@ class PositionState {
     );
   }
 
+  PositionState movePiece(BoardSquare from, BoardSquare to) {
+    if (!from.isInsideBoard || !to.isInsideBoard) {
+      throw ArgumentError('Move squares must be inside the board');
+    }
+
+    final piece = pieceAt(from.file, from.rank);
+    if (piece == null) {
+      throw ArgumentError.value(from, 'from', 'must contain a piece');
+    }
+
+    final nextBoard = _copyBoard(_board);
+    nextBoard[from.rank][from.file] = null;
+    nextBoard[to.rank][to.file] = piece;
+
+    return PositionState(
+      board: nextBoard,
+      sideToMove: _opposite(sideToMove),
+      mode: mode,
+    );
+  }
+
   static List<List<Piece?>> _copyBoard(List<List<Piece?>> board) {
     return [for (final rank in board) List<Piece?>.of(rank)];
   }
@@ -64,5 +85,12 @@ class PositionState {
         throw ArgumentError.value(rank.length, 'rank.length', 'must be 9');
       }
     }
+  }
+
+  static SideToMove _opposite(SideToMove side) {
+    return switch (side) {
+      SideToMove.red => SideToMove.black,
+      SideToMove.black => SideToMove.red,
+    };
   }
 }

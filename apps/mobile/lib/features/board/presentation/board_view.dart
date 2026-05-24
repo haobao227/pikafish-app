@@ -12,20 +12,38 @@ typedef BoardPieceBuilder =
       BoardSquare square,
       double diameter,
     );
+typedef BoardSquareCallback = void Function(BoardSquare square);
+typedef BoardMoveRequested = void Function(BoardSquare from, BoardSquare to);
 
-class BoardView extends StatelessWidget {
+class BoardView extends StatefulWidget {
   const BoardView({
     super.key,
     required this.position,
     this.arrows = const <BoardArrow>[],
     this.pieceBuilder,
     this.backgroundColor = const Color(0xFFE3D19C),
+    this.selectedSquare,
+    this.onSquareTap,
+    this.onMoveRequested,
   });
 
   final PositionState position;
   final List<BoardArrow> arrows;
   final BoardPieceBuilder? pieceBuilder;
   final Color backgroundColor;
+  final BoardSquare? selectedSquare;
+  final BoardSquareCallback? onSquareTap;
+  final BoardMoveRequested? onMoveRequested;
+
+  @override
+  State<BoardView> createState() => _BoardViewState();
+}
+
+class _BoardViewState extends State<BoardView> {
+  BoardSquare? _dragFrom;
+  Offset? _pointerStart;
+  Offset? _dragPosition;
+  bool _isDragging = false;
 
   @override
   Widget build(BuildContext context) {
@@ -35,29 +53,182 @@ class BoardView extends StatelessWidget {
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
           final layout = XiangqiBoardLayout.fromSize(size);
+          final draggedPiece = !_isDragging || _dragFrom == null
+              ? null
+              : widget.position.pieceAt(_dragFrom!.file, _dragFrom!.rank);
 
-          return Stack(
-            fit: StackFit.expand,
-            clipBehavior: Clip.none,
-            children: [
-              CustomPaint(
-                painter: BoardPainter(
-                  arrows: arrows,
-                  backgroundColor: backgroundColor,
+          return Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (event) =>
+                _handlePointerDown(event.localPosition, layout),
+            onPointerMove: (event) =>
+                _handlePointerMove(event.localPosition, layout),
+            onPointerUp: (event) =>
+                _handlePointerUp(event.localPosition, layout),
+            onPointerCancel: (event) =>
+                _handlePointerCancel(event.localPosition, layout),
+            child: Stack(
+              fit: StackFit.expand,
+              clipBehavior: Clip.none,
+              children: [
+                CustomPaint(
+                  painter: BoardPainter(
+                    arrows: widget.arrows,
+                    backgroundColor: widget.backgroundColor,
+                  ),
                 ),
-              ),
-              for (var rank = 0; rank < BoardSquare.rankCount; rank += 1)
-                for (var file = 0; file < BoardSquare.fileCount; file += 1)
-                  if (position.pieceAt(file, rank) case final piece?)
-                    _PositionedPiece(
-                      piece: piece,
-                      square: BoardSquare(file, rank),
-                      layout: layout,
-                      builder: pieceBuilder,
-                    ),
-            ],
+                if (widget.selectedSquare case final selected?)
+                  _SelectionMarker(square: selected, layout: layout),
+                for (var rank = 0; rank < BoardSquare.rankCount; rank += 1)
+                  for (var file = 0; file < BoardSquare.fileCount; file += 1)
+                    if (widget.position.pieceAt(file, rank) case final piece?)
+                      if (!_isDragging || _dragFrom != BoardSquare(file, rank))
+                        _PositionedPiece(
+                          piece: piece,
+                          square: BoardSquare(file, rank),
+                          layout: layout,
+                          builder: widget.pieceBuilder,
+                        ),
+                if (draggedPiece != null && _dragPosition != null)
+                  _FloatingPiece(
+                    piece: draggedPiece,
+                    position: _dragPosition!,
+                    diameter: layout.pieceDiameter,
+                    builder: widget.pieceBuilder,
+                    square: _dragFrom!,
+                  ),
+              ],
+            ),
           );
         },
+      ),
+    );
+  }
+
+  void _handlePointerDown(Offset localPosition, XiangqiBoardLayout layout) {
+    final square = _squareAt(localPosition, layout);
+    _pointerStart = localPosition;
+    _dragPosition = localPosition;
+    _dragFrom =
+        widget.onMoveRequested != null &&
+            square != null &&
+            widget.position.pieceAt(square.file, square.rank) != null
+        ? square
+        : null;
+    _isDragging = false;
+  }
+
+  void _handlePointerMove(Offset localPosition, XiangqiBoardLayout layout) {
+    final start = _pointerStart;
+    if (_dragFrom == null || start == null) {
+      return;
+    }
+
+    final hasMovedEnough =
+        (localPosition - start).distance > layout.cellSize * 0.18;
+    setState(() {
+      _isDragging = _isDragging || hasMovedEnough;
+      _dragPosition = localPosition;
+    });
+  }
+
+  void _handlePointerUp(Offset localPosition, XiangqiBoardLayout layout) {
+    if (_finishPointerMove(localPosition, layout)) {
+      return;
+    }
+
+    final square = _squareAt(localPosition, layout);
+    if (square == null) {
+      return;
+    }
+    widget.onSquareTap?.call(square);
+  }
+
+  void _handlePointerCancel(Offset localPosition, XiangqiBoardLayout layout) {
+    if (_finishPointerMove(localPosition, layout)) {
+      return;
+    }
+
+    _clearPointer();
+  }
+
+  bool _finishPointerMove(Offset localPosition, XiangqiBoardLayout layout) {
+    final from = _dragFrom;
+    final wasDragging = _isDragging;
+    _clearPointer();
+
+    if (!wasDragging || from == null) {
+      return false;
+    }
+
+    final to = _squareAt(localPosition, layout);
+    if (to == from) {
+      return false;
+    }
+
+    if (to != null) {
+      widget.onMoveRequested?.call(from, to);
+    }
+
+    return true;
+  }
+
+  void _clearPointer() {
+    if (_dragFrom == null && _dragPosition == null && _pointerStart == null) {
+      return;
+    }
+
+    setState(() {
+      _dragFrom = null;
+      _pointerStart = null;
+      _dragPosition = null;
+      _isDragging = false;
+    });
+  }
+
+  BoardSquare? _squareAt(Offset position, XiangqiBoardLayout layout) {
+    final file = ((position.dx - layout.origin.dx) / layout.cellSize).round();
+    final rank = ((position.dy - layout.origin.dy) / layout.cellSize).round();
+    final square = BoardSquare(file, rank);
+    if (!square.isInsideBoard) {
+      return null;
+    }
+
+    final center = layout.intersection(file, rank);
+    if ((position - center).distance > layout.cellSize * 0.65) {
+      return null;
+    }
+
+    return square;
+  }
+}
+
+class _SelectionMarker extends StatelessWidget {
+  const _SelectionMarker({required this.square, required this.layout});
+
+  final BoardSquare square;
+  final XiangqiBoardLayout layout;
+
+  @override
+  Widget build(BuildContext context) {
+    final center = layout.intersection(square.file, square.rank);
+    final diameter = layout.pieceDiameter * 1.12;
+
+    return Positioned(
+      left: center.dx - diameter / 2,
+      top: center.dy - diameter / 2,
+      width: diameter,
+      height: diameter,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: Theme.of(context).colorScheme.primary,
+              width: layout.cellSize * 0.055,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -89,6 +260,40 @@ class _PositionedPiece extends StatelessWidget {
       child:
           builder?.call(context, piece, square, diameter) ??
           _PieceDisc(piece: piece, diameter: diameter),
+    );
+  }
+}
+
+class _FloatingPiece extends StatelessWidget {
+  const _FloatingPiece({
+    required this.piece,
+    required this.position,
+    required this.diameter,
+    required this.builder,
+    required this.square,
+  });
+
+  final Piece piece;
+  final Offset position;
+  final double diameter;
+  final BoardPieceBuilder? builder;
+  final BoardSquare square;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: position.dx - diameter / 2,
+      top: position.dy - diameter / 2,
+      width: diameter,
+      height: diameter,
+      child: IgnorePointer(
+        child: Opacity(
+          opacity: 0.88,
+          child:
+              builder?.call(context, piece, square, diameter) ??
+              _PieceDisc(piece: piece, diameter: diameter),
+        ),
+      ),
     );
   }
 }
@@ -143,20 +348,20 @@ class _PieceDisc extends StatelessWidget {
 
   static String _pieceLabel(Piece piece) {
     return switch ((piece.color, piece.role)) {
-      (PieceColor.red, PieceRole.king) => '帅',
-      (PieceColor.red, PieceRole.advisor) => '仕',
-      (PieceColor.red, PieceRole.bishop) => '相',
-      (PieceColor.red, PieceRole.knight) => '马',
-      (PieceColor.red, PieceRole.rook) => '车',
-      (PieceColor.red, PieceRole.cannon) => '炮',
-      (PieceColor.red, PieceRole.pawn) => '兵',
-      (PieceColor.black, PieceRole.king) => '将',
-      (PieceColor.black, PieceRole.advisor) => '士',
-      (PieceColor.black, PieceRole.bishop) => '象',
-      (PieceColor.black, PieceRole.knight) => '马',
-      (PieceColor.black, PieceRole.rook) => '车',
-      (PieceColor.black, PieceRole.cannon) => '炮',
-      (PieceColor.black, PieceRole.pawn) => '卒',
+      (PieceColor.red, PieceRole.king) => '\u5e05',
+      (PieceColor.red, PieceRole.advisor) => '\u4ed5',
+      (PieceColor.red, PieceRole.bishop) => '\u76f8',
+      (PieceColor.red, PieceRole.knight) => '\u9a6c',
+      (PieceColor.red, PieceRole.rook) => '\u8f66',
+      (PieceColor.red, PieceRole.cannon) => '\u70ae',
+      (PieceColor.red, PieceRole.pawn) => '\u5175',
+      (PieceColor.black, PieceRole.king) => '\u5c06',
+      (PieceColor.black, PieceRole.advisor) => '\u58eb',
+      (PieceColor.black, PieceRole.bishop) => '\u8c61',
+      (PieceColor.black, PieceRole.knight) => '\u9a6c',
+      (PieceColor.black, PieceRole.rook) => '\u8f66',
+      (PieceColor.black, PieceRole.cannon) => '\u70ae',
+      (PieceColor.black, PieceRole.pawn) => '\u5352',
     };
   }
 }
