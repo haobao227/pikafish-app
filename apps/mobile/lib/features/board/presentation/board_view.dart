@@ -22,6 +22,7 @@ class BoardView extends StatefulWidget {
     this.arrows = const <BoardArrow>[],
     this.pieceBuilder,
     this.backgroundColor = const Color(0xFFE3D19C),
+    this.useAssetTheme = true,
     this.selectedSquare,
     this.onSquareTap,
     this.onMoveRequested,
@@ -31,6 +32,7 @@ class BoardView extends StatefulWidget {
   final List<BoardArrow> arrows;
   final BoardPieceBuilder? pieceBuilder;
   final Color backgroundColor;
+  final bool useAssetTheme;
   final BoardSquare? selectedSquare;
   final BoardSquareCallback? onSquareTap;
   final BoardMoveRequested? onMoveRequested;
@@ -48,7 +50,7 @@ class _BoardViewState extends State<BoardView> {
   @override
   Widget build(BuildContext context) {
     return AspectRatio(
-      aspectRatio: BoardSquare.fileCount / BoardSquare.rankCount,
+      aspectRatio: XiangqiBoardLayout.boardAspectRatio,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
@@ -71,12 +73,23 @@ class _BoardViewState extends State<BoardView> {
               fit: StackFit.expand,
               clipBehavior: Clip.none,
               children: [
-                CustomPaint(
-                  painter: BoardPainter(
-                    arrows: widget.arrows,
-                    backgroundColor: widget.backgroundColor,
+                if (widget.useAssetTheme)
+                  _BoardBackground(backgroundColor: widget.backgroundColor)
+                else
+                  CustomPaint(
+                    painter: BoardPainter(
+                      arrows: widget.arrows,
+                      backgroundColor: widget.backgroundColor,
+                    ),
                   ),
-                ),
+                if (widget.useAssetTheme)
+                  CustomPaint(
+                    painter: BoardPainter(
+                      arrows: widget.arrows,
+                      backgroundColor: widget.backgroundColor,
+                      drawBoard: false,
+                    ),
+                  ),
                 if (widget.selectedSquare case final selected?)
                   _SelectionMarker(square: selected, layout: layout),
                 for (var rank = 0; rank < BoardSquare.rankCount; rank += 1)
@@ -88,6 +101,7 @@ class _BoardViewState extends State<BoardView> {
                           square: BoardSquare(file, rank),
                           layout: layout,
                           builder: widget.pieceBuilder,
+                          useAssetTheme: widget.useAssetTheme,
                         ),
                 if (draggedPiece != null && _dragPosition != null)
                   _FloatingPiece(
@@ -96,6 +110,7 @@ class _BoardViewState extends State<BoardView> {
                     diameter: layout.pieceDiameter,
                     builder: widget.pieceBuilder,
                     square: _dragFrom!,
+                    useAssetTheme: widget.useAssetTheme,
                   ),
               ],
             ),
@@ -203,6 +218,26 @@ class _BoardViewState extends State<BoardView> {
   }
 }
 
+class _BoardBackground extends StatelessWidget {
+  const _BoardBackground({required this.backgroundColor});
+
+  final Color backgroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.asset(
+      _BoardAssets.board,
+      fit: BoxFit.fill,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (context, error, stackTrace) {
+        return CustomPaint(
+          painter: BoardPainter(backgroundColor: backgroundColor),
+        );
+      },
+    );
+  }
+}
+
 class _SelectionMarker extends StatelessWidget {
   const _SelectionMarker({required this.square, required this.layout});
 
@@ -240,12 +275,14 @@ class _PositionedPiece extends StatelessWidget {
     required this.square,
     required this.layout,
     required this.builder,
+    required this.useAssetTheme,
   });
 
   final Piece piece;
   final BoardSquare square;
   final XiangqiBoardLayout layout;
   final BoardPieceBuilder? builder;
+  final bool useAssetTheme;
 
   @override
   Widget build(BuildContext context) {
@@ -259,7 +296,9 @@ class _PositionedPiece extends StatelessWidget {
       height: diameter,
       child:
           builder?.call(context, piece, square, diameter) ??
-          _PieceDisc(piece: piece, diameter: diameter),
+          (useAssetTheme
+              ? _PieceImage(piece: piece, diameter: diameter)
+              : _PieceDisc(piece: piece, diameter: diameter)),
     );
   }
 }
@@ -271,6 +310,7 @@ class _FloatingPiece extends StatelessWidget {
     required this.diameter,
     required this.builder,
     required this.square,
+    required this.useAssetTheme,
   });
 
   final Piece piece;
@@ -278,6 +318,7 @@ class _FloatingPiece extends StatelessWidget {
   final double diameter;
   final BoardPieceBuilder? builder;
   final BoardSquare square;
+  final bool useAssetTheme;
 
   @override
   Widget build(BuildContext context) {
@@ -291,9 +332,32 @@ class _FloatingPiece extends StatelessWidget {
           opacity: 0.88,
           child:
               builder?.call(context, piece, square, diameter) ??
-              _PieceDisc(piece: piece, diameter: diameter),
+              (useAssetTheme
+                  ? _PieceImage(piece: piece, diameter: diameter)
+                  : _PieceDisc(piece: piece, diameter: diameter)),
         ),
       ),
+    );
+  }
+}
+
+class _PieceImage extends StatelessWidget {
+  const _PieceImage({required this.piece, required this.diameter});
+
+  final Piece piece;
+  final double diameter;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.asset(
+      _BoardAssets.piece(piece),
+      width: diameter,
+      height: diameter,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (context, error, stackTrace) {
+        return _PieceDisc(piece: piece, diameter: diameter);
+      },
     );
   }
 }
@@ -363,5 +427,25 @@ class _PieceDisc extends StatelessWidget {
       (PieceColor.black, PieceRole.cannon) => '\u70ae',
       (PieceColor.black, PieceRole.pawn) => '\u5352',
     };
+  }
+}
+
+class _BoardAssets {
+  const _BoardAssets._();
+
+  static const board = 'assets/board/board.png';
+
+  static String piece(Piece piece) {
+    final colorPrefix = piece.color == PieceColor.red ? 'r' : 'b';
+    final roleSuffix = switch (piece.role) {
+      PieceRole.king => 'k',
+      PieceRole.advisor => 'a',
+      PieceRole.bishop => 'b',
+      PieceRole.knight => 'n',
+      PieceRole.rook => 'r',
+      PieceRole.cannon => 'c',
+      PieceRole.pawn => 'p',
+    };
+    return 'assets/pieces/$colorPrefix$roleSuffix.png';
   }
 }

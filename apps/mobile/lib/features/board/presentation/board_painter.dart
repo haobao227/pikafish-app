@@ -25,22 +25,28 @@ class XiangqiBoardLayout {
     required this.pieceDiameter,
   });
 
+  static const boardAspectRatio = 432 / 472;
+
   factory XiangqiBoardLayout.fromSize(Size size) {
-    final cellSize = math.min(
-      size.width / BoardSquare.fileCount,
-      size.height / BoardSquare.rankCount,
+    const sourceWidth = 432.0;
+    const sourceHeight = 472.0;
+    const sourceOrigin = Offset(56, 56);
+    const sourceCellSize = 40.0;
+    const sourcePieceDiameter = 42.0;
+
+    final scale = math.min(
+      size.width / sourceWidth,
+      size.height / sourceHeight,
     );
-    final boardWidth = cellSize * (BoardSquare.fileCount - 1);
-    final boardHeight = cellSize * (BoardSquare.rankCount - 1);
     final origin = Offset(
-      (size.width - boardWidth) / 2,
-      (size.height - boardHeight) / 2,
+      (size.width - sourceWidth * scale) / 2 + sourceOrigin.dx * scale,
+      (size.height - sourceHeight * scale) / 2 + sourceOrigin.dy * scale,
     );
 
     return XiangqiBoardLayout(
       origin: origin,
-      cellSize: cellSize,
-      pieceDiameter: cellSize * 0.78,
+      cellSize: sourceCellSize * scale,
+      pieceDiameter: sourcePieceDiameter * scale,
     );
   }
 
@@ -58,34 +64,46 @@ class BoardPainter extends CustomPainter {
     this.backgroundColor = const Color(0xFFE3D19C),
     this.gridColor = const Color(0xFF3E2F20),
     this.arrows = const <BoardArrow>[],
+    this.drawBoard = true,
   });
 
   final Color backgroundColor;
   final Color gridColor;
   final List<BoardArrow> arrows;
+  final bool drawBoard;
 
   @override
   void paint(Canvas canvas, Size size) {
     final layout = XiangqiBoardLayout.fromSize(size);
-    final bounds = Offset.zero & size;
-    final boardRect = Rect.fromPoints(
-      layout.intersection(0, 0),
-      layout.intersection(BoardSquare.fileCount - 1, BoardSquare.rankCount - 1),
-    );
-    final backgroundPaint = Paint()..color = backgroundColor;
-    final linePaint = Paint()
-      ..color = gridColor
-      ..strokeWidth = math.max(1, layout.cellSize * 0.025)
-      ..style = PaintingStyle.stroke;
 
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(bounds, Radius.circular(layout.cellSize * 0.18)),
-      backgroundPaint,
-    );
+    if (drawBoard) {
+      final bounds = Offset.zero & size;
+      final boardRect = Rect.fromPoints(
+        layout.intersection(0, 0),
+        layout.intersection(
+          BoardSquare.fileCount - 1,
+          BoardSquare.rankCount - 1,
+        ),
+      );
+      final backgroundPaint = Paint()..color = backgroundColor;
+      final linePaint = Paint()
+        ..color = gridColor
+        ..strokeWidth = math.max(1, layout.cellSize * 0.025)
+        ..style = PaintingStyle.stroke;
 
-    _drawGrid(canvas, layout, linePaint);
-    _drawPalaces(canvas, layout, linePaint);
-    _drawRiver(canvas, layout, boardRect);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          bounds,
+          Radius.circular(layout.cellSize * 0.18),
+        ),
+        backgroundPaint,
+      );
+
+      _drawGrid(canvas, layout, linePaint);
+      _drawPalaces(canvas, layout, linePaint);
+      _drawRiver(canvas, layout, boardRect);
+    }
+
     _drawArrows(canvas, layout);
   }
 
@@ -215,6 +233,7 @@ class BoardPainter extends CustomPainter {
   bool shouldRepaint(covariant BoardPainter oldDelegate) {
     return backgroundColor != oldDelegate.backgroundColor ||
         gridColor != oldDelegate.gridColor ||
+        drawBoard != oldDelegate.drawBoard ||
         arrows != oldDelegate.arrows;
   }
 }

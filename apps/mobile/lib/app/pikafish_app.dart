@@ -128,7 +128,6 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
                   onSquareTap: _handleSquareTap,
                   onMoveRequested: _tryMove,
                   arrows: _analysisArrows(analysisState),
-                  pieceBuilder: _buildPiece,
                 ),
               ),
               AnalysisPanel(state: analysisState),
@@ -232,68 +231,6 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     return switch (_position.sideToMove) {
       SideToMove.red => piece.color == PieceColor.red,
       SideToMove.black => piece.color == PieceColor.black,
-    };
-  }
-
-  static Widget _buildPiece(
-    BuildContext context,
-    Piece piece,
-    BoardSquare square,
-    double diameter,
-  ) {
-    final isRed = piece.color == PieceColor.red;
-    final foreground = isRed
-        ? const Color(0xFFB3261E)
-        : const Color(0xFF222222);
-    final border = isRed ? const Color(0xFFC95A4E) : const Color(0xFF4A4A4A);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF6D8),
-        shape: BoxShape.circle,
-        border: Border.all(color: border, width: diameter * 0.055),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: diameter * 0.09,
-            offset: Offset(0, diameter * 0.035),
-          ),
-        ],
-      ),
-      child: Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            _pieceLabel(piece),
-            maxLines: 1,
-            style: TextStyle(
-              color: foreground,
-              fontSize: diameter * 0.46,
-              fontWeight: FontWeight.w700,
-              height: 1,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  static String _pieceLabel(Piece piece) {
-    return switch ((piece.color, piece.role)) {
-      (PieceColor.red, PieceRole.king) => '\u5e05',
-      (PieceColor.red, PieceRole.advisor) => '\u4ed5',
-      (PieceColor.red, PieceRole.bishop) => '\u76f8',
-      (PieceColor.red, PieceRole.knight) => '\u9a6c',
-      (PieceColor.red, PieceRole.rook) => '\u8f66',
-      (PieceColor.red, PieceRole.cannon) => '\u70ae',
-      (PieceColor.red, PieceRole.pawn) => '\u5175',
-      (PieceColor.black, PieceRole.king) => '\u5c06',
-      (PieceColor.black, PieceRole.advisor) => '\u58eb',
-      (PieceColor.black, PieceRole.bishop) => '\u8c61',
-      (PieceColor.black, PieceRole.knight) => '\u9a6c',
-      (PieceColor.black, PieceRole.rook) => '\u8f66',
-      (PieceColor.black, PieceRole.cannon) => '\u70ae',
-      (PieceColor.black, PieceRole.pawn) => '\u5352',
     };
   }
 

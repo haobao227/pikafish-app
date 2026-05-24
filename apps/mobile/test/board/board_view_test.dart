@@ -10,37 +10,37 @@ void main() {
     const startingFen =
         'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
 
-    testWidgets('renders starting position pieces on a fixed aspect board', (
-      tester,
-    ) async {
-      final position = FenCodec.parse(startingFen);
-      final exceptions = <FlutterErrorDetails>[];
-      final previousOnError = FlutterError.onError;
-      FlutterError.onError = exceptions.add;
-      addTearDown(() => FlutterError.onError = previousOnError);
+    testWidgets(
+      'renders starting position with supplied board and piece assets',
+      (tester) async {
+        final position = FenCodec.parse(startingFen);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Center(child: BoardView(position: position)),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Center(child: BoardView(position: position)),
+            ),
           ),
-        ),
-      );
+        );
 
-      final aspectRatio = tester.widget<AspectRatio>(
-        find.descendant(
-          of: find.byType(BoardView),
-          matching: find.byType(AspectRatio),
-        ),
-      );
-      expect(aspectRatio.aspectRatio, 9 / 10);
+        final aspectRatio = tester.widget<AspectRatio>(
+          find.descendant(
+            of: find.byType(BoardView),
+            matching: find.byType(AspectRatio),
+          ),
+        );
+        expect(aspectRatio.aspectRatio, 432 / 472);
 
-      expect(find.text('\u{8F66}'), findsNWidgets(4));
-      expect(find.text('\u{5C06}'), findsOneWidget);
-      expect(find.text('\u{5175}'), findsNWidgets(5));
-
-      expect(exceptions, isEmpty);
-    });
+        expect(_assetImageCount(tester, 'assets/board/board.png'), 1);
+        expect(_assetImageCount(tester, 'assets/pieces/rr.png'), 2);
+        expect(_assetImageCount(tester, 'assets/pieces/br.png'), 2);
+        expect(_assetImageCount(tester, 'assets/pieces/rc.png'), 2);
+        expect(_assetImageCount(tester, 'assets/pieces/bc.png'), 2);
+        expect(_assetImageCount(tester, 'assets/pieces/rp.png'), 5);
+        expect(_assetImageCount(tester, 'assets/pieces/bp.png'), 5);
+        expect(find.text('\u{8F66}'), findsNothing);
+      },
+    );
 
     test('keeps Chinese labels encoded as UTF-8 text', () {
       const labels = [
@@ -210,4 +210,15 @@ Offset _boardPoint(WidgetTester tester, BoardSquare square) {
   final size = tester.getSize(boardFinder);
   final layout = XiangqiBoardLayout.fromSize(size);
   return topLeft + layout.intersection(square.file, square.rank);
+}
+
+int _assetImageCount(WidgetTester tester, String assetName) {
+  return tester
+      .widgetList<Image>(find.byType(Image))
+      .where(
+        (image) =>
+            image.image is AssetImage &&
+            (image.image as AssetImage).assetName == assetName,
+      )
+      .length;
 }

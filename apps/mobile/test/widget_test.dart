@@ -15,7 +15,8 @@ void main() {
     await tester.pumpWidget(const PikafishApp());
 
     expect(find.text('Pikafish'), findsOneWidget);
-    expect(find.text('\u{8F66}'), findsWidgets);
+    expect(_assetImageCount(tester, 'assets/board/board.png'), 1);
+    expect(_assetImageCount(tester, 'assets/pieces/rr.png'), 2);
     expect(find.text('\u6df1\u5ea6'), findsOneWidget);
     expect(find.text('\u6682\u65e0\u5206\u6790'), findsOneWidget);
   });
@@ -174,4 +175,15 @@ class _FakeAnalysisClient implements AnalysisClient {
     }
     await _messages.close();
   }
+}
+
+int _assetImageCount(WidgetTester tester, String assetName) {
+  return tester
+      .widgetList<Image>(find.byType(Image))
+      .where(
+        (image) =>
+            image.image is AssetImage &&
+            (image.image as AssetImage).assetName == assetName,
+      )
+      .length;
 }
