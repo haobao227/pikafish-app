@@ -14,6 +14,7 @@ import '../features/board/domain/square.dart';
 import '../features/board/domain/uci_move.dart';
 import '../features/board/presentation/board_painter.dart';
 import '../features/board/presentation/board_view.dart';
+import '../features/board/presentation/position_editor_screen.dart';
 
 class PikafishApp extends StatelessWidget {
   const PikafishApp({
@@ -109,6 +110,11 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
             onPressed: isConnecting ? null : _toggleAnalysis,
           ),
           IconButton(
+            tooltip: '\u7f16\u8f91\u5c40\u9762',
+            icon: const Icon(Icons.edit_square),
+            onPressed: _openPositionEditor,
+          ),
+          IconButton(
             tooltip: '\u8bbe\u7f6e',
             icon: const Icon(Icons.settings_outlined),
             onPressed: () {},
@@ -180,6 +186,27 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     } on Object {
       // The controller has already surfaced the connection error in its state.
     }
+  }
+
+  Future<void> _openPositionEditor() async {
+    if (_analysisController.state.enabled) {
+      _analysisController.stopAnalysis();
+    }
+
+    final edited = await Navigator.of(context).push<PositionState>(
+      MaterialPageRoute(
+        builder: (context) => PositionEditorScreen(initialPosition: _position),
+      ),
+    );
+
+    if (!mounted || edited == null) {
+      return;
+    }
+
+    setState(() {
+      _position = edited;
+      _selectedSquare = null;
+    });
   }
 
   void _handleSquareTap(BoardSquare square) {

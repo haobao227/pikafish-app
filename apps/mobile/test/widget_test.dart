@@ -83,6 +83,70 @@ void main() {
     });
   });
 
+  testWidgets('opens the position editor and saves a custom position', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+
+    await tester.tap(find.byTooltip('\u7f16\u8f91\u5c40\u9762'));
+    await tester.pumpAndSettle();
+    expect(find.text('\u7f16\u8f91\u5c40\u9762'), findsOneWidget);
+
+    await tester.tap(find.text('\u6e05\u7a7a\u68cb\u76d8'));
+    await tester.pump();
+    expect(_currentBoard(tester).position.pieceAt(4, 9), isNull);
+
+    await tester.tap(find.byTooltip('\u7ea2\u5e05'));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(4, 9)));
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('\u9ed1\u5c06'));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(4, 0)));
+    await tester.pump();
+
+    await tester.tap(find.text('\u9ed1\u65b9\u8d70'));
+    await tester.pump();
+    await tester.tap(find.text('\u4fdd\u5b58'));
+    await tester.pumpAndSettle();
+
+    final boardView = _currentBoard(tester);
+    expect(
+      boardView.position.pieceAt(4, 9),
+      const Piece(PieceColor.red, PieceRole.king),
+    );
+    expect(
+      boardView.position.pieceAt(4, 0),
+      const Piece(PieceColor.black, PieceRole.king),
+    );
+    expect(boardView.position.sideToMove.name, 'black');
+  });
+
+  testWidgets('keeps the editor open when saving an invalid position', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const PikafishApp());
+
+    await tester.tap(find.byTooltip('\u7f16\u8f91\u5c40\u9762'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u6e05\u7a7a\u68cb\u76d8'));
+    await tester.pump();
+    await tester.tap(find.text('\u4fdd\u5b58'));
+    await tester.pump();
+
+    expect(find.text('\u7f16\u8f91\u5c40\u9762'), findsOneWidget);
+    expect(
+      find.textContaining('\u5c40\u9762\u4e0d\u5408\u6cd5'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('moves a legal piece by tapping source and target', (
     WidgetTester tester,
   ) async {
@@ -128,6 +192,10 @@ void main() {
       const Piece(PieceColor.red, PieceRole.cannon),
     );
   });
+}
+
+BoardView _currentBoard(WidgetTester tester) {
+  return tester.widget<BoardView>(find.byType(BoardView));
 }
 
 Offset _boardPoint(WidgetTester tester, BoardSquare square) {
