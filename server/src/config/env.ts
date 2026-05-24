@@ -10,9 +10,13 @@ const integerFromEnv = (defaultValue: number, schema = z.number().int().positive
       return Number(value);
     }, schema);
 
+const optionalStringFromEnv = () =>
+  z.preprocess((value) => (value === '' ? undefined : value), z.string().min(1).optional());
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    HOST: optionalStringFromEnv(),
     PORT: integerFromEnv(8787, z.number().int().min(1).max(65535)),
     ACCESS_KEY: z.string().min(1).default('change-me'),
     PIKAFISH_BIN: z.string().min(1).default('/opt/pikafish/pikafish-avx2'),

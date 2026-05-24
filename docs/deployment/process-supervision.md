@@ -137,4 +137,4 @@ Windows 方案适合早期测试。正式公网服务更建议使用 Linux + sys
 App -> wss://你的域名 -> Nginx/Caddy -> http://127.0.0.1:8787
 ```
 
-这部分会在后续“HTTPS/WSS 和反向代理”阶段继续细化。
+这部分见 [HTTPS/WSS 反向代理部署说明](reverse-proxy-wss.md)。

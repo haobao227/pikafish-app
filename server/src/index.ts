@@ -33,6 +33,15 @@ const gateway = new WebSocketGateway({
 
 gateway.attach(httpServer);
 
-httpServer.listen(env.PORT, () => {
-  logger.info('Pikafish analysis server listening', { port: env.PORT });
-});
+const onListening = () => {
+  logger.info('Pikafish analysis server listening', {
+    host: env.HOST ?? 'all interfaces',
+    port: env.PORT
+  });
+};
+
+if (env.HOST) {
+  httpServer.listen(env.PORT, env.HOST, onListening);
+} else {
+  httpServer.listen(env.PORT, onListening);
+}

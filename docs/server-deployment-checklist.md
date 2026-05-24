@@ -18,6 +18,7 @@ Linux 服务器不能运行 Windows `.exe`，需要放 Linux 编译产物；Wind
 
 ```dotenv
 PORT=8787
+HOST=127.0.0.1
 ACCESS_KEY=替换成私有密钥
 PIKAFISH_BIN=/absolute/path/to/pikafish
 PIKAFISH_WORKDIR=/absolute/path/to/pikafish-folder
@@ -104,6 +105,8 @@ ws://服务器IP:8787
 ```
 
 如果后续加 HTTPS/WSS，App 里服务器地址要改成 `wss://域名`。
+
+HTTPS/WSS 反向代理配置见 [HTTPS/WSS 反向代理部署说明](deployment/reverse-proxy-wss.md)。
 
 ## 7. 常见问题
 

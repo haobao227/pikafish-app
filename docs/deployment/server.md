@@ -6,6 +6,7 @@ Required environment variables:
 
 ```env
 PORT=8787
+HOST=127.0.0.1
 ACCESS_KEY=replace-with-test-key
 PIKAFISH_BIN=/opt/pikafish/pikafish-avx2
 PIKAFISH_WORKDIR=/opt/pikafish
@@ -18,6 +19,8 @@ ANALYSIS_IDLE_MS=120000
 ```
 
 The server talks to Pikafish through UCI. It does not compile or modify engine source.
+
+Set `HOST=127.0.0.1` when the public entrypoint is a reverse proxy such as Nginx or Caddy.
 
 Keep the engine package license file and source provenance with the deployed engine package because Pikafish is GPLv3.
 
