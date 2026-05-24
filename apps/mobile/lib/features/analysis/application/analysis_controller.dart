@@ -10,6 +10,8 @@ class AnalysisController extends ChangeNotifier {
   AnalysisController({AnalysisClient? client})
     : _client = client ?? AnalysisWsClient();
 
+  static const _maxScoreHistoryPoints = 60;
+
   final AnalysisClient _client;
   StreamSubscription<ServerMessage>? _clientSubscription;
   var _connected = false;
@@ -29,6 +31,7 @@ class AnalysisController extends ChangeNotifier {
             enabled: true,
             connection: AnalysisConnectionState.analyzing,
             currentFen: fen,
+            scoreHistory: const [],
           )
           .clearErrorText(),
     );
@@ -91,6 +94,7 @@ class AnalysisController extends ChangeNotifier {
       _state.copyWith(
         connection: AnalysisConnectionState.analyzing,
         currentFen: fen,
+        scoreHistory: const [],
       ),
     );
     _client.updatePosition(fen: fen);
@@ -131,6 +135,8 @@ class AnalysisController extends ChangeNotifier {
   }
 
   void _handleAnalysisUpdate(AnalysisUpdate message) {
+    final lines = message.lines.map(MoveLine.fromDto).toList(growable: false);
+
     _setState(
       _state.copyWithAnalysisData(
         enabled: true,
@@ -140,10 +146,62 @@ class AnalysisController extends ChangeNotifier {
         elapsedMs: message.elapsedMs,
         nodes: message.nodes,
         nps: message.nps,
-        lines: message.lines.map(MoveLine.fromDto).toList(growable: false),
+        lines: lines,
+        scoreHistory: _nextScoreHistory(lines, message.elapsedMs),
         errorText: null,
       ),
     );
+  }
+
+  List<ScoreHistoryPoint> _nextScoreHistory(
+    List<MoveLine> lines,
+    int elapsedMs,
+  ) {
+    final bestLine = _bestScoredLine(lines);
+    if (bestLine == null) {
+      return _state.scoreHistory;
+    }
+
+    final nextHistory = [
+      ..._state.scoreHistory,
+      ScoreHistoryPoint(
+        depth: bestLine.depth,
+        elapsedMs: elapsedMs,
+        scoreCp: _scoreCpForTrend(bestLine),
+        mate: bestLine.mate,
+      ),
+    ];
+
+    if (nextHistory.length <= _maxScoreHistoryPoints) {
+      return nextHistory;
+    }
+    return nextHistory.sublist(nextHistory.length - _maxScoreHistoryPoints);
+  }
+
+  static MoveLine? _bestScoredLine(List<MoveLine> lines) {
+    for (final line in lines) {
+      if (line.multipv == 1 && _hasScore(line)) {
+        return line;
+      }
+    }
+    for (final line in lines) {
+      if (_hasScore(line)) {
+        return line;
+      }
+    }
+    return null;
+  }
+
+  static bool _hasScore(MoveLine line) {
+    return line.scoreCp != null || line.mate != null;
+  }
+
+  static int _scoreCpForTrend(MoveLine line) {
+    if (line.scoreCp case final scoreCp?) {
+      return scoreCp;
+    }
+    final mate = line.mate ?? 0;
+    return mate >= 0 ? 30000 : -30000;
   }
 
   void _handleClientError(Object error) {

@@ -117,6 +117,41 @@ void main() {
       expect(line.arrows.single.color, '#d23f31');
     });
 
+    test('records best score history for trend views', () {
+      final controller = AnalysisController();
+      addTearDown(controller.dispose);
+
+      controller.handleServerMessage(_updateWithScore(_fenA, 8, 24, 900));
+      controller.handleServerMessage(_updateWithScore(_fenA, 12, 36, 1600));
+
+      expect(controller.state.scoreHistory, hasLength(2));
+      expect(controller.state.scoreHistory.first.depth, 8);
+      expect(controller.state.scoreHistory.first.scoreCp, 24);
+      expect(controller.state.scoreHistory.last.depth, 12);
+      expect(controller.state.scoreHistory.last.elapsedMs, 1600);
+      expect(
+        () => controller.state.scoreHistory.clear(),
+        throwsUnsupportedError,
+      );
+
+      controller.disable();
+
+      expect(controller.state.scoreHistory, isEmpty);
+    });
+
+    test('records mate score history for trend views', () {
+      final controller = AnalysisController();
+      addTearDown(controller.dispose);
+
+      controller.handleServerMessage(_updateWithMate(_fenA, 16, 3, 2100));
+
+      expect(controller.state.scoreHistory, hasLength(1));
+      expect(controller.state.scoreHistory.single.depth, 16);
+      expect(controller.state.scoreHistory.single.elapsedMs, 2100);
+      expect(controller.state.scoreHistory.single.mate, 3);
+      expect(controller.state.scoreHistory.single.scoreCp, greaterThan(0));
+    });
+
     test('maps active and inactive analysis state messages', () {
       final controller = AnalysisController();
       addTearDown(controller.dispose);
@@ -258,6 +293,53 @@ AnalysisUpdate _updateWithMetrics(String fen) {
     nodes: 32000,
     nps: 25600,
     lines: [_lineDto()],
+  );
+}
+
+AnalysisUpdate _updateWithScore(
+  String fen,
+  int depth,
+  int scoreCp,
+  int elapsedMs,
+) {
+  return AnalysisUpdate(
+    fen: fen,
+    maxDepth: depth,
+    elapsedMs: elapsedMs,
+    nodes: 32000,
+    nps: 25600,
+    lines: [
+      AnalysisLineDto(
+        multipv: 1,
+        depth: depth,
+        scoreCp: scoreCp,
+        pv: const ['h2e2'],
+        pvCn: const [_moveCn],
+        arrows: const [],
+        raw: 'info depth $depth multipv 1 score cp $scoreCp pv h2e2',
+      ),
+    ],
+  );
+}
+
+AnalysisUpdate _updateWithMate(String fen, int depth, int mate, int elapsedMs) {
+  return AnalysisUpdate(
+    fen: fen,
+    maxDepth: depth,
+    elapsedMs: elapsedMs,
+    nodes: 32000,
+    nps: 25600,
+    lines: [
+      AnalysisLineDto(
+        multipv: 1,
+        depth: depth,
+        mate: mate,
+        pv: const ['h2e2'],
+        pvCn: const [_moveCn],
+        arrows: const [],
+        raw: 'info depth $depth multipv 1 score mate $mate pv h2e2',
+      ),
+    ],
   );
 }
 

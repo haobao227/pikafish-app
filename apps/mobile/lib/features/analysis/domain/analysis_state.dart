@@ -14,13 +14,15 @@ class AnalysisState {
     required this.connection,
     required this.multipv,
     required List<MoveLine> lines,
+    List<ScoreHistoryPoint> scoreHistory = const [],
     this.currentFen,
     this.depth,
     this.elapsedMs,
     this.nps,
     this.nodes,
     this.errorText,
-  }) : lines = List<MoveLine>.unmodifiable(lines);
+  }) : lines = List<MoveLine>.unmodifiable(lines),
+       scoreHistory = List<ScoreHistoryPoint>.unmodifiable(scoreHistory);
 
   factory AnalysisState.initial() {
     return AnalysisState(
@@ -40,6 +42,7 @@ class AnalysisState {
   final int? nps;
   final int? nodes;
   final List<MoveLine> lines;
+  final List<ScoreHistoryPoint> scoreHistory;
   final String? errorText;
 
   AnalysisState copyWith({
@@ -52,6 +55,7 @@ class AnalysisState {
     int? nps,
     int? nodes,
     List<MoveLine>? lines,
+    List<ScoreHistoryPoint>? scoreHistory,
     String? errorText,
   }) {
     return AnalysisState(
@@ -64,6 +68,7 @@ class AnalysisState {
       nps: nps ?? this.nps,
       nodes: nodes ?? this.nodes,
       lines: lines ?? this.lines,
+      scoreHistory: scoreHistory ?? this.scoreHistory,
       errorText: errorText ?? this.errorText,
     );
   }
@@ -77,6 +82,7 @@ class AnalysisState {
     int? nps,
     int? nodes,
     required List<MoveLine> lines,
+    List<ScoreHistoryPoint> scoreHistory = const [],
     String? errorText,
   }) {
     return AnalysisState(
@@ -89,6 +95,7 @@ class AnalysisState {
       nps: nps,
       nodes: nodes,
       lines: lines,
+      scoreHistory: scoreHistory,
       errorText: errorText,
     );
   }
@@ -106,6 +113,7 @@ class AnalysisState {
       nps: null,
       nodes: null,
       lines: const [],
+      scoreHistory: const [],
       errorText: null,
     );
   }
@@ -121,7 +129,22 @@ class AnalysisState {
       nps: nps,
       nodes: nodes,
       lines: lines,
+      scoreHistory: scoreHistory,
       errorText: null,
     );
   }
+}
+
+class ScoreHistoryPoint {
+  const ScoreHistoryPoint({
+    required this.depth,
+    required this.elapsedMs,
+    required this.scoreCp,
+    this.mate,
+  });
+
+  final int depth;
+  final int elapsedMs;
+  final int scoreCp;
+  final int? mate;
 }
