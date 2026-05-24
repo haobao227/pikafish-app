@@ -5,22 +5,28 @@ import WebSocket, { type WebSocketServer } from 'ws';
 
 import type { MultiPv, ServerMessage } from '../../src/protocol/messages.js';
 import { WebSocketGateway } from '../../src/gateway/websocketServer.js';
+import { ServerRuntimeState } from '../../src/runtime/serverRuntimeState.js';
 
 describe('WebSocketGateway', () => {
   let httpServer: Server;
   let wss: WebSocketServer;
   let baseUrl: string;
   let manager: FakeSessionManager;
+  let runtimeState: ServerRuntimeState;
   let sockets: Set<WebSocket>;
 
   beforeEach(async () => {
     httpServer = createServer();
     manager = new FakeSessionManager();
+    runtimeState = new ServerRuntimeState();
     sockets = new Set();
 
     wss = new WebSocketGateway({
       accessKey: 'secret-key',
-      sessionManager: manager
+      sessionManager: manager,
+      runtimeState,
+      maxConnections: 8,
+      rateLimit: { maxMessages: 20, windowMs: 1000 }
     }).attach(httpServer);
 
     baseUrl = await listen(httpServer);
@@ -150,6 +156,116 @@ describe('WebSocketGateway', () => {
       expect(manager.sessions[0]?.dispose).toHaveBeenCalledTimes(1);
     });
   });
+
+  test('tracks connection and session status snapshots', async () => {
+    const socket = await connect(baseUrl, sockets);
+
+    expect(runtimeState.snapshot()).toMatchObject({
+      connections: {
+        active: 1,
+        totalAccepted: 1,
+        authorized: 0
+      },
+      sessions: [
+        {
+          authorized: false,
+          active: false
+        }
+      ]
+    });
+
+    socket.send(JSON.stringify({ type: 'hello', accessKey: 'secret-key' }));
+    await readJson(socket);
+
+    socket.send(JSON.stringify({ type: 'start_analysis', fen: 'fen-a', multipv: 3 }));
+    await readJson(socket);
+
+    expect(runtimeState.snapshot()).toMatchObject({
+      connections: {
+        active: 1,
+        authorized: 1
+      },
+      sessions: [
+        {
+          authorized: true,
+          active: true,
+          currentFen: 'fen-a',
+          multipv: 3
+        }
+      ]
+    });
+
+    await closeSocket(socket);
+
+    await expectEventually(() => {
+      expect(runtimeState.snapshot()).toMatchObject({
+        connections: {
+          active: 0,
+          authorized: 0
+        },
+        sessions: []
+      });
+    });
+  });
+
+  test('rejects websocket connections above the configured maximum', async () => {
+    await closeWebSocketServer(wss);
+    runtimeState = new ServerRuntimeState();
+    manager = new FakeSessionManager();
+    wss = new WebSocketGateway({
+      accessKey: 'secret-key',
+      sessionManager: manager,
+      runtimeState,
+      maxConnections: 1,
+      rateLimit: { maxMessages: 20, windowMs: 1000 }
+    }).attach(httpServer);
+
+    const first = await connect(baseUrl, sockets);
+    const second = new WebSocket(baseUrl);
+    sockets.add(second);
+    second.once('close', () => {
+      sockets.delete(second);
+    });
+    const busyMessage = readJson(second);
+    await waitForOpen(second);
+
+    await expect(busyMessage).resolves.toMatchObject({
+      type: 'analysis_error',
+      message: expect.stringMatching(/server is busy/i)
+    });
+    await expect(waitForClose(second)).resolves.toBe(1013);
+    expect(manager.sessions).toHaveLength(1);
+    expect(runtimeState.snapshot().connections.rejectedCapacity).toBe(1);
+
+    await closeSocket(first);
+  });
+
+  test('rate limits noisy websocket clients', async () => {
+    await closeWebSocketServer(wss);
+    runtimeState = new ServerRuntimeState();
+    manager = new FakeSessionManager();
+    wss = new WebSocketGateway({
+      accessKey: 'secret-key',
+      sessionManager: manager,
+      runtimeState,
+      maxConnections: 8,
+      rateLimit: { maxMessages: 2, windowMs: 10_000 }
+    }).attach(httpServer);
+
+    const socket = await connect(baseUrl, sockets);
+
+    socket.send(JSON.stringify({ type: 'hello', accessKey: 'secret-key' }));
+    await readJson(socket);
+    socket.send(JSON.stringify({ type: 'stop_analysis' }));
+    socket.send(JSON.stringify({ type: 'stop_analysis' }));
+
+    await expect(readJson(socket)).resolves.toMatchObject({
+      type: 'analysis_error',
+      message: expect.stringMatching(/rate limit/i)
+    });
+    await expect(waitForClose(socket)).resolves.toBe(1008);
+    expect(runtimeState.snapshot().connections.rateLimited).toBe(1);
+  });
 });
 
 class FakeSessionManager {
@@ -202,6 +318,11 @@ async function connect(url: string, sockets: Set<WebSocket>): Promise<WebSocket>
   socket.once('close', () => {
     sockets.delete(socket);
   });
+  await waitForOpen(socket);
+  return socket;
+}
+
+async function waitForOpen(socket: WebSocket): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const cleanup = () => {
       socket.off('open', onOpen);
@@ -219,7 +340,6 @@ async function connect(url: string, sockets: Set<WebSocket>): Promise<WebSocket>
     socket.once('open', onOpen);
     socket.once('error', onError);
   });
-  return socket;
 }
 
 async function closeSocket(socket: WebSocket): Promise<void> {

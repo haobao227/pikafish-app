@@ -5,16 +5,30 @@ import { createServer } from 'node:http';
 import { loadEnv } from './config/env.js';
 import { EnginePool } from './engine/enginePool.js';
 import { WebSocketGateway } from './gateway/websocketServer.js';
+import { createStatusRequestHandler } from './http/statusRoutes.js';
+import { ServerRuntimeState } from './runtime/serverRuntimeState.js';
 import { SessionManager } from './sessions/sessionManager.js';
 import { logger } from './utils/logger.js';
 
 const env = loadEnv();
-const httpServer = createServer();
+const runtimeState = new ServerRuntimeState();
+const httpServer = createServer(
+  createStatusRequestHandler({
+    accessKey: env.ACCESS_KEY,
+    runtimeState
+  })
+);
 const enginePool = new EnginePool(env);
 const sessionManager = new SessionManager(enginePool, env.ANALYSIS_UPDATE_MS);
 const gateway = new WebSocketGateway({
   accessKey: env.ACCESS_KEY,
-  sessionManager
+  sessionManager,
+  runtimeState,
+  maxConnections: env.MAX_WS_CONNECTIONS,
+  rateLimit: {
+    maxMessages: env.WS_RATE_LIMIT_MAX_MESSAGES,
+    windowMs: env.WS_RATE_LIMIT_WINDOW_MS
+  }
 });
 
 gateway.attach(httpServer);

@@ -22,7 +22,10 @@ const envSchema = z
     ENGINE_HASH_MB: integerFromEnv(64),
     ANALYSIS_UPDATE_MS: integerFromEnv(300),
     ANALYSIS_MAX_MS: integerFromEnv(60000),
-    ANALYSIS_IDLE_MS: integerFromEnv(120000)
+    ANALYSIS_IDLE_MS: integerFromEnv(120000),
+    MAX_WS_CONNECTIONS: integerFromEnv(32),
+    WS_RATE_LIMIT_MAX_MESSAGES: integerFromEnv(120),
+    WS_RATE_LIMIT_WINDOW_MS: integerFromEnv(10000)
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV === 'production' && env.ACCESS_KEY === 'change-me') {

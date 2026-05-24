@@ -127,4 +127,22 @@ describe('environment config', () => {
     expect(() => loadEnv({ PORT: '0' })).toThrow();
     expect(() => loadEnv({ PORT: '65536' })).toThrow();
   });
+
+  test('loads and validates runtime safety limits', () => {
+    expect(
+      loadEnv({
+        MAX_WS_CONNECTIONS: '12',
+        WS_RATE_LIMIT_MAX_MESSAGES: '30',
+        WS_RATE_LIMIT_WINDOW_MS: '2000'
+      })
+    ).toMatchObject({
+      MAX_WS_CONNECTIONS: 12,
+      WS_RATE_LIMIT_MAX_MESSAGES: 30,
+      WS_RATE_LIMIT_WINDOW_MS: 2000
+    });
+
+    expect(() => loadEnv({ MAX_WS_CONNECTIONS: '0' })).toThrow();
+    expect(() => loadEnv({ WS_RATE_LIMIT_MAX_MESSAGES: '0' })).toThrow();
+    expect(() => loadEnv({ WS_RATE_LIMIT_WINDOW_MS: '0' })).toThrow();
+  });
 });

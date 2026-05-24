@@ -4,6 +4,8 @@ import WebSocket, { WebSocketServer } from 'ws';
 
 import type { MultiPv, ServerMessage } from '../protocol/messages.js';
 import { parseClientMessage } from '../protocol/validate.js';
+import { FixedWindowRateLimiter, type RateLimitOptions } from './rateLimiter.js';
+import { ServerRuntimeState, type RuntimeConnectionHandle } from '../runtime/serverRuntimeState.js';
 import { logger } from '../utils/logger.js';
 
 interface GatewaySession {
@@ -20,12 +22,22 @@ interface GatewaySessionManager {
 export interface WebSocketGatewayOptions {
   accessKey: string;
   sessionManager: GatewaySessionManager;
+  runtimeState?: ServerRuntimeState;
+  maxConnections?: number;
+  rateLimit?: RateLimitOptions;
 }
 
 export class WebSocketGateway {
   private wss: WebSocketServer | undefined;
+  private readonly runtimeState: ServerRuntimeState;
+  private readonly maxConnections: number;
+  private readonly rateLimit: RateLimitOptions;
 
-  constructor(private readonly options: WebSocketGatewayOptions) {}
+  constructor(private readonly options: WebSocketGatewayOptions) {
+    this.runtimeState = options.runtimeState ?? new ServerRuntimeState();
+    this.maxConnections = options.maxConnections ?? Number.POSITIVE_INFINITY;
+    this.rateLimit = options.rateLimit ?? { maxMessages: 120, windowMs: 10_000 };
+  }
 
   attach(server: HttpServer): WebSocketServer {
     const wss = new WebSocketServer({ server });
@@ -37,17 +49,52 @@ export class WebSocketGateway {
   }
 
   private handleConnection(socket: WebSocket): void {
+    if (this.runtimeState.activeConnections >= this.maxConnections) {
+      this.runtimeState.recordCapacityRejection();
+      logger.warn('WebSocket connection rejected because capacity is full', {
+        activeConnections: this.runtimeState.activeConnections,
+        maxConnections: this.maxConnections
+      });
+      send(socket, {
+        type: 'analysis_error',
+        message: 'Server is busy; please retry later'
+      });
+      socket.close(1013, 'Server busy');
+      return;
+    }
+
     let authorized = false;
     let messageQueue = Promise.resolve();
+    const runtimeConnection = this.runtimeState.openConnection();
+    const rateLimiter = new FixedWindowRateLimiter(this.rateLimit);
     const session = this.options.sessionManager.create((message) => send(socket, message));
+    logger.info('WebSocket connection accepted', {
+      activeConnections: this.runtimeState.activeConnections
+    });
 
     socket.on('message', (data) => {
+      if (!rateLimiter.accept()) {
+        this.runtimeState.recordRateLimit();
+        logger.warn('WebSocket client exceeded message rate limit', {
+          maxMessages: this.rateLimit.maxMessages,
+          windowMs: this.rateLimit.windowMs
+        });
+        send(socket, {
+          type: 'analysis_error',
+          message: 'WebSocket rate limit exceeded'
+        });
+        socket.close(1008, 'Rate limit exceeded');
+        return;
+      }
+
+      runtimeConnection.markMessage();
       messageQueue = messageQueue
         .then(() =>
-          this.handleMessage(socket, session, data, {
+          this.handleMessage(socket, session, runtimeConnection, data, {
             isAuthorized: () => authorized,
             authorize: () => {
               authorized = true;
+              runtimeConnection.authorize();
             }
           })
         )
@@ -61,6 +108,10 @@ export class WebSocketGateway {
     });
 
     socket.on('close', () => {
+      runtimeConnection.close();
+      logger.info('WebSocket connection closed', {
+        activeConnections: this.runtimeState.activeConnections
+      });
       void this.disposeSession(session);
     });
   }
@@ -68,6 +119,7 @@ export class WebSocketGateway {
   private async handleMessage(
     socket: WebSocket,
     session: GatewaySession,
+    runtimeConnection: RuntimeConnectionHandle,
     data: WebSocket.RawData,
     auth: { isAuthorized(): boolean; authorize(): void }
   ): Promise<void> {
@@ -91,11 +143,14 @@ export class WebSocketGateway {
 
     if (!auth.isAuthorized()) {
       if (message.type !== 'hello' || message.accessKey !== this.options.accessKey) {
+        this.runtimeState.recordUnauthorizedRejection();
+        logger.warn('WebSocket authorization failed');
         sendUnauthorizedAndClose(socket);
         return;
       }
 
       auth.authorize();
+      logger.info('WebSocket client authorized');
       send(socket, { type: 'analysis_state', active: false });
       return;
     }
@@ -107,12 +162,15 @@ export class WebSocketGateway {
           break;
         case 'start_analysis':
           await session.start(message.fen, message.multipv);
+          runtimeConnection.markActive(message.fen, message.multipv);
           break;
         case 'update_position':
           await session.updatePosition(message.fen);
+          runtimeConnection.markPosition(message.fen);
           break;
         case 'stop_analysis':
           await session.stop();
+          runtimeConnection.markIdle();
           break;
       }
     } catch (error) {
