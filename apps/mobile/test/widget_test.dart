@@ -83,6 +83,46 @@ void main() {
     });
   });
 
+  testWidgets('saves server connection and engine parameters from settings', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+
+    await tester.pumpWidget(
+      PikafishApp(
+        analysisClient: client,
+        serverUrl: 'ws://10.0.2.2:8787',
+        accessKey: 'local-test-key',
+      ),
+    );
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('settings_server_url')),
+      'ws://192.168.1.99:8787',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('settings_access_key')),
+      'server-key',
+    );
+    await tester.enterText(find.byKey(const ValueKey('settings_threads')), '2');
+    await tester.enterText(
+      find.byKey(const ValueKey('settings_hash_mb')),
+      '128',
+    );
+    await tester.tap(find.text('\u4fdd\u5b58'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+
+    expect(client.connectedUri, Uri.parse('ws://192.168.1.99:8787'));
+    expect(client.connectedAccessKey, 'server-key');
+    expect(client.commands.single['multipv'], 3);
+  });
+
   testWidgets('pushes a new fen after moving while analysis is active', (
     WidgetTester tester,
   ) async {

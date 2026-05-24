@@ -12,7 +12,35 @@ class AnalysisSettingsScreen extends StatefulWidget {
 }
 
 class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _serverUrlController;
+  late final TextEditingController _accessKeyController;
+  late final TextEditingController _engineThreadsController;
+  late final TextEditingController _engineHashMbController;
   late var _multipv = widget.initialSettings.multipv;
+
+  @override
+  void initState() {
+    super.initState();
+    final settings = widget.initialSettings;
+    _serverUrlController = TextEditingController(text: settings.serverUrl);
+    _accessKeyController = TextEditingController(text: settings.accessKey);
+    _engineThreadsController = TextEditingController(
+      text: settings.engineThreads.toString(),
+    );
+    _engineHashMbController = TextEditingController(
+      text: settings.engineHashMb.toString(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _serverUrlController.dispose();
+    _accessKeyController.dispose();
+    _engineThreadsController.dispose();
+    _engineHashMbController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,41 +52,146 @@ class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          children: [
-            Text(
-              '\u5019\u9009\u62db\u5206\u6790',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(
-                  value: 1,
-                  icon: Icon(Icons.looks_one_outlined),
-                  label: Text('\u5355\u4e00\u6700\u4f73\u62db'),
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            children: [
+              const _SectionTitle(text: '\u670d\u52a1\u5668'),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const ValueKey('settings_server_url'),
+                controller: _serverUrlController,
+                keyboardType: TextInputType.url,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: '\u670d\u52a1\u5668\u5730\u5740',
+                  border: OutlineInputBorder(),
                 ),
-                ButtonSegment(
-                  value: 3,
-                  icon: Icon(Icons.format_list_numbered_outlined),
-                  label: Text('\u591a\u5019\u9009\u62db'),
+                validator: _validateServerUrl,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const ValueKey('settings_access_key'),
+                controller: _accessKeyController,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Access Key',
+                  border: OutlineInputBorder(),
                 ),
-              ],
-              selected: {_multipv == 1 ? 1 : 3},
-              onSelectionChanged: (selection) {
-                setState(() => _multipv = selection.single);
-              },
-            ),
-          ],
+                validator: _validateAccessKey,
+              ),
+              const SizedBox(height: 24),
+              const _SectionTitle(text: '\u5019\u9009\u62db\u5206\u6790'),
+              const SizedBox(height: 12),
+              SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(
+                    value: 1,
+                    icon: Icon(Icons.looks_one_outlined),
+                    label: Text('\u5355\u4e00\u6700\u4f73\u62db'),
+                  ),
+                  ButtonSegment(
+                    value: 3,
+                    icon: Icon(Icons.format_list_numbered_outlined),
+                    label: Text('\u591a\u5019\u9009\u62db'),
+                  ),
+                ],
+                selected: {_multipv == 1 ? 1 : 3},
+                onSelectionChanged: (selection) {
+                  setState(() => _multipv = selection.single);
+                },
+              ),
+              const SizedBox(height: 24),
+              const _SectionTitle(text: '\u5f15\u64ce\u53c2\u6570'),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      key: const ValueKey('settings_threads'),
+                      controller: _engineThreadsController,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'Threads',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) =>
+                          _validatePositiveInteger(value, 'Threads'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      key: const ValueKey('settings_hash_mb'),
+                      controller: _engineHashMbController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Hash MB',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) =>
+                          _validatePositiveInteger(value, 'Hash MB'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   void _save() {
-    Navigator.of(
-      context,
-    ).pop(widget.initialSettings.copyWith(multipv: _multipv));
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    final settings = widget.initialSettings.copyWith(
+      serverUrl: _serverUrlController.text.trim(),
+      accessKey: _accessKeyController.text.trim(),
+      multipv: _multipv,
+      engineThreads: int.parse(_engineThreadsController.text.trim()),
+      engineHashMb: int.parse(_engineHashMbController.text.trim()),
+    );
+    Navigator.of(context).pop(settings);
+  }
+
+  String? _validateServerUrl(String? value) {
+    final uri = Uri.tryParse(value?.trim() ?? '');
+    if (uri == null ||
+        uri.host.isEmpty ||
+        (uri.scheme != 'ws' && uri.scheme != 'wss')) {
+      return '\u670d\u52a1\u5668\u5730\u5740\u4e0d\u5408\u6cd5';
+    }
+    return null;
+  }
+
+  String? _validateAccessKey(String? value) {
+    if ((value ?? '').trim().isEmpty) {
+      return 'Access Key \u4e0d\u80fd\u4e3a\u7a7a';
+    }
+    return null;
+  }
+
+  String? _validatePositiveInteger(String? value, String label) {
+    final parsed = int.tryParse(value?.trim() ?? '');
+    if (parsed == null || parsed < 1) {
+      return '$label \u5fc5\u987b\u5927\u4e8e 0';
+    }
+    return null;
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(text, style: Theme.of(context).textTheme.titleMedium);
   }
 }

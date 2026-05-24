@@ -14,9 +14,11 @@ void main() {
 
       final settings = store.loadSettings();
 
-      expect(settings.serverUrl, 'ws://localhost:8787');
+      expect(settings.serverUrl, 'ws://10.0.2.2:8787');
       expect(settings.accessKey, isEmpty);
       expect(settings.multipv, 3);
+      expect(settings.engineThreads, 1);
+      expect(settings.engineHashMb, 64);
     });
 
     test('persists settings as json', () async {
@@ -26,6 +28,8 @@ void main() {
         serverUrl: 'ws://10.0.0.5:8787',
         accessKey: 'key',
         multipv: 1,
+        engineThreads: 2,
+        engineHashMb: 128,
       );
 
       await store.saveSettings(settings);
@@ -34,6 +38,8 @@ void main() {
       expect(reloaded.serverUrl, settings.serverUrl);
       expect(reloaded.accessKey, settings.accessKey);
       expect(reloaded.multipv, settings.multipv);
+      expect(reloaded.engineThreads, settings.engineThreads);
+      expect(reloaded.engineHashMb, settings.engineHashMb);
     });
 
     test('persists positions as a string list', () async {

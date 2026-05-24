@@ -169,9 +169,15 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
   AppSettings _effectiveSettings(AppSettings? settings) {
     return AppSettings(
-      serverUrl: widget.serverUrl,
-      accessKey: widget.accessKey,
+      serverUrl: settings?.serverUrl ?? widget.serverUrl,
+      accessKey: settings == null || settings.accessKey.isEmpty
+          ? widget.accessKey
+          : settings.accessKey,
       multipv: settings?.multipv ?? const AppSettings.defaults().multipv,
+      engineThreads:
+          settings?.engineThreads ?? const AppSettings.defaults().engineThreads,
+      engineHashMb:
+          settings?.engineHashMb ?? const AppSettings.defaults().engineHashMb,
     );
   }
 

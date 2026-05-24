@@ -18,6 +18,8 @@ void main() {
           serverUrl: 'ws://server:8787',
           accessKey: 'stored',
           multipv: 2,
+          engineThreads: 3,
+          engineHashMb: 192,
         ),
       );
       final controller = SettingsController(store);
@@ -28,6 +30,8 @@ void main() {
       expect(controller.settings.serverUrl, 'ws://server:8787');
       expect(controller.settings.accessKey, 'stored');
       expect(controller.settings.multipv, 2);
+      expect(controller.settings.engineThreads, 3);
+      expect(controller.settings.engineHashMb, 192);
     });
 
     test('saves settings and notifies listeners', () async {
@@ -43,12 +47,16 @@ void main() {
         serverUrl: 'ws://server:8787',
         accessKey: 'new-key',
         multipv: 1,
+        engineThreads: 2,
+        engineHashMb: 128,
       );
 
       await controller.save(settings);
 
       expect(controller.settings.accessKey, 'new-key');
       expect(store.loadSettings().accessKey, 'new-key');
+      expect(store.loadSettings().engineThreads, 2);
+      expect(store.loadSettings().engineHashMb, 128);
       expect(notifications, 1);
     });
   });
