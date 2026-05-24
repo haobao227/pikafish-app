@@ -65,6 +65,8 @@ npm start
 ws://服务器IP:8787
 ```
 
+如果要在真实服务器上长期运行，不建议只靠手动 `npm start`。请按 [服务进程守护部署说明](deployment/process-supervision.md) 选择 `PM2`、`systemd` 或 `Windows Task Scheduler`。
+
 ## 5. 运行联调探测
 
 本机探测：

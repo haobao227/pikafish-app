@@ -22,6 +22,7 @@ server/runtime/pikafish*
 server/node_modules/
 server/dist/
 server/coverage/
+server/logs/
 
 # Flutter
 apps/mobile/.dart_tool/
