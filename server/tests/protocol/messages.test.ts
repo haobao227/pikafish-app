@@ -108,6 +108,20 @@ describe('server protocol messages', () => {
     ).toEqual({
       type: 'analysis_error',
       message: 'engine exited'
+      });
+  });
+
+  test('accepts analysis_queued messages', () => {
+    expect(
+      serverMessageSchema.parse({
+        type: 'analysis_queued',
+        position: 2,
+        maxQueue: 20
+      })
+    ).toEqual({
+      type: 'analysis_queued',
+      position: 2,
+      maxQueue: 20
     });
   });
 });
@@ -133,16 +147,25 @@ describe('environment config', () => {
       loadEnv({
         MAX_WS_CONNECTIONS: '12',
         WS_RATE_LIMIT_MAX_MESSAGES: '30',
-        WS_RATE_LIMIT_WINDOW_MS: '2000'
+        WS_RATE_LIMIT_WINDOW_MS: '2000',
+        MAX_ENGINE_PROCESSES: '3',
+        MAX_ENGINE_QUEUE: '20',
+        ENGINE_QUEUE_TIMEOUT_MS: '15000'
       })
     ).toMatchObject({
       MAX_WS_CONNECTIONS: 12,
       WS_RATE_LIMIT_MAX_MESSAGES: 30,
-      WS_RATE_LIMIT_WINDOW_MS: 2000
+      WS_RATE_LIMIT_WINDOW_MS: 2000,
+      MAX_ENGINE_PROCESSES: 3,
+      MAX_ENGINE_QUEUE: 20,
+      ENGINE_QUEUE_TIMEOUT_MS: 15000
     });
 
     expect(() => loadEnv({ MAX_WS_CONNECTIONS: '0' })).toThrow();
     expect(() => loadEnv({ WS_RATE_LIMIT_MAX_MESSAGES: '0' })).toThrow();
     expect(() => loadEnv({ WS_RATE_LIMIT_WINDOW_MS: '0' })).toThrow();
+    expect(() => loadEnv({ MAX_ENGINE_PROCESSES: '0' })).toThrow();
+    expect(() => loadEnv({ MAX_ENGINE_QUEUE: '-1' })).toThrow();
+    expect(() => loadEnv({ ENGINE_QUEUE_TIMEOUT_MS: '0' })).toThrow();
   });
 });

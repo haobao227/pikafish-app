@@ -118,6 +118,17 @@ class AnalysisController extends ChangeNotifier {
             errorText: message.message,
           ),
         );
+      case AnalysisQueued():
+        _setState(
+          _state
+              .copyWith(
+                enabled: true,
+                connection: AnalysisConnectionState.queued,
+                queuePosition: message.position,
+                queueMax: message.maxQueue,
+              )
+              .clearErrorText(),
+        );
     }
   }
 
@@ -130,6 +141,8 @@ class AnalysisController extends ChangeNotifier {
             : AnalysisConnectionState.ready,
         currentFen: message.fen ?? _state.currentFen,
         multipv: message.multipv ?? _state.multipv,
+        queuePosition: null,
+        queueMax: null,
       ),
     );
   }

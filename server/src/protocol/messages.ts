@@ -63,6 +63,11 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('analysis_error'),
     message: z.string().min(1)
+  }),
+  z.object({
+    type: z.literal('analysis_queued'),
+    position: z.number().int().positive(),
+    maxQueue: z.number().int().nonnegative()
   })
 ]);
 

@@ -19,6 +19,7 @@ export class AnalysisSession {
   private explainMode = false;
   private generation = 0;
   private disposed = false;
+  private pendingLeaseAbort: AbortController | undefined;
 
   constructor(private readonly options: AnalysisSessionOptions) {}
 
@@ -36,6 +37,8 @@ export class AnalysisSession {
 
     const aggregator = new AnalysisAggregator(fen);
     this.aggregator = aggregator;
+    const leaseAbort = new AbortController();
+    this.pendingLeaseAbort = leaseAbort;
     let lease: EngineLease | undefined;
     let searchStarted = false;
 
@@ -43,8 +46,15 @@ export class AnalysisSession {
       lease = await this.options.enginePool.lease({
         multipv,
         explainMode,
+        signal: leaseAbort.signal,
+        onQueued: (position, maxQueue) => {
+          if (this.isCurrentGeneration(generation)) {
+            this.safeSend({ type: 'analysis_queued', position, maxQueue });
+          }
+        },
         onLine: (line) => this.acceptEngineLine(line, generation, aggregator)
       });
+      this.clearPendingLeaseAbort(leaseAbort);
 
       if (!this.isCurrentGeneration(generation)) {
         await this.disposeStaleLease(lease, searchStarted);
@@ -59,6 +69,7 @@ export class AnalysisSession {
         return;
       }
     } catch (error) {
+      this.clearPendingLeaseAbort(leaseAbort);
       await this.disposeLeaseQuietly(lease);
       if (this.isCurrentGeneration(generation)) {
         this.aggregator = undefined;
@@ -143,6 +154,8 @@ export class AnalysisSession {
 
   private async clearActiveLease(): Promise<void> {
     this.stopTimer();
+    this.pendingLeaseAbort?.abort();
+    this.pendingLeaseAbort = undefined;
 
     const lease = this.lease;
     this.lease = undefined;
@@ -201,6 +214,12 @@ export class AnalysisSession {
   private nextGeneration(): number {
     this.generation += 1;
     return this.generation;
+  }
+
+  private clearPendingLeaseAbort(leaseAbort: AbortController): void {
+    if (this.pendingLeaseAbort === leaseAbort) {
+      this.pendingLeaseAbort = undefined;
+    }
   }
 
   private isCurrentGeneration(generation: number): boolean {

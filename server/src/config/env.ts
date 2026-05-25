@@ -29,7 +29,10 @@ const envSchema = z
     ANALYSIS_IDLE_MS: integerFromEnv(120000),
     MAX_WS_CONNECTIONS: integerFromEnv(32),
     WS_RATE_LIMIT_MAX_MESSAGES: integerFromEnv(120),
-    WS_RATE_LIMIT_WINDOW_MS: integerFromEnv(10000)
+    WS_RATE_LIMIT_WINDOW_MS: integerFromEnv(10000),
+    MAX_ENGINE_PROCESSES: integerFromEnv(3),
+    MAX_ENGINE_QUEUE: integerFromEnv(20, z.number().int().min(0)),
+    ENGINE_QUEUE_TIMEOUT_MS: integerFromEnv(15000)
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV === 'production' && env.ACCESS_KEY === 'change-me') {

@@ -16,6 +16,14 @@ describe('status HTTP routes', () => {
       createStatusRequestHandler({
         accessKey: 'secret-key',
         runtimeState,
+        enginePool: {
+          snapshot: () => ({
+            active: 1,
+            max: 3,
+            queued: 2,
+            rejected: 4
+          })
+        },
         now: () => 2_500
       })
     );
@@ -36,6 +44,12 @@ describe('status HTTP routes', () => {
       uptimeMs: 1500,
       connections: {
         active: 0
+      },
+      engine: {
+        active: 1,
+        max: 3,
+        queued: 2,
+        rejected: 4
       }
     });
   });

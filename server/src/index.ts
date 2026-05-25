@@ -12,13 +12,14 @@ import { logger } from './utils/logger.js';
 
 const env = loadEnv();
 const runtimeState = new ServerRuntimeState();
+const enginePool = new EnginePool(env);
 const httpServer = createServer(
   createStatusRequestHandler({
     accessKey: env.ACCESS_KEY,
-    runtimeState
+    runtimeState,
+    enginePool
   })
 );
-const enginePool = new EnginePool(env);
 const sessionManager = new SessionManager(enginePool, env.ANALYSIS_UPDATE_MS);
 const gateway = new WebSocketGateway({
   accessKey: env.ACCESS_KEY,

@@ -16,11 +16,19 @@ ENGINE_HASH_MB=64
 ANALYSIS_UPDATE_MS=300
 ANALYSIS_MAX_MS=60000
 ANALYSIS_IDLE_MS=120000
+MAX_WS_CONNECTIONS=32
+WS_RATE_LIMIT_MAX_MESSAGES=120
+WS_RATE_LIMIT_WINDOW_MS=10000
+MAX_ENGINE_PROCESSES=3
+MAX_ENGINE_QUEUE=20
+ENGINE_QUEUE_TIMEOUT_MS=15000
 ```
 
 The server talks to Pikafish through UCI. It does not compile or modify engine source.
 
 Set `HOST=127.0.0.1` when the public entrypoint is a reverse proxy such as Nginx or Caddy.
+
+For a 4-core 8 GB test server, start with `MAX_ENGINE_PROCESSES=3`. Extra analysis requests will wait in the engine queue instead of starting unbounded Pikafish processes.
 
 Keep the engine package license file and source provenance with the deployed engine package because Pikafish is GPLv3.
 

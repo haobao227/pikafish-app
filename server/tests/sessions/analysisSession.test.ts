@@ -194,6 +194,33 @@ describe('AnalysisSession', () => {
     }
   });
 
+  test('forwards engine queue position updates before analysis starts', async () => {
+    const messages: ServerMessage[] = [];
+    const pool = new FakeEnginePool();
+    pool.queuePosition = { position: 2, maxQueue: 20 };
+    const session = new AnalysisSession({
+      enginePool: pool,
+      updateMs: 100,
+      send: (message) => messages.push(message)
+    });
+
+    await session.start('fen-a', 1);
+
+    expect(messages[0]).toEqual({
+      type: 'analysis_queued',
+      position: 2,
+      maxQueue: 20
+    });
+    expect(messages[1]).toEqual({
+      type: 'analysis_state',
+      active: true,
+      fen: 'fen-a',
+      multipv: 1
+    });
+
+    await session.dispose();
+  });
+
   test('does not resurrect a pending start after stop', async () => {
     vi.useFakeTimers();
 
@@ -370,9 +397,14 @@ class FakeEnginePool implements EnginePoolLike {
   failNextLease: Error | undefined;
   emitDuringSetPosition: string | undefined;
   delayNextLease: Promise<void> | undefined;
+  queuePosition: { position: number; maxQueue: number } | undefined;
 
   async lease(request: LeaseRequest): Promise<EngineLease> {
     this.requests.push(request);
+    if (this.queuePosition !== undefined) {
+      request.onQueued?.(this.queuePosition.position, this.queuePosition.maxQueue);
+      this.queuePosition = undefined;
+    }
 
     if (this.failNextLease !== undefined) {
       throw this.failNextLease;

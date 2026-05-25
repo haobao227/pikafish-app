@@ -1,10 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import type { EnginePoolLike } from '../engine/enginePool.js';
 import type { ServerRuntimeState } from '../runtime/serverRuntimeState.js';
 
 export interface StatusRequestHandlerOptions {
   accessKey: string;
   runtimeState: ServerRuntimeState;
+  enginePool?: Pick<EnginePoolLike, 'snapshot'>;
   now?: () => number;
 }
 
@@ -22,7 +24,7 @@ export function createStatusRequestHandler(options: StatusRequestHandlerOptions)
     if (url.pathname === '/healthz') {
       writeJson(response, 200, {
         ok: true,
-        ...options.runtimeState.snapshot(now())
+        ...statusSnapshot(options, now())
       });
       return;
     }
@@ -35,12 +37,19 @@ export function createStatusRequestHandler(options: StatusRequestHandlerOptions)
 
       writeJson(response, 200, {
         ok: true,
-        ...options.runtimeState.snapshot(now())
+        ...statusSnapshot(options, now())
       });
       return;
     }
 
     writeJson(response, 404, { ok: false, message: 'Not found' });
+  };
+}
+
+function statusSnapshot(options: StatusRequestHandlerOptions, nowMs: number) {
+  return {
+    ...options.runtimeState.snapshot(nowMs),
+    ...(options.enginePool?.snapshot === undefined ? {} : { engine: options.enginePool.snapshot() })
   };
 }
 

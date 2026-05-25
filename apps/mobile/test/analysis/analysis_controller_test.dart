@@ -173,6 +173,30 @@ void main() {
       expect(controller.state.multipv, 3);
     });
 
+    test('maps queued analysis messages', () {
+      final controller = AnalysisController();
+      addTearDown(controller.dispose);
+
+      controller.enable(_fenA);
+      controller.handleServerMessage(
+        const AnalysisQueued(position: 2, maxQueue: 20),
+      );
+
+      expect(controller.state.enabled, isTrue);
+      expect(controller.state.connection, AnalysisConnectionState.queued);
+      expect(controller.state.currentFen, _fenA);
+      expect(controller.state.queuePosition, 2);
+      expect(controller.state.queueMax, 20);
+
+      controller.handleServerMessage(
+        AnalysisStateMessage(active: true, fen: _fenA, multipv: 3),
+      );
+
+      expect(controller.state.connection, AnalysisConnectionState.analyzing);
+      expect(controller.state.queuePosition, isNull);
+      expect(controller.state.queueMax, isNull);
+    });
+
     test('stores analysis errors and clears them on the next update', () {
       final controller = AnalysisController();
       addTearDown(controller.dispose);

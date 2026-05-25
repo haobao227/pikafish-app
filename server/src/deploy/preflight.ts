@@ -69,7 +69,9 @@ function checkRuntimeLimits(env: AppEnv): PreflightCheck {
     ok: true,
     message:
       `maxConnections=${env.MAX_WS_CONNECTIONS}, ` +
-      `rateLimit=${env.WS_RATE_LIMIT_MAX_MESSAGES}/${env.WS_RATE_LIMIT_WINDOW_MS}ms`
+      `rateLimit=${env.WS_RATE_LIMIT_MAX_MESSAGES}/${env.WS_RATE_LIMIT_WINDOW_MS}ms, ` +
+      `engineProcesses=${env.MAX_ENGINE_PROCESSES}, ` +
+      `engineQueue=${env.MAX_ENGINE_QUEUE}/${env.ENGINE_QUEUE_TIMEOUT_MS}ms`
   };
 }
 

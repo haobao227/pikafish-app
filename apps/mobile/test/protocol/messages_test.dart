@@ -83,6 +83,19 @@ void main() {
       expect((message as AnalysisError).message, 'access denied');
     });
 
+    test('parses analysis queued messages', () {
+      final message = ServerMessage.fromJson({
+        'type': 'analysis_queued',
+        'position': 2,
+        'maxQueue': 20,
+      });
+
+      expect(message, isA<AnalysisQueued>());
+      final queued = message as AnalysisQueued;
+      expect(queued.position, 2);
+      expect(queued.maxQueue, 20);
+    });
+
     test('throws FormatException for unknown type', () {
       expect(
         () => ServerMessage.fromJson({'type': 'engine_ready'}),

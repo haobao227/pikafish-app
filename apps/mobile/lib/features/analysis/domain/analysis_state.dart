@@ -4,9 +4,12 @@ enum AnalysisConnectionState {
   disconnected,
   connecting,
   ready,
+  queued,
   analyzing,
   error,
 }
+
+const _unset = Object();
 
 class AnalysisState {
   AnalysisState({
@@ -20,6 +23,8 @@ class AnalysisState {
     this.elapsedMs,
     this.nps,
     this.nodes,
+    this.queuePosition,
+    this.queueMax,
     this.errorText,
   }) : lines = List<MoveLine>.unmodifiable(lines),
        scoreHistory = List<ScoreHistoryPoint>.unmodifiable(scoreHistory);
@@ -41,6 +46,8 @@ class AnalysisState {
   final int? elapsedMs;
   final int? nps;
   final int? nodes;
+  final int? queuePosition;
+  final int? queueMax;
   final List<MoveLine> lines;
   final List<ScoreHistoryPoint> scoreHistory;
   final String? errorText;
@@ -54,6 +61,8 @@ class AnalysisState {
     int? elapsedMs,
     int? nps,
     int? nodes,
+    Object? queuePosition = _unset,
+    Object? queueMax = _unset,
     List<MoveLine>? lines,
     List<ScoreHistoryPoint>? scoreHistory,
     String? errorText,
@@ -67,6 +76,10 @@ class AnalysisState {
       elapsedMs: elapsedMs ?? this.elapsedMs,
       nps: nps ?? this.nps,
       nodes: nodes ?? this.nodes,
+      queuePosition: identical(queuePosition, _unset)
+          ? this.queuePosition
+          : queuePosition as int?,
+      queueMax: identical(queueMax, _unset) ? this.queueMax : queueMax as int?,
       lines: lines ?? this.lines,
       scoreHistory: scoreHistory ?? this.scoreHistory,
       errorText: errorText ?? this.errorText,
@@ -94,6 +107,8 @@ class AnalysisState {
       elapsedMs: elapsedMs,
       nps: nps,
       nodes: nodes,
+      queuePosition: null,
+      queueMax: null,
       lines: lines,
       scoreHistory: scoreHistory,
       errorText: errorText,
@@ -128,6 +143,8 @@ class AnalysisState {
       elapsedMs: elapsedMs,
       nps: nps,
       nodes: nodes,
+      queuePosition: queuePosition,
+      queueMax: queueMax,
       lines: lines,
       scoreHistory: scoreHistory,
       errorText: null,

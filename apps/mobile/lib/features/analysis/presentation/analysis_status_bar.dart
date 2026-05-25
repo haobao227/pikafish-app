@@ -39,6 +39,7 @@ class AnalysisStatusBar extends StatelessWidget {
       AnalysisConnectionState.disconnected => '\u672a\u8fde\u63a5',
       AnalysisConnectionState.connecting => '\u8fde\u63a5\u4e2d',
       AnalysisConnectionState.ready => '\u5c31\u7eea',
+      AnalysisConnectionState.queued => '\u6392\u961f\u4e2d',
       AnalysisConnectionState.analyzing => '\u5206\u6790\u4e2d',
       AnalysisConnectionState.error => '\u9519\u8bef',
     };

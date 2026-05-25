@@ -14,6 +14,8 @@
 npm run deploy:preflight
 ```
 
+4 核 8G 测试服务器建议先设置 `MAX_ENGINE_PROCESSES=3`，让第 4 个及之后的分析请求进入队列，避免 Pikafish 进程把 CPU 长期打满。
+
 服务启动后都要执行：
 
 ```bash

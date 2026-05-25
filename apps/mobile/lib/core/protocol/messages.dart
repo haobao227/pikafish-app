@@ -8,6 +8,7 @@ sealed class ServerMessage {
       'analysis_state' => AnalysisStateMessage.fromJson(json),
       'analysis_update' => AnalysisUpdate.fromJson(json),
       'analysis_error' => AnalysisError.fromJson(json),
+      'analysis_queued' => AnalysisQueued.fromJson(json),
       _ => throw FormatException('Unknown server message type: $type'),
     };
   }
@@ -143,6 +144,20 @@ class AnalysisError extends ServerMessage {
   final String message;
 }
 
+class AnalysisQueued extends ServerMessage {
+  const AnalysisQueued({required this.position, required this.maxQueue});
+
+  factory AnalysisQueued.fromJson(Map<String, dynamic> json) {
+    return AnalysisQueued(
+      position: _requiredPositiveInt(json, 'position'),
+      maxQueue: _requiredNonNegativeInt(json, 'maxQueue'),
+    );
+  }
+
+  final int position;
+  final int maxQueue;
+}
+
 String _requiredString(Map<String, dynamic> json, String key) {
   final value = json[key];
   if (value is String) {
@@ -192,6 +207,14 @@ int? _optionalInt(Map<String, dynamic> json, String key) {
 int _requiredNonNegativeInt(Map<String, dynamic> json, String key) {
   final value = _requiredInt(json, key);
   return _validateNonNegative(value, key);
+}
+
+int _requiredPositiveInt(Map<String, dynamic> json, String key) {
+  final value = _requiredInt(json, key);
+  if (value > 0) {
+    return value;
+  }
+  throw FormatException('Expected "$key" to be positive');
 }
 
 int? _optionalNonNegativeInt(Map<String, dynamic> json, String key) {

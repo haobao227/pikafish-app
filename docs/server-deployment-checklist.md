@@ -29,6 +29,9 @@ ANALYSIS_UPDATE_MS=300
 MAX_WS_CONNECTIONS=32
 WS_RATE_LIMIT_MAX_MESSAGES=120
 WS_RATE_LIMIT_WINDOW_MS=10000
+MAX_ENGINE_PROCESSES=3
+MAX_ENGINE_QUEUE=20
+ENGINE_QUEUE_TIMEOUT_MS=15000
 SERVER_BASE_URL=http://127.0.0.1:8787
 PROBE_TIMEOUT_MS=5000
 ```
@@ -49,6 +52,7 @@ npm run deploy:preflight
 - Pikafish 工作目录是否存在且可读
 - NNUE 权重文件是否存在且可读
 - 连接上限和限流配置是否加载
+- 引擎并发上限、排队上限和排队超时是否加载
 - 生产环境下 Access Key 是否不是默认值
 
 预检失败时先修 `.env` 或文件路径，不要直接启动服务。
