@@ -140,3 +140,8 @@ curl -H "x-access-key: $ACCESS_KEY" http://127.0.0.1:8787/metrics
 ```
 
 日志轮转和监控说明见 [服务端日志轮转、监控和告警](deployment/monitoring-alerting.md)。
+
+定时告警推荐二选一：
+
+- Linux 正式服：安装 `deploy/systemd/pikafish-alert-check.timer` 和 `deploy/systemd/pikafish-alert-check.service`。
+- 快速测试：安装 `deploy/cron/pikafish-alert-check.cron` 到 `/etc/cron.d/pikafish-alert-check`。

@@ -1,0 +1,5 @@
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Run the alert check every minute. flock avoids overlapping checks if the server is slow.
+*/1 * * * * pikafish cd /opt/pikafish_app/server && mkdir -p logs && /usr/bin/flock -n /tmp/pikafish-alert-check.lock /usr/bin/npm run deploy:alert-check >> logs/alert-check.log 2>&1

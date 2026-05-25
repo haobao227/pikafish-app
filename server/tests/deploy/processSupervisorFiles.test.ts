@@ -28,6 +28,34 @@ describe('process supervisor deployment files', () => {
     expect(file).toContain('Restart=always');
   });
 
+  test('provides a systemd timer for periodic alert checks', async () => {
+    const service = await readText('server/deploy/systemd/pikafish-alert-check.service');
+    const timer = await readText('server/deploy/systemd/pikafish-alert-check.timer');
+
+    expect(service).toContain('Description=Pikafish Alert Check');
+    expect(service).toContain('Type=oneshot');
+    expect(service).toContain('User=pikafish');
+    expect(service).toContain('WorkingDirectory=/opt/pikafish_app/server');
+    expect(service).toContain('EnvironmentFile=/opt/pikafish_app/server/.env');
+    expect(service).toContain('ExecStart=/usr/bin/npm run deploy:alert-check');
+    expect(timer).toContain('Description=Run Pikafish alert checks every minute');
+    expect(timer).toContain('OnBootSec=2min');
+    expect(timer).toContain('OnUnitActiveSec=60s');
+    expect(timer).toContain('Unit=pikafish-alert-check.service');
+    expect(timer).toContain('WantedBy=timers.target');
+  });
+
+  test('provides a cron.d template for periodic alert checks', async () => {
+    const file = await readText('server/deploy/cron/pikafish-alert-check.cron');
+
+    expect(file).toContain('SHELL=/bin/bash');
+    expect(file).toContain('*/1 * * * * pikafish');
+    expect(file).toContain('cd /opt/pikafish_app/server');
+    expect(file).toContain('/usr/bin/flock -n /tmp/pikafish-alert-check.lock');
+    expect(file).toContain('/usr/bin/npm run deploy:alert-check');
+    expect(file).toContain('logs/alert-check.log 2>&1');
+  });
+
   test('provides Windows scheduled task scripts for service-like startup', async () => {
     const launcher = await readText('server/deploy/windows/start-pikafish-server.ps1');
     const register = await readText('server/deploy/windows/register-scheduled-task.ps1');
@@ -44,6 +72,8 @@ describe('process supervisor deployment files', () => {
 
     expect(file).toContain('PM2');
     expect(file).toContain('systemd');
+    expect(file).toContain('systemd timer');
+    expect(file).toContain('cron');
     expect(file).toContain('Windows Task Scheduler');
     expect(file).toContain('npm run deploy:preflight');
     expect(file).toContain('npm run deploy:probe');

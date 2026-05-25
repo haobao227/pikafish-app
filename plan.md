@@ -27,6 +27,7 @@
 - ✅ HTTPS/WSS 反向代理模板：Nginx、Caddy
 - ✅ 服务端引擎并发上限、排队机制和状态输出
 - ✅ 服务端日志轮转模板、`/metrics` 指标和基础告警脚本
+- ✅ systemd timer / cron 告警定时检查模板
 
 ## 未完成
 

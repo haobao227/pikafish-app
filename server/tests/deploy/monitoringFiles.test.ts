@@ -26,6 +26,8 @@ describe('monitoring and log rotation deployment files', () => {
     expect(docs).toContain('deploy:alert-check');
     expect(docs).toContain('ALERT_STATE_FILE');
     expect(docs).toContain('ALERT_ENGINE_QUEUE_WARN');
+    expect(docs).toContain('pikafish-alert-check.timer');
+    expect(docs).toContain('pikafish-alert-check.cron');
     expect(docs).toContain('pm2-logrotate');
     expect(docs).toContain('journalctl');
     expect(docs).toContain('logrotate');

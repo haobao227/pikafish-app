@@ -102,6 +102,52 @@ SERVER_BASE_URL=http://127.0.0.1:8787 npm run deploy:probe
 
 如果服务启动失败，先看 `systemctl status pikafish-analysis` 和 `journalctl -u pikafish-analysis -n 100`，再检查 `.env` 中的引擎路径、NNUE 路径和 `ACCESS_KEY`。
 
+## systemd timer 告警检查
+
+如果正式服务器使用 Linux + systemd，推荐用 systemd timer 每分钟执行一次基础告警检查。模板默认仍然使用：
+
+```text
+/opt/pikafish_app/server
+```
+
+部署步骤：
+
+```bash
+cd /opt/pikafish_app/server
+npm run build
+sudo cp deploy/systemd/pikafish-alert-check.service /etc/systemd/system/pikafish-alert-check.service
+sudo cp deploy/systemd/pikafish-alert-check.timer /etc/systemd/system/pikafish-alert-check.timer
+sudo systemctl daemon-reload
+sudo systemctl enable --now pikafish-alert-check.timer
+systemctl list-timers --all | grep pikafish
+```
+
+查看告警检查日志：
+
+```bash
+journalctl -u pikafish-alert-check -n 100 --no-pager
+```
+
+停用定时检查：
+
+```bash
+sudo systemctl disable --now pikafish-alert-check.timer
+```
+
+## cron 告警检查
+
+如果只想快速测试，也可以使用 cron.d 模板：
+
+```bash
+cd /opt/pikafish_app/server
+npm run build
+sudo cp deploy/cron/pikafish-alert-check.cron /etc/cron.d/pikafish-alert-check
+sudo chmod 0644 /etc/cron.d/pikafish-alert-check
+tail -f logs/alert-check.log
+```
+
+cron 模板使用 `/usr/bin/flock` 防止上一次检查还没结束时重复启动。真实服务器如果用户、目录或 npm 路径不同，需要同步修改 `deploy/cron/pikafish-alert-check.cron`。
+
 ## Windows Task Scheduler 部署
 
 在管理员 PowerShell 中进入 `server/` 目录：

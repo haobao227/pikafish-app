@@ -47,13 +47,39 @@ npm run deploy:alert-check
 
 返回 JSON 中 `ok: true` 表示当前没有触发阈值；`ok: false` 会列出 `warnings`，脚本退出码为 `2`，方便 cron、systemd timer 或 PM2 自定义脚本判断。
 
-Linux cron 示例：
+## systemd timer 模板
 
-```cron
-*/1 * * * * cd /opt/pikafish_app/server && npm run deploy:alert-check >> logs/alert-check.log 2>&1
+正式 Linux 服务器推荐使用 systemd timer：
+
+```bash
+cd /opt/pikafish_app/server
+npm run build
+sudo cp deploy/systemd/pikafish-alert-check.service /etc/systemd/system/pikafish-alert-check.service
+sudo cp deploy/systemd/pikafish-alert-check.timer /etc/systemd/system/pikafish-alert-check.timer
+sudo systemctl daemon-reload
+sudo systemctl enable --now pikafish-alert-check.timer
+systemctl list-timers --all | grep pikafish
 ```
 
-第一版可以先把 `logs/alert-check.log` 作为人工巡检依据。后续接企业微信、飞书、邮件或短信时，只需要把 `warnings` 非空的结果转发出去。
+查看最近检查结果：
+
+```bash
+journalctl -u pikafish-alert-check -n 100 --no-pager
+```
+
+## cron 模板
+
+快速测试可以使用 cron.d 模板 `pikafish-alert-check.cron`：
+
+```bash
+cd /opt/pikafish_app/server
+npm run build
+sudo cp deploy/cron/pikafish-alert-check.cron /etc/cron.d/pikafish-alert-check
+sudo chmod 0644 /etc/cron.d/pikafish-alert-check
+tail -f logs/alert-check.log
+```
+
+第一版可以先把 `journalctl` 或 `logs/alert-check.log` 作为人工巡检依据。后续接企业微信、飞书、邮件或短信时，只需要把 `warnings` 非空的结果转发出去。
 
 ## PM2 日志轮转
 

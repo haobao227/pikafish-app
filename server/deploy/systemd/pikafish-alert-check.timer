@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Pikafish alert checks every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=60s
+AccuracySec=10s
+Persistent=true
+Unit=pikafish-alert-check.service
+
+[Install]
+WantedBy=timers.target
