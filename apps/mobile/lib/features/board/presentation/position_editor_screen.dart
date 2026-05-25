@@ -41,115 +41,174 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final boardWidth = _editorBoardWidth(constraints);
+            final useSideBySide =
+                constraints.maxWidth >= 700 &&
+                constraints.maxWidth > constraints.maxHeight;
+            if (useSideBySide) {
+              return _buildSideBySideEditor(theme, constraints);
+            }
 
-            return SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: SizedBox(
-                        width: boardWidth,
-                        child: BoardView(
-                          position: _draft,
-                          selectedSquare: null,
-                          onSquareTap: _editSquare,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SegmentedButton<SideToMove>(
-                      segments: const [
-                        ButtonSegment(
-                          value: SideToMove.red,
-                          label: Text('\u7ea2\u65b9\u8d70'),
-                        ),
-                        ButtonSegment(
-                          value: SideToMove.black,
-                          label: Text('\u9ed1\u65b9\u8d70'),
-                        ),
-                      ],
-                      selected: {_draft.sideToMove},
-                      onSelectionChanged: (selection) {
-                        setState(() {
-                          _draft = _draft.copyWith(
-                            sideToMove: selection.single,
-                          );
-                          _errorText = null;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        for (final piece in positionEditorPiecePalette)
-                          PositionPieceTool(
-                            piece: piece,
-                            selected: piece == _selectedPiece,
-                            onTap: () {
-                              setState(() {
-                                _selectedPiece = piece;
-                                _errorText = null;
-                              });
-                            },
-                          ),
-                        PositionEraseTool(
-                          selected: _selectedPiece == null,
-                          onTap: () {
-                            setState(() {
-                              _selectedPiece = null;
-                              _errorText = null;
-                            });
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        OutlinedButton(
-                          onPressed: _pastePosition,
-                          child: const Text('\u7c98\u8d34\u5c40\u9762'),
-                        ),
-                        OutlinedButton(
-                          onPressed: _clearBoard,
-                          child: const Text('\u6e05\u7a7a\u68cb\u76d8'),
-                        ),
-                        OutlinedButton(
-                          onPressed: _restoreInitial,
-                          child: const Text(
-                            '\u6062\u590d\u5f53\u524d\u5c40\u9762',
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_errorText case final errorText?) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        errorText,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.error,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            );
+            return _buildStackedEditor(theme, constraints);
           },
         ),
       ),
     );
+  }
+
+  Widget _buildStackedEditor(ThemeData theme, BoxConstraints constraints) {
+    final boardWidth = _editorBoardWidth(constraints);
+
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(child: _buildBoard(boardWidth)),
+            const SizedBox(height: 12),
+            _buildTurnSelector(),
+            const SizedBox(height: 12),
+            _buildPiecePalette(alignment: WrapAlignment.center),
+            const SizedBox(height: 12),
+            _buildEditorActions(alignment: WrapAlignment.center),
+            _buildErrorText(theme),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSideBySideEditor(ThemeData theme, BoxConstraints constraints) {
+    final availableHeight = math.max(0.0, constraints.maxHeight - 16);
+    final boardWidth = math.min(
+      availableHeight * XiangqiBoardLayout.boardAspectRatio,
+      constraints.maxWidth * 0.46,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: boardWidth, child: _buildBoard(boardWidth)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildTurnSelector(),
+                  const SizedBox(height: 10),
+                  _buildPiecePalette(alignment: WrapAlignment.start),
+                  const SizedBox(height: 10),
+                  _buildEditorActions(alignment: WrapAlignment.start),
+                  _buildErrorText(theme),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBoard(double width) {
+    return SizedBox(
+      width: width,
+      child: BoardView(
+        position: _draft,
+        selectedSquare: null,
+        onSquareTap: _editSquare,
+      ),
+    );
+  }
+
+  Widget _buildTurnSelector() {
+    return SegmentedButton<SideToMove>(
+      segments: const [
+        ButtonSegment(value: SideToMove.red, label: Text('\u7ea2\u65b9\u8d70')),
+        ButtonSegment(
+          value: SideToMove.black,
+          label: Text('\u9ed1\u65b9\u8d70'),
+        ),
+      ],
+      selected: {_draft.sideToMove},
+      onSelectionChanged: (selection) {
+        setState(() {
+          _draft = _draft.copyWith(sideToMove: selection.single);
+          _errorText = null;
+        });
+      },
+    );
+  }
+
+  Widget _buildPiecePalette({required WrapAlignment alignment}) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      alignment: alignment,
+      children: [
+        for (final piece in positionEditorPiecePalette)
+          PositionPieceTool(
+            piece: piece,
+            selected: piece == _selectedPiece,
+            onTap: () {
+              setState(() {
+                _selectedPiece = piece;
+                _errorText = null;
+              });
+            },
+          ),
+        PositionEraseTool(
+          selected: _selectedPiece == null,
+          onTap: () {
+            setState(() {
+              _selectedPiece = null;
+              _errorText = null;
+            });
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEditorActions({required WrapAlignment alignment}) {
+    return Wrap(
+      alignment: alignment,
+      spacing: 12,
+      runSpacing: 8,
+      children: [
+        OutlinedButton(
+          onPressed: _pastePosition,
+          child: const Text('\u7c98\u8d34\u5c40\u9762'),
+        ),
+        OutlinedButton(
+          onPressed: _clearBoard,
+          child: const Text('\u6e05\u7a7a\u68cb\u76d8'),
+        ),
+        OutlinedButton(
+          onPressed: _restoreInitial,
+          child: const Text('\u6062\u590d\u5f53\u524d\u5c40\u9762'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildErrorText(ThemeData theme) {
+    if (_errorText case final errorText?) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Text(
+          errorText,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.error,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
   }
 
   double _editorBoardWidth(BoxConstraints constraints) {

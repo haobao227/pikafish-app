@@ -10,9 +10,10 @@ import 'thinking_analysis_view.dart';
 import 'time_usage_view.dart';
 
 class AnalysisPanel extends StatefulWidget {
-  const AnalysisPanel({super.key, required this.state});
+  const AnalysisPanel({super.key, required this.state, this.compact = false});
 
   final AnalysisState state;
+  final bool compact;
 
   @override
   State<AnalysisPanel> createState() => _AnalysisPanelState();
@@ -26,6 +27,11 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final compact = widget.compact;
+    final padding = compact
+        ? const EdgeInsets.fromLTRB(10, 8, 10, 10)
+        : const EdgeInsets.fromLTRB(12, 12, 12, 16);
+    final gap = compact ? 8.0 : 12.0;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -35,22 +41,23 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+        padding: padding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            AnalysisStatusBar(state: state),
-            const SizedBox(height: 12),
+            AnalysisStatusBar(state: state, compact: compact),
+            SizedBox(height: gap),
             if (state.errorText case final errorText?) ...[
               AnalysisErrorBanner(message: errorText),
-              const SizedBox(height: 12),
+              SizedBox(height: gap),
             ],
             _AnalysisTabBar(
               selected: _selectedTab,
+              compact: compact,
               onSelected: (tab) => setState(() => _selectedTab = tab),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: gap),
             _buildSelectedView(),
           ],
         ),
@@ -84,13 +91,37 @@ extension on _AnalysisPanelTab {
 }
 
 class _AnalysisTabBar extends StatelessWidget {
-  const _AnalysisTabBar({required this.selected, required this.onSelected});
+  const _AnalysisTabBar({
+    required this.selected,
+    required this.compact,
+    required this.onSelected,
+  });
 
   final _AnalysisPanelTab selected;
+  final bool compact;
   final ValueChanged<_AnalysisPanelTab> onSelected;
 
   @override
   Widget build(BuildContext context) {
+    if (compact) {
+      return SizedBox(
+        height: 44,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: _AnalysisPanelTab.values.length,
+          separatorBuilder: (context, index) => const SizedBox(width: 6),
+          itemBuilder: (context, index) {
+            final tab = _AnalysisPanelTab.values[index];
+            return _DenseAnalysisTab(
+              label: tab.label,
+              selected: selected == tab,
+              onTap: () => onSelected(tab),
+            );
+          },
+        ),
+      );
+    }
+
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -102,6 +133,60 @@ class _AnalysisTabBar extends StatelessWidget {
             onSelected: (_) => onSelected(tab),
           ),
       ],
+    );
+  }
+}
+
+class _DenseAnalysisTab extends StatelessWidget {
+  const _DenseAnalysisTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = selected
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurfaceVariant;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          minimumSize: const Size(64, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          foregroundColor: color,
+          visualDensity: VisualDensity.compact,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+          ),
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: selected
+                    ? theme.colorScheme.primary
+                    : Colors.transparent,
+                width: 3,
+              ),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -4,12 +4,45 @@ import '../domain/analysis_state.dart';
 import 'analysis_view_common.dart';
 
 class AnalysisStatusBar extends StatelessWidget {
-  const AnalysisStatusBar({super.key, required this.state});
+  const AnalysisStatusBar({
+    super.key,
+    required this.state,
+    this.compact = false,
+  });
 
   final AnalysisState state;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    if (compact) {
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            _InlineMetric(
+              label: '\u6df1\u5ea6',
+              value: _formatInt(state.depth),
+            ),
+            _InlineMetric(
+              label: '\u8017\u65f6',
+              value: formatSeconds(state.elapsedMs),
+            ),
+            _InlineMetric(label: 'NPS', value: _formatInt(state.nps)),
+            _InlineMetric(
+              label: '\u5019\u9009',
+              value: '${state.lines.length}/${state.multipv}',
+            ),
+            _InlineMetric(
+              label: '\u72b6\u6001',
+              value: _connectionLabel(state.connection),
+              isLast: true,
+            ),
+          ],
+        ),
+      );
+    }
+
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -43,6 +76,43 @@ class AnalysisStatusBar extends StatelessWidget {
       AnalysisConnectionState.analyzing => '\u5206\u6790\u4e2d',
       AnalysisConnectionState.error => '\u9519\u8bef',
     };
+  }
+}
+
+class _InlineMetric extends StatelessWidget {
+  const _InlineMetric({
+    required this.label,
+    required this.value,
+    this.isLast = false,
+  });
+
+  final String label;
+  final String value;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: EdgeInsets.only(right: isLast ? 0 : 16),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: '$label: '),
+            TextSpan(
+              text: value,
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurface,
+        ),
+      ),
+    );
   }
 }
 

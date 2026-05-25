@@ -111,12 +111,20 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pikafish'),
+        toolbarHeight: 48,
+        titleSpacing: 12,
+        title: const Text(
+          'Pikafish',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           IconButton(
             tooltip: analysisState.enabled
                 ? '\u505c\u6b62\u5206\u6790'
                 : '\u5f00\u59cb\u5206\u6790',
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
             icon: Icon(
               analysisState.enabled
                   ? Icons.stop_circle_outlined
@@ -126,11 +134,15 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           ),
           IconButton(
             tooltip: '\u7f16\u8f91\u5c40\u9762',
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
             icon: const Icon(Icons.edit_square),
             onPressed: _openPositionEditor,
           ),
           IconButton(
             tooltip: '\u8bbe\u7f6e',
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
             icon: const Icon(Icons.settings_outlined),
             onPressed: _openSettings,
           ),
@@ -142,6 +154,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
             final useSideBySide =
                 constraints.maxWidth >= 700 &&
                 constraints.maxWidth > constraints.maxHeight;
+            final compactPanel = useSideBySide || constraints.maxWidth <= 520;
             final board = BoardView(
               position: _position,
               selectedSquare: _selectedSquare,
@@ -149,7 +162,10 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
               onMoveRequested: _tryMove,
               arrows: _analysisArrows(analysisState),
             );
-            final panel = AnalysisPanel(state: analysisState);
+            final panel = AnalysisPanel(
+              state: analysisState,
+              compact: compactPanel,
+            );
 
             if (useSideBySide) {
               return _SideBySideAnalysisLayout(
@@ -433,9 +449,7 @@ class _SideBySideAnalysisLayout extends StatelessWidget {
         children: [
           SizedBox(width: boardWidth, child: board),
           const SizedBox(width: 12),
-          Expanded(
-            child: SingleChildScrollView(child: panel),
-          ),
+          Expanded(child: SingleChildScrollView(child: panel)),
         ],
       ),
     );

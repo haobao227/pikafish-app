@@ -19,7 +19,7 @@ void main() {
     expect(find.text('Pikafish'), findsOneWidget);
     expect(_assetImageCount(tester, 'assets/board/board.png'), 1);
     expect(_assetImageCount(tester, 'assets/pieces/rr.png'), 2);
-    expect(find.text('\u6df1\u5ea6'), findsOneWidget);
+    expect(find.textContaining('\u6df1\u5ea6'), findsOneWidget);
     expect(find.text('\u6682\u65e0\u5206\u6790'), findsOneWidget);
   });
 
@@ -42,6 +42,46 @@ void main() {
     expect(boardRect.height, lessThanOrEqualTo(320));
   });
 
+  testWidgets('keeps the top controls compact in landscape', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 360));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.pumpAndSettle();
+
+    final appBarSize = tester.getSize(find.byType(AppBar));
+
+    expect(tester.takeException(), isNull);
+    expect(appBarSize.height, lessThanOrEqualTo(52));
+    expect(find.byTooltip('\u5f00\u59cb\u5206\u6790'), findsOneWidget);
+    expect(find.byTooltip('\u7f16\u8f91\u5c40\u9762'), findsOneWidget);
+    expect(find.byTooltip('\u8bbe\u7f6e'), findsOneWidget);
+  });
+
+  testWidgets('uses dense analysis tabs in landscape', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 360));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.text('\u601d\u8003'), findsOneWidget);
+    expect(find.text('\u5f00\u5c40\u5e93'), findsOneWidget);
+    expect(find.text('\u5bfc\u822a'), findsOneWidget);
+    expect(find.text('\u8d8b\u52bf\u56fe'), findsOneWidget);
+    expect(find.text('\u7528\u65f6'), findsOneWidget);
+  });
+
   testWidgets('keeps the main screen usable on small phones', (
     WidgetTester tester,
   ) async {
@@ -59,6 +99,23 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(boardRect.width, lessThanOrEqualTo(320));
     expect(panelRect.top, greaterThan(boardRect.bottom));
+  });
+
+  testWidgets('uses dense analysis tabs on small phones', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.text('\u601d\u8003'), findsOneWidget);
+    expect(find.text('\u5f00\u5c40\u5e93'), findsOneWidget);
   });
 
   testWidgets('keeps settings usable on small phones', (
@@ -95,6 +152,28 @@ void main() {
     expect(find.text('\u7f16\u8f91\u5c40\u9762'), findsOneWidget);
     expect(find.byType(BoardView), findsOneWidget);
     expect(find.text('\u7c98\u8d34\u5c40\u9762'), findsOneWidget);
+  });
+
+  testWidgets('uses a larger side-by-side position editor in landscape', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 360));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.tap(find.byTooltip('\u7f16\u8f91\u5c40\u9762'));
+    await tester.pumpAndSettle();
+
+    final boardRect = tester.getRect(find.byType(BoardView));
+    final turnSelectorRect = tester.getRect(
+      find.byType(SegmentedButton<SideToMove>),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(boardRect.width, greaterThan(220));
+    expect(turnSelectorRect.left, greaterThan(boardRect.right));
   });
 
   testWidgets('starts and stops remote analysis from the app bar', (
