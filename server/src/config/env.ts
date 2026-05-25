@@ -13,6 +13,18 @@ const integerFromEnv = (defaultValue: number, schema = z.number().int().positive
 const optionalStringFromEnv = () =>
   z.preprocess((value) => (value === '' ? undefined : value), z.string().min(1).optional());
 
+const stringFromEnv = (defaultValue: string) =>
+  z.preprocess(
+    (value) => {
+      if (value === undefined || value === '') {
+        return defaultValue;
+      }
+
+      return value;
+    },
+    z.string().min(1)
+  );
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -32,7 +44,14 @@ const envSchema = z
     WS_RATE_LIMIT_WINDOW_MS: integerFromEnv(10000),
     MAX_ENGINE_PROCESSES: integerFromEnv(3),
     MAX_ENGINE_QUEUE: integerFromEnv(20, z.number().int().min(0)),
-    ENGINE_QUEUE_TIMEOUT_MS: integerFromEnv(15000)
+    ENGINE_QUEUE_TIMEOUT_MS: integerFromEnv(15000),
+    ALERT_ACTIVE_CONNECTIONS_WARN: integerFromEnv(30, z.number().int().min(0)),
+    ALERT_ENGINE_ACTIVE_WARN: integerFromEnv(3, z.number().int().min(0)),
+    ALERT_ENGINE_QUEUE_WARN: integerFromEnv(5, z.number().int().min(0)),
+    ALERT_ENGINE_REJECTED_WARN: integerFromEnv(1, z.number().int().min(0)),
+    ALERT_STATE_FILE: stringFromEnv('logs/alert-state.json'),
+    SERVER_BASE_URL: optionalStringFromEnv(),
+    PROBE_TIMEOUT_MS: integerFromEnv(5000)
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV === 'production' && env.ACCESS_KEY === 'change-me') {

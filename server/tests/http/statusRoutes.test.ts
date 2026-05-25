@@ -39,19 +39,9 @@ describe('status HTTP routes', () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body).toMatchObject({
-      ok: true,
-      uptimeMs: 1500,
-      connections: {
-        active: 0
-      },
-      engine: {
-        active: 1,
-        max: 3,
-        queued: 2,
-        rejected: 4
-      }
-    });
+    expect(body).toEqual({ ok: true });
+    expect(body).not.toHaveProperty('sessions');
+    expect(body).not.toHaveProperty('engine');
   });
 
   test('requires the access key for detailed status', async () => {
@@ -70,6 +60,30 @@ describe('status HTTP routes', () => {
       uptimeMs: 1500,
       sessions: []
     });
+  });
+
+  test('requires the access key for Prometheus metrics', async () => {
+    const unauthorized = await fetch(`${baseUrl}/metrics`);
+
+    expect(unauthorized.status).toBe(401);
+  });
+
+  test('serves Prometheus metrics for runtime and engine capacity', async () => {
+    const response = await fetch(`${baseUrl}/metrics`, {
+      headers: { 'x-access-key': 'secret-key' }
+    });
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/plain');
+    expect(body).toContain('# TYPE pikafish_uptime_ms gauge');
+    expect(body).toContain('pikafish_uptime_ms 1500');
+    expect(body).toContain('pikafish_connections_active 0');
+    expect(body).toContain('pikafish_connections_accepted_total 0');
+    expect(body).toContain('pikafish_engine_active 1');
+    expect(body).toContain('pikafish_engine_max 3');
+    expect(body).toContain('pikafish_engine_queued 2');
+    expect(body).toContain('pikafish_engine_rejected_total 4');
   });
 
   test('returns 404 for unknown HTTP paths', async () => {

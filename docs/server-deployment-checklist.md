@@ -32,6 +32,11 @@ WS_RATE_LIMIT_WINDOW_MS=10000
 MAX_ENGINE_PROCESSES=3
 MAX_ENGINE_QUEUE=20
 ENGINE_QUEUE_TIMEOUT_MS=15000
+ALERT_ACTIVE_CONNECTIONS_WARN=30
+ALERT_ENGINE_ACTIVE_WARN=3
+ALERT_ENGINE_QUEUE_WARN=5
+ALERT_ENGINE_REJECTED_WARN=1
+ALERT_STATE_FILE=logs/alert-state.json
 SERVER_BASE_URL=http://127.0.0.1:8787
 PROBE_TIMEOUT_MS=5000
 ```
@@ -119,3 +124,19 @@ HTTPS/WSS 反向代理配置见 [HTTPS/WSS 反向代理部署说明](deployment/
 - 预检提示 Pikafish 文件不存在：检查 `.env` 里的绝对路径。
 - Linux 上启动 Windows `.exe` 失败：需要提供 Linux 版 Pikafish 二进制。
 - 用户多时提示 `Server is busy`：提高 `MAX_WS_CONNECTIONS` 或增加服务器/引擎池能力。
+
+## 8. 监控与告警
+
+告警检查：
+
+```bash
+npm run deploy:alert-check
+```
+
+监控指标：
+
+```bash
+curl -H "x-access-key: $ACCESS_KEY" http://127.0.0.1:8787/metrics
+```
+
+日志轮转和监控说明见 [服务端日志轮转、监控和告警](deployment/monitoring-alerting.md)。

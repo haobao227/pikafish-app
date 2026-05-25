@@ -8,6 +8,8 @@
     "start": "node dist/index.js",
     "build": "tsc -p tsconfig.json",
     "deploy:preflight": "npm run build && node dist/deploy/preflightCli.js",
+    "deploy:alert-check": "node dist/deploy/alertCheckCli.js",
+    "deploy:alert-check:build": "npm run build && npm run deploy:alert-check",
     "deploy:probe": "npm run build && node dist/deploy/serverProbeCli.js",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
     "test": "vitest run --passWithNoTests",

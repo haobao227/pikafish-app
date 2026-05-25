@@ -150,7 +150,14 @@ describe('environment config', () => {
         WS_RATE_LIMIT_WINDOW_MS: '2000',
         MAX_ENGINE_PROCESSES: '3',
         MAX_ENGINE_QUEUE: '20',
-        ENGINE_QUEUE_TIMEOUT_MS: '15000'
+        ENGINE_QUEUE_TIMEOUT_MS: '15000',
+        SERVER_BASE_URL: 'http://127.0.0.1:8787',
+        PROBE_TIMEOUT_MS: '5000',
+        ALERT_STATE_FILE: 'logs/alert-state.json',
+        ALERT_ACTIVE_CONNECTIONS_WARN: '30',
+        ALERT_ENGINE_ACTIVE_WARN: '3',
+        ALERT_ENGINE_QUEUE_WARN: '5',
+        ALERT_ENGINE_REJECTED_WARN: '1'
       })
     ).toMatchObject({
       MAX_WS_CONNECTIONS: 12,
@@ -158,7 +165,14 @@ describe('environment config', () => {
       WS_RATE_LIMIT_WINDOW_MS: 2000,
       MAX_ENGINE_PROCESSES: 3,
       MAX_ENGINE_QUEUE: 20,
-      ENGINE_QUEUE_TIMEOUT_MS: 15000
+      ENGINE_QUEUE_TIMEOUT_MS: 15000,
+      SERVER_BASE_URL: 'http://127.0.0.1:8787',
+      PROBE_TIMEOUT_MS: 5000,
+      ALERT_STATE_FILE: 'logs/alert-state.json',
+      ALERT_ACTIVE_CONNECTIONS_WARN: 30,
+      ALERT_ENGINE_ACTIVE_WARN: 3,
+      ALERT_ENGINE_QUEUE_WARN: 5,
+      ALERT_ENGINE_REJECTED_WARN: 1
     });
 
     expect(() => loadEnv({ MAX_WS_CONNECTIONS: '0' })).toThrow();
@@ -167,5 +181,10 @@ describe('environment config', () => {
     expect(() => loadEnv({ MAX_ENGINE_PROCESSES: '0' })).toThrow();
     expect(() => loadEnv({ MAX_ENGINE_QUEUE: '-1' })).toThrow();
     expect(() => loadEnv({ ENGINE_QUEUE_TIMEOUT_MS: '0' })).toThrow();
+    expect(() => loadEnv({ PROBE_TIMEOUT_MS: '0' })).toThrow();
+    expect(() => loadEnv({ ALERT_ACTIVE_CONNECTIONS_WARN: '-1' })).toThrow();
+    expect(() => loadEnv({ ALERT_ENGINE_ACTIVE_WARN: '-1' })).toThrow();
+    expect(() => loadEnv({ ALERT_ENGINE_QUEUE_WARN: '-1' })).toThrow();
+    expect(() => loadEnv({ ALERT_ENGINE_REJECTED_WARN: '-1' })).toThrow();
   });
 });

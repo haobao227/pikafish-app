@@ -140,3 +140,5 @@ App -> wss://你的域名 -> Nginx/Caddy -> http://127.0.0.1:8787
 ```
 
 这部分见 [HTTPS/WSS 反向代理部署说明](reverse-proxy-wss.md)。
+
+日志轮转、`/metrics` 监控和 `deploy:alert-check` 告警脚本见 [服务端日志轮转、监控和告警](monitoring-alerting.md)。

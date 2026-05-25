@@ -164,6 +164,12 @@ function createEnv(overrides: Partial<AppEnv> = {}): AppEnv {
     MAX_ENGINE_PROCESSES: 3,
     MAX_ENGINE_QUEUE: 20,
     ENGINE_QUEUE_TIMEOUT_MS: 15000,
+    ALERT_ACTIVE_CONNECTIONS_WARN: 30,
+    ALERT_ENGINE_ACTIVE_WARN: 3,
+    ALERT_ENGINE_QUEUE_WARN: 5,
+    ALERT_ENGINE_REJECTED_WARN: 1,
+    ALERT_STATE_FILE: 'logs/alert-state.json',
+    PROBE_TIMEOUT_MS: 5000,
     ...overrides
   };
 }
