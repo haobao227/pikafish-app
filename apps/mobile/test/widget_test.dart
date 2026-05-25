@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/app/pikafish_app.dart';
 import 'package:pikafish_mobile/core/protocol/messages.dart';
 import 'package:pikafish_mobile/core/protocol/ws_client.dart';
+import 'package:pikafish_mobile/features/analysis/presentation/analysis_panel.dart';
 import 'package:pikafish_mobile/features/board/domain/piece.dart';
 import 'package:pikafish_mobile/features/board/domain/position_state.dart';
 import 'package:pikafish_mobile/features/board/domain/square.dart';
@@ -20,6 +21,80 @@ void main() {
     expect(_assetImageCount(tester, 'assets/pieces/rr.png'), 2);
     expect(find.text('\u6df1\u5ea6'), findsOneWidget);
     expect(find.text('\u6682\u65e0\u5206\u6790'), findsOneWidget);
+  });
+
+  testWidgets('uses side-by-side layout in landscape', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 360));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.pumpAndSettle();
+
+    final boardRect = tester.getRect(find.byType(BoardView));
+    final panelRect = tester.getRect(find.byType(AnalysisPanel));
+
+    expect(tester.takeException(), isNull);
+    expect(panelRect.left, greaterThan(boardRect.right));
+    expect(boardRect.height, lessThanOrEqualTo(320));
+  });
+
+  testWidgets('keeps the main screen usable on small phones', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.pumpAndSettle();
+
+    final boardRect = tester.getRect(find.byType(BoardView));
+    final panelRect = tester.getRect(find.byType(AnalysisPanel));
+
+    expect(tester.takeException(), isNull);
+    expect(boardRect.width, lessThanOrEqualTo(320));
+    expect(panelRect.top, greaterThan(boardRect.bottom));
+  });
+
+  testWidgets('keeps settings usable on small phones', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('\u8bbe\u7f6e'), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings_server_url')), findsOneWidget);
+    expect(find.text('\u4fdd\u5b58'), findsOneWidget);
+  });
+
+  testWidgets('keeps position editor usable on small phones', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.tap(find.byTooltip('\u7f16\u8f91\u5c40\u9762'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('\u7f16\u8f91\u5c40\u9762'), findsOneWidget);
+    expect(find.byType(BoardView), findsOneWidget);
+    expect(find.text('\u7c98\u8d34\u5c40\u9762'), findsOneWidget);
   });
 
   testWidgets('starts and stops remote analysis from the app bar', (

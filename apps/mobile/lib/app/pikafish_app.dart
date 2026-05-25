@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/protocol/messages.dart';
@@ -135,23 +137,30 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                child: BoardView(
-                  position: _position,
-                  selectedSquare: _selectedSquare,
-                  onSquareTap: _handleSquareTap,
-                  onMoveRequested: _tryMove,
-                  arrows: _analysisArrows(analysisState),
-                ),
-              ),
-              AnalysisPanel(state: analysisState),
-            ],
-          ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final useSideBySide =
+                constraints.maxWidth >= 700 &&
+                constraints.maxWidth > constraints.maxHeight;
+            final board = BoardView(
+              position: _position,
+              selectedSquare: _selectedSquare,
+              onSquareTap: _handleSquareTap,
+              onMoveRequested: _tryMove,
+              arrows: _analysisArrows(analysisState),
+            );
+            final panel = AnalysisPanel(state: analysisState);
+
+            if (useSideBySide) {
+              return _SideBySideAnalysisLayout(
+                constraints: constraints,
+                board: board,
+                panel: panel,
+              );
+            }
+
+            return _StackedAnalysisLayout(board: board, panel: panel);
+          },
         ),
       ),
     );
@@ -372,5 +381,63 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       8 => Color(parsed),
       _ => const Color(0xAA2E7D32),
     };
+  }
+}
+
+class _StackedAnalysisLayout extends StatelessWidget {
+  const _StackedAnalysisLayout({required this.board, required this.panel});
+
+  final Widget board;
+  final Widget panel;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: board,
+          ),
+          panel,
+        ],
+      ),
+    );
+  }
+}
+
+class _SideBySideAnalysisLayout extends StatelessWidget {
+  const _SideBySideAnalysisLayout({
+    required this.constraints,
+    required this.board,
+    required this.panel,
+  });
+
+  final BoxConstraints constraints;
+  final Widget board;
+  final Widget panel;
+
+  @override
+  Widget build(BuildContext context) {
+    final availableHeight = math.max(0.0, constraints.maxHeight - 16);
+    final boardWidth = math.min(
+      availableHeight * XiangqiBoardLayout.boardAspectRatio,
+      constraints.maxWidth * 0.48,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: boardWidth, child: board),
+          const SizedBox(width: 12),
+          Expanded(
+            child: SingleChildScrollView(child: panel),
+          ),
+        ],
+      ),
+    );
   }
 }
