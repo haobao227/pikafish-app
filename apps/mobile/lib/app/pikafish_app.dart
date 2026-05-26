@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ import '../features/board/domain/uci_move.dart';
 import '../features/board/presentation/board_painter.dart';
 import '../features/board/presentation/board_view.dart';
 import '../features/board/presentation/position_editor_screen.dart';
+import '../features/engine_play/domain/engine_play_settings.dart';
 import '../features/settings/application/settings_controller.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/presentation/analysis_settings_screen.dart';
@@ -91,6 +93,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   var _boardFlipped = false;
   var _variationCursor = 1;
   EnginePlaySide? _enginePlaySide;
+  final EnginePlaySettings _enginePlaySettings =
+      const EnginePlaySettings.defaults();
+  String? _lastEngineMoveFen;
 
   @override
   void initState() {
@@ -176,9 +181,15 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   }
 
   void _handleAnalysisChanged() {
-    if (mounted) {
-      setState(() {});
+    if (!mounted) {
+      return;
     }
+
+    if (_applyEngineMoveIfReady(_analysisController.state)) {
+      return;
+    }
+
+    setState(() {});
   }
 
   void _handleSettingsChanged() {
@@ -227,7 +238,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   void _setEnginePlaySide(EnginePlaySide side) {
     setState(() {
       _enginePlaySide = _enginePlaySide == side ? null : side;
+      _lastEngineMoveFen = null;
     });
+    unawaited(_ensureEngineAnalysis());
   }
 
   void _toggleBoardSide() {
@@ -248,7 +261,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       _historyIndex = 0;
       _selectedSquare = null;
       _variationCursor = 1;
+      _lastEngineMoveFen = null;
     });
+    unawaited(_ensureEngineAnalysis());
   }
 
   Future<void> _toggleAnalysis() async {
@@ -257,36 +272,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       return;
     }
 
-    final validation = PositionValidator.validate(_position);
-    if (!validation.isValid) {
-      _analysisController.handleServerMessage(
-        AnalysisError(
-          message:
-              '\u5c40\u9762\u4e0d\u5408\u6cd5\uff1a${validation.errors.join(', ')}',
-        ),
-      );
-      return;
-    }
-
-    final uri = Uri.tryParse(_settings.serverUrl);
-    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
-      _analysisController.handleServerMessage(
-        const AnalysisError(
-          message: '\u670d\u52a1\u5668\u5730\u5740\u4e0d\u5408\u6cd5',
-        ),
-      );
-      return;
-    }
-
-    try {
-      await _analysisController.connect(uri, accessKey: _settings.accessKey);
-      if (!mounted) {
-        return;
-      }
-      _analysisController.startAnalysis(FenCodec.write(_position));
-    } on Object {
-      // The controller has already surfaced the connection error in its state.
-    }
+    await _startAnalysis();
   }
 
   Future<void> _openSettings() async {
@@ -333,7 +319,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     final piece = _position.pieceAt(square.file, square.rank);
 
     if (selected == null) {
-      if (_canSelect(piece)) {
+      if (_canSelect(piece, allowEngineSide: false)) {
         setState(() => _selectedSquare = square);
       }
       return;
@@ -344,7 +330,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       return;
     }
 
-    if (_canSelect(piece)) {
+    if (_canSelect(piece, allowEngineSide: false)) {
       setState(() => _selectedSquare = square);
       return;
     }
@@ -354,7 +340,8 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
   void _tryMove(BoardSquare from, BoardSquare to) {
     final piece = _position.pieceAt(from.file, from.rank);
-    if (!_canSelect(piece) || !MoveRules.isLegalMove(_position, from, to)) {
+    if (!_canSelect(piece, allowEngineSide: false) ||
+        !MoveRules.isLegalMove(_position, from, to)) {
       return;
     }
 
@@ -382,11 +369,13 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       _historyIndex = index;
       _selectedSquare = null;
       _variationCursor = 1;
+      _lastEngineMoveFen = null;
     });
 
     if (_analysisController.state.enabled) {
       _analysisController.updatePosition(nextFen);
     }
+    unawaited(_ensureEngineAnalysis());
   }
 
   void _recordPosition(
@@ -399,6 +388,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       _position = nextPosition;
       _selectedSquare = null;
       _variationCursor = 1;
+      _lastEngineMoveFen = null;
       if (nextFen != currentFen) {
         _history = [
           for (var index = 0; index <= _historyIndex; index += 1)
@@ -411,6 +401,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
     if (updateAnalysis && _analysisController.state.enabled) {
       _analysisController.updatePosition(nextFen);
+    }
+    if (updateAnalysis) {
+      unawaited(_ensureEngineAnalysis());
     }
   }
 
@@ -446,7 +439,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     try {
       final move = UciMove.parse(uci);
       final piece = _position.pieceAt(move.from.file, move.from.rank);
-      if (!_canSelect(piece) ||
+      if (!_canSelect(piece, allowEngineSide: true) ||
           !MoveRules.isLegalMove(_position, move.from, move.to)) {
         _showAnalysisError(
           '\u5f53\u524d\u5019\u9009\u62db\u4e0d\u9002\u7528\u4e8e\u5c40\u9762',
@@ -463,8 +456,122 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     _analysisController.handleServerMessage(AnalysisError(message: message));
   }
 
-  bool _canSelect(Piece? piece) {
+  bool _applyEngineMoveIfReady(AnalysisState state) {
+    if (!_isEngineTurn || !state.enabled || state.lines.isEmpty) {
+      return false;
+    }
+
+    final currentFen = FenCodec.write(_position);
+    if (state.currentFen != currentFen || _lastEngineMoveFen == currentFen) {
+      return false;
+    }
+
+    final moveDelayMs = _enginePlaySettings.moveDelay.inMilliseconds;
+    if (moveDelayMs > 0 && (state.elapsedMs ?? 0) < moveDelayMs) {
+      return false;
+    }
+
+    final bestLine = _bestEngineLine(state.lines);
+    if (bestLine == null || bestLine.pv.isEmpty) {
+      return false;
+    }
+
+    final applied = _applyCandidateUciMove(
+      bestLine.pv.first,
+      allowEngineSide: true,
+    );
+    if (applied) {
+      _lastEngineMoveFen = currentFen;
+    }
+    return applied;
+  }
+
+  MoveLine? _bestEngineLine(List<MoveLine> lines) {
+    final sorted = List<MoveLine>.of(lines)
+      ..sort((first, second) => first.multipv.compareTo(second.multipv));
+    for (final line in sorted) {
+      if (line.multipv == 1) {
+        return line;
+      }
+    }
+    return sorted.isEmpty ? null : sorted.first;
+  }
+
+  bool _applyCandidateUciMove(String uci, {required bool allowEngineSide}) {
+    try {
+      final move = UciMove.parse(uci);
+      final piece = _position.pieceAt(move.from.file, move.from.rank);
+      if (!_canSelect(piece, allowEngineSide: allowEngineSide) ||
+          !MoveRules.isLegalMove(_position, move.from, move.to)) {
+        return false;
+      }
+      _recordPosition(_position.movePiece(move.from, move.to));
+      return true;
+    } on FormatException {
+      return false;
+    }
+  }
+
+  Future<void> _ensureEngineAnalysis() async {
+    if (!_isEngineTurn) {
+      return;
+    }
+
+    final fen = FenCodec.write(_position);
+    if (_analysisController.state.enabled) {
+      if (_analysisController.state.currentFen != fen) {
+        _analysisController.updatePosition(fen);
+      }
+      return;
+    }
+
+    await _startAnalysis();
+  }
+
+  Future<void> _startAnalysis() async {
+    final fen = FenCodec.write(_position);
+    final validation = PositionValidator.validate(_position);
+    if (!validation.isValid) {
+      _analysisController.handleServerMessage(
+        AnalysisError(
+          message:
+              '\u5c40\u9762\u4e0d\u5408\u6cd5\uff1a${validation.errors.join(', ')}',
+        ),
+      );
+      return;
+    }
+
+    final uri = Uri.tryParse(_settings.serverUrl);
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+      _analysisController.handleServerMessage(
+        const AnalysisError(
+          message: '\u670d\u52a1\u5668\u5730\u5740\u4e0d\u5408\u6cd5',
+        ),
+      );
+      return;
+    }
+
+    try {
+      await _analysisController.connect(uri, accessKey: _settings.accessKey);
+      if (!mounted) {
+        return;
+      }
+      _analysisController.startAnalysis(fen);
+    } on Object {
+      // The controller has already surfaced the connection error in its state.
+    }
+  }
+
+  bool get _isEngineTurn {
+    return _enginePlaySide?.sideToMove == _position.sideToMove;
+  }
+
+  bool _canSelect(Piece? piece, {required bool allowEngineSide}) {
     if (piece == null) {
+      return false;
+    }
+
+    if (!allowEngineSide && piece.color == _enginePlaySide?.pieceColor) {
       return false;
     }
 

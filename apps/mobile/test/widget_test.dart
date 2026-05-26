@@ -11,8 +11,18 @@ import 'package:pikafish_mobile/features/board/domain/position_state.dart';
 import 'package:pikafish_mobile/features/board/domain/square.dart';
 import 'package:pikafish_mobile/features/board/presentation/board_painter.dart';
 import 'package:pikafish_mobile/features/board/presentation/board_view.dart';
+import 'package:pikafish_mobile/features/engine_play/domain/engine_play_settings.dart';
 
 void main() {
+  test('engine play settings reserve future control hooks', () {
+    const settings = EnginePlaySettings.defaults();
+
+    expect(settings.moveDelay, Duration.zero);
+    expect(settings.difficulty, EngineDifficultyPreset.fullStrength);
+    expect(settings.handicap, EngineHandicapPreset.none);
+    expect(settings.undoPolicy, EngineUndoPolicy.unrestricted);
+  });
+
   testWidgets('shows analysis screen prototype', (WidgetTester tester) async {
     await tester.pumpWidget(const PikafishApp());
 
@@ -334,6 +344,110 @@ void main() {
 
     expect(_currentBoard(tester).flipped, isTrue);
     expect(_currentBoard(tester).position.sideToMove, beforeFenSide);
+  });
+
+  testWidgets('engine red starts analysis and auto plays best move', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(PikafishApp(analysisClient: client));
+
+    await tester.tap(
+      find.byTooltip('\u5f15\u64ce\u6301\u7ea2\uff08\u4e0b\u4e00\u6b65\uff09'),
+    );
+    await tester.pump();
+
+    expect(client.commands.single, {
+      'type': 'start_analysis',
+      'fen': 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+      'multipv': 3,
+    });
+
+    client.emit(_analysisUpdate(['h2e2']));
+    await tester.pump();
+
+    expect(
+      _currentBoard(tester).position.pieceAt(4, 7),
+      const Piece(PieceColor.red, PieceRole.cannon),
+    );
+    expect(_currentBoard(tester).position.sideToMove, SideToMove.black);
+    expect(client.commands.last['type'], 'update_position');
+    expect(client.commands.last['fen'], contains(' b'));
+  });
+
+  testWidgets('engine side pieces cannot be moved manually', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(PikafishApp(analysisClient: client));
+    await tester.tap(
+      find.byTooltip('\u5f15\u64ce\u6301\u7ea2\uff08\u4e0b\u4e00\u6b65\uff09'),
+    );
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(7, 7)));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(4, 7)));
+    await tester.pump();
+
+    expect(
+      _currentBoard(tester).position.pieceAt(7, 7),
+      const Piece(PieceColor.red, PieceRole.cannon),
+    );
+    expect(_currentBoard(tester).position.pieceAt(4, 7), isNull);
+  });
+
+  testWidgets('engine black waits for player then auto plays best move', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(PikafishApp(analysisClient: client));
+    await tester.tap(
+      find.byTooltip('\u5f15\u64ce\u6301\u9ed1\uff08\u4e0b\u4e00\u6b65\uff09'),
+    );
+    await tester.pump();
+
+    expect(client.commands, isEmpty);
+
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(7, 7)));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(4, 7)));
+    await tester.pump();
+
+    final blackTurnFen =
+        'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b';
+    expect(client.commands.single, {
+      'type': 'start_analysis',
+      'fen': blackTurnFen,
+      'multipv': 3,
+    });
+
+    client.emit(_analysisUpdate(['b7e7'], fen: blackTurnFen));
+    await tester.pump();
+
+    expect(_currentBoard(tester).position.pieceAt(1, 2), isNull);
+    expect(
+      _currentBoard(tester).position.pieceAt(4, 2),
+      const Piece(PieceColor.black, PieceRole.cannon),
+    );
+    expect(_currentBoard(tester).position.sideToMove, SideToMove.red);
   });
 
   testWidgets('starts and stops remote analysis from the app bar', (
@@ -721,9 +835,12 @@ int _assetImageCount(WidgetTester tester, String assetName) {
       .length;
 }
 
-AnalysisUpdate _analysisUpdate(List<String> pvMoves) {
+AnalysisUpdate _analysisUpdate(
+  List<String> pvMoves, {
+  String fen = 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+}) {
   return AnalysisUpdate(
-    fen: 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+    fen: fen,
     maxDepth: 12,
     elapsedMs: 1000,
     nps: 1200,

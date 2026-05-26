@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-enum AnalysisToolbarMenuAction { settings, editPosition, resetPosition }
+import '../../engine_play/domain/engine_play_settings.dart';
 
-enum EnginePlaySide { red, black }
+enum AnalysisToolbarMenuAction { settings, editPosition, resetPosition }
 
 class AnalysisToolbar extends StatelessWidget {
   const AnalysisToolbar({
