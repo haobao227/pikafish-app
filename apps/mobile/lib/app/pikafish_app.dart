@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import '../core/protocol/messages.dart';
 import '../core/protocol/ws_client.dart';
 import '../features/analysis/application/analysis_controller.dart';
+import '../features/analysis/domain/move_line.dart';
 import '../features/analysis/domain/analysis_state.dart';
 import '../features/analysis/presentation/analysis_panel.dart';
+import '../features/analysis/presentation/analysis_toolbar.dart';
 import '../features/board/domain/fen_codec.dart';
 import '../features/board/domain/move_rules.dart';
 import '../features/board/domain/piece.dart';
@@ -80,14 +82,21 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   static const _startingFen =
       'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
 
-  late PositionState _position = FenCodec.parse(_startingFen);
+  late PositionState _position;
+  late List<PositionState> _history;
   late final AnalysisController _analysisController;
   late AppSettings _settings;
   BoardSquare? _selectedSquare;
+  var _historyIndex = 0;
+  var _boardFlipped = false;
+  var _variationCursor = 1;
+  EnginePlaySide? _enginePlaySide;
 
   @override
   void initState() {
     super.initState();
+    _position = FenCodec.parse(_startingFen);
+    _history = [_position];
     _settings = _effectiveSettings(widget.settingsController?.settings);
     _analysisController = AnalysisController(client: widget.analysisClient);
     _analysisController.setMultipv(_settings.multipv);
@@ -112,41 +121,24 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 48,
-        titleSpacing: 12,
-        title: const Text(
-          'Pikafish',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        titleSpacing: 4,
+        title: AnalysisToolbar(
+          analysisEnabled: analysisState.enabled,
+          isConnecting: isConnecting,
+          canGoBack: _historyIndex > 0,
+          canGoForward: _historyIndex < _history.length - 1,
+          boardFlipped: _boardFlipped,
+          enginePlaySide: _enginePlaySide,
+          onMenuAction: _handleToolbarMenuAction,
+          onResetPosition: _resetPosition,
+          onEnginePlaySideChanged: _setEnginePlaySide,
+          onToggleAnalysis: _toggleAnalysis,
+          onPrevious: _goToPreviousPosition,
+          onNext: _goToNextPosition,
+          onQuickMove: _applyQuickMove,
+          onVariationMove: _applyVariationMove,
+          onToggleBoardSide: _toggleBoardSide,
         ),
-        actions: [
-          IconButton(
-            tooltip: analysisState.enabled
-                ? '\u505c\u6b62\u5206\u6790'
-                : '\u5f00\u59cb\u5206\u6790',
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-            icon: Icon(
-              analysisState.enabled
-                  ? Icons.stop_circle_outlined
-                  : Icons.flash_on_outlined,
-            ),
-            onPressed: isConnecting ? null : _toggleAnalysis,
-          ),
-          IconButton(
-            tooltip: '\u7f16\u8f91\u5c40\u9762',
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-            icon: const Icon(Icons.edit_square),
-            onPressed: _openPositionEditor,
-          ),
-          IconButton(
-            tooltip: '\u8bbe\u7f6e',
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: _openSettings,
-          ),
-        ],
       ),
       body: SafeArea(
         child: LayoutBuilder(
@@ -157,6 +149,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
             final compactPanel = useSideBySide || constraints.maxWidth <= 520;
             final board = BoardView(
               position: _position,
+              flipped: _boardFlipped,
               selectedSquare: _selectedSquare,
               onSquareTap: _handleSquareTap,
               onMoveRequested: _tryMove,
@@ -215,6 +208,47 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     if (_analysisController.state.multipv != nextMultipv) {
       _analysisController.setMultipv(nextMultipv);
     }
+  }
+
+  void _handleToolbarMenuAction(AnalysisToolbarMenuAction action) {
+    switch (action) {
+      case AnalysisToolbarMenuAction.settings:
+        _openSettings();
+        break;
+      case AnalysisToolbarMenuAction.editPosition:
+        _openPositionEditor();
+        break;
+      case AnalysisToolbarMenuAction.resetPosition:
+        _resetPosition();
+        break;
+    }
+  }
+
+  void _setEnginePlaySide(EnginePlaySide side) {
+    setState(() {
+      _enginePlaySide = _enginePlaySide == side ? null : side;
+    });
+  }
+
+  void _toggleBoardSide() {
+    setState(() {
+      _boardFlipped = !_boardFlipped;
+    });
+  }
+
+  void _resetPosition() {
+    if (_analysisController.state.enabled) {
+      _analysisController.stopAnalysis();
+    }
+
+    final startingPosition = FenCodec.parse(_startingFen);
+    setState(() {
+      _position = startingPosition;
+      _history = [startingPosition];
+      _historyIndex = 0;
+      _selectedSquare = null;
+      _variationCursor = 1;
+    });
   }
 
   Future<void> _toggleAnalysis() async {
@@ -291,10 +325,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       return;
     }
 
-    setState(() {
-      _position = edited;
-      _selectedSquare = null;
-    });
+    _recordPosition(edited, updateAnalysis: false);
   }
 
   void _handleSquareTap(BoardSquare square) {
@@ -328,14 +359,108 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     }
 
     final nextPosition = _position.movePiece(from, to);
+    _recordPosition(nextPosition);
+  }
+
+  void _goToPreviousPosition() {
+    _goToHistoryIndex(_historyIndex - 1);
+  }
+
+  void _goToNextPosition() {
+    _goToHistoryIndex(_historyIndex + 1);
+  }
+
+  void _goToHistoryIndex(int index) {
+    if (index < 0 || index >= _history.length) {
+      return;
+    }
+
+    final nextPosition = _history[index];
+    final nextFen = FenCodec.write(nextPosition);
     setState(() {
       _position = nextPosition;
+      _historyIndex = index;
       _selectedSquare = null;
+      _variationCursor = 1;
     });
 
     if (_analysisController.state.enabled) {
-      _analysisController.updatePosition(FenCodec.write(nextPosition));
+      _analysisController.updatePosition(nextFen);
     }
+  }
+
+  void _recordPosition(
+    PositionState nextPosition, {
+    bool updateAnalysis = true,
+  }) {
+    final nextFen = FenCodec.write(nextPosition);
+    final currentFen = FenCodec.write(_history[_historyIndex]);
+    setState(() {
+      _position = nextPosition;
+      _selectedSquare = null;
+      _variationCursor = 1;
+      if (nextFen != currentFen) {
+        _history = [
+          for (var index = 0; index <= _historyIndex; index += 1)
+            _history[index],
+          nextPosition,
+        ];
+        _historyIndex = _history.length - 1;
+      }
+    });
+
+    if (updateAnalysis && _analysisController.state.enabled) {
+      _analysisController.updatePosition(nextFen);
+    }
+  }
+
+  void _applyQuickMove() {
+    _applyCandidateMove(0);
+  }
+
+  void _applyVariationMove() {
+    final lines = _candidateLines();
+    if (lines.length <= 1) {
+      _showAnalysisError('\u6682\u65e0\u53ef\u7528\u53d8\u62db');
+      return;
+    }
+
+    final index = _variationCursor.clamp(1, lines.length - 1);
+    _variationCursor = index + 1 >= lines.length ? 1 : index + 1;
+    _applyCandidateMove(index);
+  }
+
+  List<MoveLine> _candidateLines() {
+    return List<MoveLine>.of(_analysisController.state.lines)
+      ..sort((first, second) => first.multipv.compareTo(second.multipv));
+  }
+
+  void _applyCandidateMove(int index) {
+    final lines = _candidateLines();
+    if (index < 0 || index >= lines.length || lines[index].pv.isEmpty) {
+      _showAnalysisError('\u6682\u65e0\u53ef\u7528\u62db\u6cd5');
+      return;
+    }
+
+    final uci = lines[index].pv.first;
+    try {
+      final move = UciMove.parse(uci);
+      final piece = _position.pieceAt(move.from.file, move.from.rank);
+      if (!_canSelect(piece) ||
+          !MoveRules.isLegalMove(_position, move.from, move.to)) {
+        _showAnalysisError(
+          '\u5f53\u524d\u5019\u9009\u62db\u4e0d\u9002\u7528\u4e8e\u5c40\u9762',
+        );
+        return;
+      }
+      _recordPosition(_position.movePiece(move.from, move.to));
+    } on FormatException {
+      _showAnalysisError('\u5019\u9009\u62db\u683c\u5f0f\u9519\u8bef');
+    }
+  }
+
+  void _showAnalysisError(String message) {
+    _analysisController.handleServerMessage(AnalysisError(message: message));
   }
 
   bool _canSelect(Piece? piece) {

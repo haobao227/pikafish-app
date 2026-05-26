@@ -16,7 +16,22 @@ void main() {
   testWidgets('shows analysis screen prototype', (WidgetTester tester) async {
     await tester.pumpWidget(const PikafishApp());
 
-    expect(find.text('Pikafish'), findsOneWidget);
+    expect(find.byTooltip('\u8bbe\u7f6e'), findsOneWidget);
+    expect(find.byTooltip('\u65b0\u5efa\u5c40\u9762'), findsOneWidget);
+    expect(
+      find.byTooltip('\u5f15\u64ce\u6301\u7ea2\uff08\u4e0b\u4e00\u6b65\uff09'),
+      findsOneWidget,
+    );
+    expect(
+      find.byTooltip('\u5f15\u64ce\u6301\u9ed1\uff08\u4e0b\u4e00\u6b65\uff09'),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('\u5f00\u59cb\u5206\u6790'), findsOneWidget);
+    expect(find.byTooltip('\u4e0a\u4e00\u6b65'), findsOneWidget);
+    expect(find.byTooltip('\u4e0b\u4e00\u6b65'), findsOneWidget);
+    expect(find.byTooltip('\u5feb\u901f\u51fa\u62db'), findsOneWidget);
+    expect(find.byTooltip('\u53d8\u62db'), findsOneWidget);
+    expect(find.byTooltip('\u6362\u4f4d\u7f6e'), findsOneWidget);
     expect(_assetImageCount(tester, 'assets/board/board.png'), 1);
     expect(_assetImageCount(tester, 'assets/pieces/rr.png'), 2);
     expect(find.textContaining('\u6df1\u5ea6'), findsOneWidget);
@@ -58,7 +73,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(appBarSize.height, lessThanOrEqualTo(52));
     expect(find.byTooltip('\u5f00\u59cb\u5206\u6790'), findsOneWidget);
-    expect(find.byTooltip('\u7f16\u8f91\u5c40\u9762'), findsOneWidget);
+    expect(find.byTooltip('\u65b0\u5efa\u5c40\u9762'), findsOneWidget);
     expect(find.byTooltip('\u8bbe\u7f6e'), findsOneWidget);
   });
 
@@ -129,6 +144,8 @@ void main() {
     await tester.pumpWidget(const PikafishApp());
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
     expect(find.text('\u8bbe\u7f6e'), findsOneWidget);
@@ -145,7 +162,11 @@ void main() {
     });
 
     await tester.pumpWidget(const PikafishApp());
-    await tester.tap(find.byTooltip('\u7f16\u8f91\u5c40\u9762'));
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('\u7f16\u8f91\u5c40\u9762'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u7f16\u8f91\u5c40\u9762'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -163,7 +184,9 @@ void main() {
     });
 
     await tester.pumpWidget(const PikafishApp());
-    await tester.tap(find.byTooltip('\u7f16\u8f91\u5c40\u9762'));
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u7f16\u8f91\u5c40\u9762'));
     await tester.pumpAndSettle();
 
     final boardRect = tester.getRect(find.byType(BoardView));
@@ -174,6 +197,143 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(boardRect.width, greaterThan(220));
     expect(turnSelectorRect.left, greaterThan(boardRect.right));
+  });
+
+  testWidgets('opens the toolbar settings menu', (WidgetTester tester) async {
+    await tester.pumpWidget(const PikafishApp());
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('\u8fde\u63a5'), findsOneWidget);
+    expect(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f'), findsOneWidget);
+    expect(find.text('\u5c40\u9762 & \u68cb\u8c31'), findsOneWidget);
+    expect(find.text('\u91cd\u65b0\u5f00\u59cb'), findsOneWidget);
+    expect(find.text('Language'), findsOneWidget);
+  });
+
+  testWidgets('new position resets the board and stops analysis', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(PikafishApp(analysisClient: client));
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(7, 7)));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(4, 7)));
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('\u65b0\u5efa\u5c40\u9762'));
+    await tester.pump();
+
+    final boardView = _currentBoard(tester);
+    expect(
+      boardView.position.pieceAt(7, 7),
+      const Piece(PieceColor.red, PieceRole.cannon),
+    );
+    expect(boardView.position.pieceAt(4, 6)?.role, PieceRole.pawn);
+    expect(boardView.position.pieceAt(4, 7), isNull);
+    expect(client.commands.last, {'type': 'stop_analysis'});
+  });
+
+  testWidgets('previous and next navigate move history and update analysis', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(PikafishApp(analysisClient: client));
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(7, 7)));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(4, 7)));
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('\u4e0a\u4e00\u6b65'));
+    await tester.pump();
+
+    expect(
+      _currentBoard(tester).position.pieceAt(7, 7),
+      const Piece(PieceColor.red, PieceRole.cannon),
+    );
+    expect(client.commands.last['type'], 'update_position');
+    expect(client.commands.last['fen'], contains(' w'));
+
+    await tester.tap(find.byTooltip('\u4e0b\u4e00\u6b65'));
+    await tester.pump();
+
+    expect(
+      _currentBoard(tester).position.pieceAt(4, 7),
+      const Piece(PieceColor.red, PieceRole.cannon),
+    );
+    expect(client.commands.last['type'], 'update_position');
+    expect(client.commands.last['fen'], contains(' b'));
+  });
+
+  testWidgets('quick move and variation apply engine candidate moves', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(PikafishApp(analysisClient: client));
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+    client.emit(_analysisUpdate(['h2e2', 'b2e2']));
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('\u5feb\u901f\u51fa\u62db'));
+    await tester.pump();
+
+    expect(
+      _currentBoard(tester).position.pieceAt(4, 7),
+      const Piece(PieceColor.red, PieceRole.cannon),
+    );
+
+    await tester.tap(find.byTooltip('\u65b0\u5efa\u5c40\u9762'));
+    await tester.pump();
+    client.emit(_analysisUpdate(['h2e2', 'b2e2']));
+    await tester.pump();
+    await tester.tap(find.byTooltip('\u53d8\u62db'));
+    await tester.pump();
+
+    expect(_currentBoard(tester).position.pieceAt(1, 7), isNull);
+    expect(
+      _currentBoard(tester).position.pieceAt(4, 7),
+      const Piece(PieceColor.red, PieceRole.cannon),
+    );
+  });
+
+  testWidgets('flip position changes board display only', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const PikafishApp());
+
+    expect(_currentBoard(tester).flipped, isFalse);
+    final beforeFenSide = _currentBoard(tester).position.sideToMove;
+
+    await tester.tap(find.byTooltip('\u6362\u4f4d\u7f6e'));
+    await tester.pump();
+
+    expect(_currentBoard(tester).flipped, isTrue);
+    expect(_currentBoard(tester).position.sideToMove, beforeFenSide);
   });
 
   testWidgets('starts and stops remote analysis from the app bar', (
@@ -223,6 +383,8 @@ void main() {
 
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('\u5355\u4e00\u6700\u4f73\u62db'));
     await tester.pump();
     await tester.tap(find.text('\u4fdd\u5b58'));
@@ -252,6 +414,8 @@ void main() {
     );
 
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('settings_server_url')),
@@ -318,7 +482,9 @@ void main() {
 
     await tester.pumpWidget(const PikafishApp());
 
-    await tester.tap(find.byTooltip('\u7f16\u8f91\u5c40\u9762'));
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u7f16\u8f91\u5c40\u9762'));
     await tester.pumpAndSettle();
     expect(find.text('\u7f16\u8f91\u5c40\u9762'), findsOneWidget);
 
@@ -358,7 +524,9 @@ void main() {
   ) async {
     await tester.pumpWidget(const PikafishApp());
 
-    await tester.tap(find.byTooltip('\u7f16\u8f91\u5c40\u9762'));
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u7f16\u8f91\u5c40\u9762'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u6e05\u7a7a\u68cb\u76d8'));
     await tester.pump();
@@ -382,7 +550,9 @@ void main() {
 
     await tester.pumpWidget(const PikafishApp());
 
-    await tester.tap(find.byTooltip('\u7f16\u8f91\u5c40\u9762'));
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u7f16\u8f91\u5c40\u9762'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u7c98\u8d34\u5c40\u9762'));
     await tester.pumpAndSettle();
@@ -421,7 +591,9 @@ void main() {
 
     await tester.pumpWidget(const PikafishApp());
 
-    await tester.tap(find.byTooltip('\u7f16\u8f91\u5c40\u9762'));
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u7f16\u8f91\u5c40\u9762'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u7c98\u8d34\u5c40\u9762'));
     await tester.pumpAndSettle();
@@ -525,6 +697,10 @@ class _FakeAnalysisClient implements AnalysisClient {
     commands.add({'type': 'stop_analysis'});
   }
 
+  void emit(ServerMessage message) {
+    _messages.add(message);
+  }
+
   @override
   Future<void> close() async {
     if (_messages.isClosed) {
@@ -543,4 +719,25 @@ int _assetImageCount(WidgetTester tester, String assetName) {
             (image.image as AssetImage).assetName == assetName,
       )
       .length;
+}
+
+AnalysisUpdate _analysisUpdate(List<String> pvMoves) {
+  return AnalysisUpdate(
+    fen: 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+    maxDepth: 12,
+    elapsedMs: 1000,
+    nps: 1200,
+    lines: [
+      for (var index = 0; index < pvMoves.length; index += 1)
+        AnalysisLineDto(
+          multipv: index + 1,
+          depth: 12,
+          scoreCp: index == 0 ? 32 : 18,
+          pv: [pvMoves[index]],
+          pvCn: ['\u70ae\u4e8c\u5e73\u4e94'],
+          arrows: const [],
+          raw: 'info depth 12 multipv ${index + 1} pv ${pvMoves[index]}',
+        ),
+    ],
+  );
 }

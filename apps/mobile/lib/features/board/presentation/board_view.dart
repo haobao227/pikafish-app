@@ -23,6 +23,7 @@ class BoardView extends StatefulWidget {
     this.pieceBuilder,
     this.backgroundColor = const Color(0xFFE3D19C),
     this.useAssetTheme = true,
+    this.flipped = false,
     this.selectedSquare,
     this.onSquareTap,
     this.onMoveRequested,
@@ -33,6 +34,7 @@ class BoardView extends StatefulWidget {
   final BoardPieceBuilder? pieceBuilder;
   final Color backgroundColor;
   final bool useAssetTheme;
+  final bool flipped;
   final BoardSquare? selectedSquare;
   final BoardSquareCallback? onSquareTap;
   final BoardMoveRequested? onMoveRequested;
@@ -58,6 +60,16 @@ class _BoardViewState extends State<BoardView> {
           final draggedPiece = !_isDragging || _dragFrom == null
               ? null
               : widget.position.pieceAt(_dragFrom!.file, _dragFrom!.rank);
+          final displayArrows = widget.arrows
+              .map(
+                (arrow) => BoardArrow(
+                  from: _displaySquare(arrow.from),
+                  to: _displaySquare(arrow.to),
+                  rank: arrow.rank,
+                  color: arrow.color,
+                ),
+              )
+              .toList(growable: false);
 
           return Listener(
             behavior: HitTestBehavior.opaque,
@@ -78,27 +90,28 @@ class _BoardViewState extends State<BoardView> {
                 else
                   CustomPaint(
                     painter: BoardPainter(
-                      arrows: widget.arrows,
                       backgroundColor: widget.backgroundColor,
                     ),
                   ),
-                if (widget.useAssetTheme)
-                  CustomPaint(
-                    painter: BoardPainter(
-                      arrows: widget.arrows,
-                      backgroundColor: widget.backgroundColor,
-                      drawBoard: false,
-                    ),
+                CustomPaint(
+                  painter: BoardPainter(
+                    arrows: displayArrows,
+                    backgroundColor: widget.backgroundColor,
+                    drawBoard: false,
                   ),
+                ),
                 if (widget.selectedSquare case final selected?)
-                  _SelectionMarker(square: selected, layout: layout),
+                  _SelectionMarker(
+                    square: _displaySquare(selected),
+                    layout: layout,
+                  ),
                 for (var rank = 0; rank < BoardSquare.rankCount; rank += 1)
                   for (var file = 0; file < BoardSquare.fileCount; file += 1)
                     if (widget.position.pieceAt(file, rank) case final piece?)
                       if (!_isDragging || _dragFrom != BoardSquare(file, rank))
                         _PositionedPiece(
                           piece: piece,
-                          square: BoardSquare(file, rank),
+                          square: _displaySquare(BoardSquare(file, rank)),
                           layout: layout,
                           builder: widget.pieceBuilder,
                           useAssetTheme: widget.useAssetTheme,
@@ -109,7 +122,7 @@ class _BoardViewState extends State<BoardView> {
                     position: _dragPosition!,
                     diameter: layout.pieceDiameter,
                     builder: widget.pieceBuilder,
-                    square: _dragFrom!,
+                    square: _displaySquare(_dragFrom!),
                     useAssetTheme: widget.useAssetTheme,
                   ),
               ],
@@ -214,7 +227,21 @@ class _BoardViewState extends State<BoardView> {
       return null;
     }
 
-    return square;
+    return _modelSquare(square);
+  }
+
+  BoardSquare _displaySquare(BoardSquare square) {
+    if (!widget.flipped) {
+      return square;
+    }
+    return BoardSquare(
+      BoardSquare.fileCount - 1 - square.file,
+      BoardSquare.rankCount - 1 - square.rank,
+    );
+  }
+
+  BoardSquare _modelSquare(BoardSquare square) {
+    return _displaySquare(square);
   }
 }
 
