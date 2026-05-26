@@ -132,7 +132,7 @@ void main() {
       },
     );
 
-    testWidgets('reports dragged piece moves', (tester) async {
+    testWidgets('does not move pieces by dragging', (tester) async {
       final position = FenCodec.parse(startingFen);
       final moves = <({BoardSquare from, BoardSquare to})>[];
 
@@ -160,12 +160,10 @@ void main() {
       await tester.dragFrom(from, to - from);
       await tester.pump();
 
-      expect(moves, [
-        (from: const BoardSquare(7, 7), to: const BoardSquare(4, 7)),
-      ]);
+      expect(moves, isEmpty);
     });
 
-    testWidgets('finishes a dragged move when Android cancels the pointer', (
+    testWidgets('does not move pieces when Android cancels the pointer', (
       tester,
     ) async {
       final position = FenCodec.parse(startingFen);
@@ -197,9 +195,7 @@ void main() {
       await gesture.cancel();
       await tester.pump();
 
-      expect(moves, [
-        (from: const BoardSquare(7, 7), to: const BoardSquare(4, 7)),
-      ]);
+      expect(moves, isEmpty);
     });
   });
 }

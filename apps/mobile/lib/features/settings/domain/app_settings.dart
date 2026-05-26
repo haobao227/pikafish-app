@@ -1,3 +1,5 @@
+import '../../engine_play/domain/engine_play_settings.dart';
+
 class AppSettings {
   const AppSettings({
     required this.serverUrl,
@@ -5,6 +7,7 @@ class AppSettings {
     required this.multipv,
     required this.engineThreads,
     required this.engineHashMb,
+    this.enginePlaySettings = const EnginePlaySettings.defaults(),
   });
 
   const AppSettings.defaults()
@@ -12,7 +15,8 @@ class AppSettings {
       accessKey = '',
       multipv = 3,
       engineThreads = 1,
-      engineHashMb = 64;
+      engineHashMb = 64,
+      enginePlaySettings = const EnginePlaySettings.defaults();
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     const defaults = AppSettings.defaults();
@@ -30,6 +34,11 @@ class AppSettings {
         'engineHashMb',
         defaults.engineHashMb,
       ),
+      enginePlaySettings: _enginePlaySettingsField(
+        json,
+        'enginePlaySettings',
+        defaults.enginePlaySettings,
+      ),
     );
   }
 
@@ -38,6 +47,7 @@ class AppSettings {
   final int multipv;
   final int engineThreads;
   final int engineHashMb;
+  final EnginePlaySettings enginePlaySettings;
 
   AppSettings copyWith({
     String? serverUrl,
@@ -45,6 +55,7 @@ class AppSettings {
     int? multipv,
     int? engineThreads,
     int? engineHashMb,
+    EnginePlaySettings? enginePlaySettings,
   }) {
     return AppSettings(
       serverUrl: serverUrl ?? this.serverUrl,
@@ -52,6 +63,7 @@ class AppSettings {
       multipv: multipv ?? this.multipv,
       engineThreads: engineThreads ?? this.engineThreads,
       engineHashMb: engineHashMb ?? this.engineHashMb,
+      enginePlaySettings: enginePlaySettings ?? this.enginePlaySettings,
     );
   }
 
@@ -62,6 +74,7 @@ class AppSettings {
       'multipv': multipv,
       'engineThreads': engineThreads,
       'engineHashMb': engineHashMb,
+      'enginePlaySettings': enginePlaySettings.toJson(),
     };
   }
 }
@@ -103,4 +116,19 @@ int _positiveIntegerField(Map<String, dynamic> json, String key, int fallback) {
     return value;
   }
   throw FormatException('Expected "$key" to be positive');
+}
+
+EnginePlaySettings _enginePlaySettingsField(
+  Map<String, dynamic> json,
+  String key,
+  EnginePlaySettings fallback,
+) {
+  final value = json[key];
+  if (value == null) {
+    return fallback;
+  }
+  if (value is Map<String, dynamic>) {
+    return EnginePlaySettings.fromJson(value);
+  }
+  throw FormatException('Expected object field "$key"');
 }

@@ -44,10 +44,8 @@ class BoardView extends StatefulWidget {
 }
 
 class _BoardViewState extends State<BoardView> {
-  BoardSquare? _dragFrom;
   Offset? _pointerStart;
-  Offset? _dragPosition;
-  bool _isDragging = false;
+  bool _pointerMovedAway = false;
 
   @override
   Widget build(BuildContext context) {
@@ -57,9 +55,6 @@ class _BoardViewState extends State<BoardView> {
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
           final layout = XiangqiBoardLayout.fromSize(size);
-          final draggedPiece = !_isDragging || _dragFrom == null
-              ? null
-              : widget.position.pieceAt(_dragFrom!.file, _dragFrom!.rank);
           final displayArrows = widget.arrows
               .map(
                 (arrow) => BoardArrow(
@@ -108,23 +103,13 @@ class _BoardViewState extends State<BoardView> {
                 for (var rank = 0; rank < BoardSquare.rankCount; rank += 1)
                   for (var file = 0; file < BoardSquare.fileCount; file += 1)
                     if (widget.position.pieceAt(file, rank) case final piece?)
-                      if (!_isDragging || _dragFrom != BoardSquare(file, rank))
-                        _PositionedPiece(
-                          piece: piece,
-                          square: _displaySquare(BoardSquare(file, rank)),
-                          layout: layout,
-                          builder: widget.pieceBuilder,
-                          useAssetTheme: widget.useAssetTheme,
-                        ),
-                if (draggedPiece != null && _dragPosition != null)
-                  _FloatingPiece(
-                    piece: draggedPiece,
-                    position: _dragPosition!,
-                    diameter: layout.pieceDiameter,
-                    builder: widget.pieceBuilder,
-                    square: _displaySquare(_dragFrom!),
-                    useAssetTheme: widget.useAssetTheme,
-                  ),
+                      _PositionedPiece(
+                        piece: piece,
+                        square: _displaySquare(BoardSquare(file, rank)),
+                        layout: layout,
+                        builder: widget.pieceBuilder,
+                        useAssetTheme: widget.useAssetTheme,
+                      ),
               ],
             ),
           );
@@ -134,34 +119,25 @@ class _BoardViewState extends State<BoardView> {
   }
 
   void _handlePointerDown(Offset localPosition, XiangqiBoardLayout layout) {
-    final square = _squareAt(localPosition, layout);
     _pointerStart = localPosition;
-    _dragPosition = localPosition;
-    _dragFrom =
-        widget.onMoveRequested != null &&
-            square != null &&
-            widget.position.pieceAt(square.file, square.rank) != null
-        ? square
-        : null;
-    _isDragging = false;
+    _pointerMovedAway = false;
   }
 
   void _handlePointerMove(Offset localPosition, XiangqiBoardLayout layout) {
     final start = _pointerStart;
-    if (_dragFrom == null || start == null) {
+    if (start == null) {
       return;
     }
 
-    final hasMovedEnough =
-        (localPosition - start).distance > layout.cellSize * 0.18;
-    setState(() {
-      _isDragging = _isDragging || hasMovedEnough;
-      _dragPosition = localPosition;
-    });
+    _pointerMovedAway =
+        _pointerMovedAway ||
+        (localPosition - start).distance > layout.cellSize * 0.35;
   }
 
   void _handlePointerUp(Offset localPosition, XiangqiBoardLayout layout) {
-    if (_finishPointerMove(localPosition, layout)) {
+    final movedAway = _pointerMovedAway;
+    _clearPointer();
+    if (movedAway) {
       return;
     }
 
@@ -173,45 +149,16 @@ class _BoardViewState extends State<BoardView> {
   }
 
   void _handlePointerCancel(Offset localPosition, XiangqiBoardLayout layout) {
-    if (_finishPointerMove(localPosition, layout)) {
-      return;
-    }
-
     _clearPointer();
-  }
-
-  bool _finishPointerMove(Offset localPosition, XiangqiBoardLayout layout) {
-    final from = _dragFrom;
-    final wasDragging = _isDragging;
-    _clearPointer();
-
-    if (!wasDragging || from == null) {
-      return false;
-    }
-
-    final to = _squareAt(localPosition, layout);
-    if (to == from) {
-      return false;
-    }
-
-    if (to != null) {
-      widget.onMoveRequested?.call(from, to);
-    }
-
-    return true;
   }
 
   void _clearPointer() {
-    if (_dragFrom == null && _dragPosition == null && _pointerStart == null) {
+    if (_pointerStart == null && !_pointerMovedAway) {
       return;
     }
 
-    setState(() {
-      _dragFrom = null;
-      _pointerStart = null;
-      _dragPosition = null;
-      _isDragging = false;
-    });
+    _pointerStart = null;
+    _pointerMovedAway = false;
   }
 
   BoardSquare? _squareAt(Offset position, XiangqiBoardLayout layout) {
@@ -326,44 +273,6 @@ class _PositionedPiece extends StatelessWidget {
           (useAssetTheme
               ? _PieceImage(piece: piece, diameter: diameter)
               : _PieceDisc(piece: piece, diameter: diameter)),
-    );
-  }
-}
-
-class _FloatingPiece extends StatelessWidget {
-  const _FloatingPiece({
-    required this.piece,
-    required this.position,
-    required this.diameter,
-    required this.builder,
-    required this.square,
-    required this.useAssetTheme,
-  });
-
-  final Piece piece;
-  final Offset position;
-  final double diameter;
-  final BoardPieceBuilder? builder;
-  final BoardSquare square;
-  final bool useAssetTheme;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      left: position.dx - diameter / 2,
-      top: position.dy - diameter / 2,
-      width: diameter,
-      height: diameter,
-      child: IgnorePointer(
-        child: Opacity(
-          opacity: 0.88,
-          child:
-              builder?.call(context, piece, square, diameter) ??
-              (useAssetTheme
-                  ? _PieceImage(piece: piece, diameter: diameter)
-                  : _PieceDisc(piece: piece, diameter: diameter)),
-        ),
-      ),
     );
   }
 }

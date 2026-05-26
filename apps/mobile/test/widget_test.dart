@@ -154,7 +154,7 @@ void main() {
     await tester.pumpWidget(const PikafishApp());
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u8bbe\u7f6e'));
+    await tester.tap(find.text('\u8fde\u63a5'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -220,6 +220,22 @@ void main() {
     expect(find.text('\u5c40\u9762 & \u68cb\u8c31'), findsOneWidget);
     expect(find.text('\u91cd\u65b0\u5f00\u59cb'), findsOneWidget);
     expect(find.text('Language'), findsOneWidget);
+  });
+
+  testWidgets('opens engine settings from the settings submenu', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const PikafishApp());
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u8bbe\u7f6e >'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u5f15\u64ce\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('\u96be\u5ea6\u8bbe\u7f6e'), findsOneWidget);
+    expect(find.text('\u4fdd\u5b58\u8bbe\u7f6e'), findsOneWidget);
   });
 
   testWidgets('new position resets the board and stops analysis', (
@@ -497,7 +513,7 @@ void main() {
 
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u8bbe\u7f6e'));
+    await tester.tap(find.text('\u8fde\u63a5'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u5355\u4e00\u6700\u4f73\u62db'));
     await tester.pump();
@@ -529,7 +545,7 @@ void main() {
 
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u8bbe\u7f6e'));
+    await tester.tap(find.text('\u8fde\u63a5'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('settings_server_url')),
@@ -745,7 +761,7 @@ void main() {
     );
   });
 
-  testWidgets('moves a legal piece by dragging source to target', (
+  testWidgets('does not move a legal piece by dragging source to target', (
     WidgetTester tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(430, 900));
@@ -761,11 +777,11 @@ void main() {
     await tester.pump();
 
     final boardView = tester.widget<BoardView>(find.byType(BoardView));
-    expect(boardView.position.pieceAt(7, 7), isNull);
     expect(
-      boardView.position.pieceAt(4, 7),
+      boardView.position.pieceAt(7, 7),
       const Piece(PieceColor.red, PieceRole.cannon),
     );
+    expect(boardView.position.pieceAt(4, 7), isNull);
   });
 }
 

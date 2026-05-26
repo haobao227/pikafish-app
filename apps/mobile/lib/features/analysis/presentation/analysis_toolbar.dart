@@ -2,7 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../engine_play/domain/engine_play_settings.dart';
 
-enum AnalysisToolbarMenuAction { settings, editPosition, resetPosition }
+enum AnalysisToolbarMenuAction {
+  connectionSettings,
+  settingsMenu,
+  engineSettings,
+  editPosition,
+  resetPosition,
+}
 
 class AnalysisToolbar extends StatelessWidget {
   const AnalysisToolbar({
@@ -117,7 +123,10 @@ class _SettingsMenuButton extends StatelessWidget {
       icon: const Icon(Icons.menu),
       constraints: const BoxConstraints(minWidth: 220),
       itemBuilder: (context) => [
-        _disabledItem(Icons.link, '\u8fde\u63a5'),
+        const PopupMenuItem(
+          value: AnalysisToolbarMenuAction.connectionSettings,
+          child: _MenuRow(icon: Icons.link, label: '\u8fde\u63a5'),
+        ),
         _disabledItem(
           Icons.control_camera,
           '\u8fde\u63a5\u60ac\u6d6e\u5de5\u5177\u680f',
@@ -125,8 +134,11 @@ class _SettingsMenuButton extends StatelessWidget {
         _disabledItem(Icons.camera_alt_outlined, '\u62cd\u7167\u8bc6\u522b'),
         _disabledItem(Icons.grid_on, '\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f'),
         const PopupMenuItem(
-          value: AnalysisToolbarMenuAction.settings,
-          child: _MenuRow(icon: Icons.settings_outlined, label: '\u8bbe\u7f6e'),
+          value: AnalysisToolbarMenuAction.settingsMenu,
+          child: _MenuRow(
+            icon: Icons.settings_outlined,
+            label: '\u8bbe\u7f6e >',
+          ),
         ),
         const PopupMenuItem(
           value: AnalysisToolbarMenuAction.editPosition,

@@ -21,6 +21,7 @@ import '../features/board/presentation/board_painter.dart';
 import '../features/board/presentation/board_view.dart';
 import '../features/board/presentation/position_editor_screen.dart';
 import '../features/engine_play/domain/engine_play_settings.dart';
+import '../features/engine_play/presentation/engine_settings_screen.dart';
 import '../features/settings/application/settings_controller.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/presentation/analysis_settings_screen.dart';
@@ -93,8 +94,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   var _boardFlipped = false;
   var _variationCursor = 1;
   EnginePlaySide? _enginePlaySide;
-  final EnginePlaySettings _enginePlaySettings =
-      const EnginePlaySettings.defaults();
+  late EnginePlaySettings _enginePlaySettings;
   String? _lastEngineMoveFen;
 
   @override
@@ -103,6 +103,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     _position = FenCodec.parse(_startingFen);
     _history = [_position];
     _settings = _effectiveSettings(widget.settingsController?.settings);
+    _enginePlaySettings = _settings.enginePlaySettings;
     _analysisController = AnalysisController(client: widget.analysisClient);
     _analysisController.setMultipv(_settings.multipv);
     _analysisController.addListener(_handleAnalysisChanged);
@@ -207,6 +208,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           settings?.engineThreads ?? const AppSettings.defaults().engineThreads,
       engineHashMb:
           settings?.engineHashMb ?? const AppSettings.defaults().engineHashMb,
+      enginePlaySettings:
+          settings?.enginePlaySettings ??
+          const AppSettings.defaults().enginePlaySettings,
     );
   }
 
@@ -215,6 +219,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     final nextMultipv = nextSettings.multipv;
     setState(() {
       _settings = nextSettings;
+      _enginePlaySettings = nextSettings.enginePlaySettings;
     });
     if (_analysisController.state.multipv != nextMultipv) {
       _analysisController.setMultipv(nextMultipv);
@@ -223,8 +228,14 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
   void _handleToolbarMenuAction(AnalysisToolbarMenuAction action) {
     switch (action) {
-      case AnalysisToolbarMenuAction.settings:
+      case AnalysisToolbarMenuAction.connectionSettings:
         _openSettings();
+        break;
+      case AnalysisToolbarMenuAction.settingsMenu:
+        _openSettingsSubmenu();
+        break;
+      case AnalysisToolbarMenuAction.engineSettings:
+        _openEngineSettings();
         break;
       case AnalysisToolbarMenuAction.editPosition:
         _openPositionEditor();
@@ -233,6 +244,57 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         _resetPosition();
         break;
     }
+  }
+
+  Future<void> _openSettingsSubmenu() async {
+    final action = await showModalBottomSheet<AnalysisToolbarMenuAction>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              const ListTile(
+                enabled: false,
+                leading: Icon(Icons.memory_outlined),
+                title: Text('\u5f15\u64ce\u7ba1\u7406'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.tune_outlined),
+                title: const Text('\u5f15\u64ce\u8bbe\u7f6e'),
+                onTap: () {
+                  Navigator.of(
+                    context,
+                  ).pop(AnalysisToolbarMenuAction.engineSettings);
+                },
+              ),
+              const ListTile(
+                enabled: false,
+                leading: Icon(Icons.menu_book_outlined),
+                title: Text('\u5f00\u5c40\u5e93\u8bbe\u7f6e'),
+              ),
+              const ListTile(
+                enabled: false,
+                leading: Icon(Icons.more_horiz),
+                title: Text('\u5176\u4ed6\u8bbe\u7f6e'),
+              ),
+              const ListTile(
+                enabled: false,
+                leading: Icon(Icons.phone_android_outlined),
+                title: Text('\u624b\u673a\u6743\u9650\u8bbe\u7f6e'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (!mounted || action == null) {
+      return;
+    }
+
+    _handleToolbarMenuAction(action);
   }
 
   void _setEnginePlaySide(EnginePlaySide side) {
@@ -294,6 +356,28 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     }
 
     await controller.save(edited);
+  }
+
+  Future<void> _openEngineSettings() async {
+    final edited = await Navigator.of(context).push<EnginePlaySettings>(
+      MaterialPageRoute(
+        builder: (context) =>
+            EngineSettingsScreen(initialSettings: _enginePlaySettings),
+      ),
+    );
+
+    if (!mounted || edited == null) {
+      return;
+    }
+
+    final nextSettings = _settings.copyWith(enginePlaySettings: edited);
+    final controller = widget.settingsController;
+    if (controller == null) {
+      _applySettings(nextSettings);
+      return;
+    }
+
+    await controller.save(nextSettings);
   }
 
   Future<void> _openPositionEditor() async {
@@ -466,7 +550,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       return false;
     }
 
-    final moveDelayMs = _enginePlaySettings.moveDelay.inMilliseconds;
+    final moveDelayMs = _enginePlaySettings.minimumMoveDelay.inMilliseconds;
     if (moveDelayMs > 0 && (state.elapsedMs ?? 0) < moveDelayMs) {
       return false;
     }
