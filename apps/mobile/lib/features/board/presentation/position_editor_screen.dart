@@ -6,6 +6,7 @@ import '../domain/piece.dart';
 import '../domain/position_state.dart';
 import '../domain/position_validator.dart';
 import '../domain/square.dart';
+import '../domain/fen_codec.dart';
 import 'board_painter.dart';
 import 'position_editor_tools.dart';
 import 'position_paste_dialog.dart';
@@ -21,6 +22,9 @@ class PositionEditorScreen extends StatefulWidget {
 }
 
 class _PositionEditorScreenState extends State<PositionEditorScreen> {
+  static const _startingFen =
+      'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
+
   late PositionState _draft = widget.initialPosition.copyWith(
     mode: BoardMode.edit,
   );
@@ -32,12 +36,7 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('\u7f16\u8f91\u5c40\u9762'),
-        actions: [
-          TextButton(onPressed: _save, child: const Text('\u4fdd\u5b58')),
-        ],
-      ),
+      appBar: AppBar(title: const Text('\u7f16\u8f91\u5c40\u9762')),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -59,21 +58,27 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
     final boardWidth = _editorBoardWidth(constraints);
 
     return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(child: _buildBoard(boardWidth)),
-            const SizedBox(height: 12),
-            _buildTurnSelector(),
-            const SizedBox(height: 12),
-            _buildPiecePalette(alignment: WrapAlignment.center),
-            const SizedBox(height: 12),
-            _buildEditorActions(alignment: WrapAlignment.center),
-            _buildErrorText(theme),
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(child: _buildBoard(boardWidth)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildPiecePalette(alignment: WrapAlignment.center),
+                const SizedBox(height: 12),
+                _buildEditorActions(alignment: WrapAlignment.center),
+                const SizedBox(height: 12),
+                _buildTurnSelector(),
+                const SizedBox(height: 18),
+                _buildSaveCancelActions(alignment: WrapAlignment.center),
+                _buildErrorText(theme),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -102,6 +107,8 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
                   _buildPiecePalette(alignment: WrapAlignment.start),
                   const SizedBox(height: 10),
                   _buildEditorActions(alignment: WrapAlignment.start),
+                  const SizedBox(height: 14),
+                  _buildSaveCancelActions(alignment: WrapAlignment.start),
                   _buildErrorText(theme),
                 ],
               ),
@@ -159,15 +166,6 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
               });
             },
           ),
-        PositionEraseTool(
-          selected: _selectedPiece == null,
-          onTap: () {
-            setState(() {
-              _selectedPiece = null;
-              _errorText = null;
-            });
-          },
-        ),
       ],
     );
   }
@@ -179,16 +177,31 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
       runSpacing: 8,
       children: [
         OutlinedButton(
-          onPressed: _pastePosition,
-          child: const Text('\u7c98\u8d34\u5c40\u9762'),
+          onPressed: _restoreStartingPosition,
+          child: const Text('\u6062\u590d\u8d77\u59cb\u5c40\u9762'),
         ),
         OutlinedButton(
           onPressed: _clearBoard,
           child: const Text('\u6e05\u7a7a\u68cb\u76d8'),
         ),
         OutlinedButton(
-          onPressed: _restoreInitial,
-          child: const Text('\u6062\u590d\u5f53\u524d\u5c40\u9762'),
+          onPressed: _pastePosition,
+          child: const Text('\u7c98\u8d34\u5c40\u9762'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSaveCancelActions({required WrapAlignment alignment}) {
+    return Wrap(
+      alignment: alignment,
+      spacing: 18,
+      runSpacing: 8,
+      children: [
+        FilledButton(onPressed: _save, child: const Text('\u4fdd\u5b58')),
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('\u53d6\u6d88'),
         ),
       ],
     );
@@ -212,11 +225,7 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
   }
 
   double _editorBoardWidth(BoxConstraints constraints) {
-    const horizontalPadding = 24.0;
-    final maxWidth = math.max(0.0, constraints.maxWidth - horizontalPadding);
-    final heightBoundedWidth =
-        constraints.maxHeight * 0.54 * XiangqiBoardLayout.boardAspectRatio;
-    return math.min(maxWidth, heightBoundedWidth);
+    return math.max(0.0, constraints.maxWidth);
   }
 
   void _editSquare(BoardSquare square) {
@@ -230,8 +239,16 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
   }
 
   void _clearBoard() {
+    final nextBoard = List.generate(
+      BoardSquare.rankCount,
+      (_) => List<Piece?>.filled(BoardSquare.fileCount, null),
+    );
+    nextBoard[0][4] = const Piece(PieceColor.black, PieceRole.king);
+    nextBoard[9][4] = const Piece(PieceColor.red, PieceRole.king);
+
     setState(() {
-      _draft = PositionState.empty(
+      _draft = PositionState(
+        board: nextBoard,
         sideToMove: _draft.sideToMove,
         mode: BoardMode.edit,
       );
@@ -239,9 +256,9 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
     });
   }
 
-  void _restoreInitial() {
+  void _restoreStartingPosition() {
     setState(() {
-      _draft = widget.initialPosition.copyWith(mode: BoardMode.edit);
+      _draft = FenCodec.parse(_startingFen).copyWith(mode: BoardMode.edit);
       _errorText = null;
     });
   }

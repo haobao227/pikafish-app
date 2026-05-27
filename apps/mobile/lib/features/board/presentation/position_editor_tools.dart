@@ -3,20 +3,20 @@ import 'package:flutter/material.dart';
 import '../domain/piece.dart';
 
 const positionEditorPiecePalette = [
-  Piece(PieceColor.red, PieceRole.king),
-  Piece(PieceColor.red, PieceRole.advisor),
-  Piece(PieceColor.red, PieceRole.bishop),
-  Piece(PieceColor.red, PieceRole.knight),
-  Piece(PieceColor.red, PieceRole.rook),
-  Piece(PieceColor.red, PieceRole.cannon),
-  Piece(PieceColor.red, PieceRole.pawn),
   Piece(PieceColor.black, PieceRole.king),
+  Piece(PieceColor.black, PieceRole.pawn),
   Piece(PieceColor.black, PieceRole.advisor),
   Piece(PieceColor.black, PieceRole.bishop),
-  Piece(PieceColor.black, PieceRole.knight),
   Piece(PieceColor.black, PieceRole.rook),
+  Piece(PieceColor.black, PieceRole.knight),
   Piece(PieceColor.black, PieceRole.cannon),
-  Piece(PieceColor.black, PieceRole.pawn),
+  Piece(PieceColor.red, PieceRole.king),
+  Piece(PieceColor.red, PieceRole.pawn),
+  Piece(PieceColor.red, PieceRole.advisor),
+  Piece(PieceColor.red, PieceRole.bishop),
+  Piece(PieceColor.red, PieceRole.rook),
+  Piece(PieceColor.red, PieceRole.knight),
+  Piece(PieceColor.red, PieceRole.cannon),
 ];
 
 class PositionPieceTool extends StatelessWidget {
@@ -43,67 +43,19 @@ class PositionPieceTool extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: selected
-                ? theme.colorScheme.primaryContainer
-                : theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: selected
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.outlineVariant,
-              width: selected ? 2 : 1,
-            ),
+                ? theme.colorScheme.primaryContainer.withValues(alpha: 0.72)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(6),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(5),
+            padding: const EdgeInsets.all(3),
             child: Image.asset(
               _pieceAsset(piece),
-              width: 34,
-              height: 34,
+              width: 42,
+              height: 42,
               fit: BoxFit.contain,
               filterQuality: FilterQuality.high,
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class PositionEraseTool extends StatelessWidget {
-  const PositionEraseTool({
-    super.key,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Tooltip(
-      message: '\u79fb\u9664',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: selected
-                ? theme.colorScheme.primaryContainer
-                : theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: selected
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.outlineVariant,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: const SizedBox.square(
-            dimension: 46,
-            child: Icon(Icons.clear_outlined),
           ),
         ),
       ),

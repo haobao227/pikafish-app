@@ -203,6 +203,88 @@ void main() {
     expect(find.text('\u7c98\u8d34\u5c40\u9762'), findsOneWidget);
   });
 
+  testWidgets('position editor uses full-width board and bottom actions', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u7f16\u8f91\u5c40\u9762'));
+    await tester.pumpAndSettle();
+
+    final appBar = tester.widget<AppBar>(find.byType(AppBar));
+    final boardRect = tester.getRect(find.byType(BoardView));
+
+    expect(appBar.actions, isNull);
+    expect(boardRect.left, lessThanOrEqualTo(6));
+    expect(430 - boardRect.right, lessThanOrEqualTo(6));
+    expect(find.text('\u6062\u590d\u8d77\u59cb\u5c40\u9762'), findsOneWidget);
+    expect(find.text('\u6e05\u7a7a\u68cb\u76d8'), findsOneWidget);
+    expect(find.text('\u7c98\u8d34\u5c40\u9762'), findsOneWidget);
+    expect(find.byTooltip('\u79fb\u9664'), findsNothing);
+    expect(find.text('\u4fdd\u5b58'), findsOneWidget);
+    expect(find.text('\u53d6\u6d88'), findsOneWidget);
+  });
+
+  testWidgets('clear board keeps both kings on their starting squares', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u7f16\u8f91\u5c40\u9762'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('\u6e05\u7a7a\u68cb\u76d8'));
+    await tester.pump();
+
+    final position = _currentBoard(tester).position;
+    expect(
+      position.pieceAt(4, 0),
+      const Piece(PieceColor.black, PieceRole.king),
+    );
+    expect(position.pieceAt(4, 9), const Piece(PieceColor.red, PieceRole.king));
+    expect(position.pieceAt(0, 0), isNull);
+    expect(position.pieceAt(0, 9), isNull);
+  });
+
+  testWidgets('cancel leaves the original position unchanged', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u7f16\u8f91\u5c40\u9762'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('\u6e05\u7a7a\u68cb\u76d8'));
+    await tester.pump();
+    await tester.tap(find.text('\u53d6\u6d88'));
+    await tester.pumpAndSettle();
+
+    final position = _currentBoard(tester).position;
+    expect(position.pieceAt(0, 9), const Piece(PieceColor.red, PieceRole.rook));
+    expect(
+      position.pieceAt(0, 0),
+      const Piece(PieceColor.black, PieceRole.rook),
+    );
+  });
+
   testWidgets('uses a larger side-by-side position editor in landscape', (
     WidgetTester tester,
   ) async {
@@ -704,7 +786,14 @@ void main() {
 
     await tester.tap(find.text('\u6e05\u7a7a\u68cb\u76d8'));
     await tester.pump();
-    expect(_currentBoard(tester).position.pieceAt(4, 9), isNull);
+    expect(
+      _currentBoard(tester).position.pieceAt(4, 9),
+      const Piece(PieceColor.red, PieceRole.king),
+    );
+    expect(
+      _currentBoard(tester).position.pieceAt(4, 0),
+      const Piece(PieceColor.black, PieceRole.king),
+    );
 
     await tester.tap(find.byTooltip('\u7ea2\u5e05'));
     await tester.pump();
@@ -714,6 +803,11 @@ void main() {
     await tester.tap(find.byTooltip('\u9ed1\u5c06'));
     await tester.pump();
     await tester.tapAt(_boardPoint(tester, const BoardSquare(4, 0)));
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('\u7ea2\u5175'));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(4, 4)));
     await tester.pump();
 
     await tester.tap(find.text('\u9ed1\u65b9\u8d70'));
@@ -729,6 +823,10 @@ void main() {
     expect(
       boardView.position.pieceAt(4, 0),
       const Piece(PieceColor.black, PieceRole.king),
+    );
+    expect(
+      boardView.position.pieceAt(4, 4),
+      const Piece(PieceColor.red, PieceRole.pawn),
     );
     expect(boardView.position.sideToMove.name, 'black');
   });
