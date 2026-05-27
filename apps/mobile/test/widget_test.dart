@@ -126,6 +126,24 @@ void main() {
     expect(panelRect.top, greaterThan(boardRect.bottom));
   });
 
+  testWidgets('uses near edge-to-edge board width in portrait', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 932));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.pumpAndSettle();
+
+    final boardRect = tester.getRect(find.byType(BoardView));
+
+    expect(tester.takeException(), isNull);
+    expect(boardRect.left, lessThanOrEqualTo(6));
+    expect(430 - boardRect.right, lessThanOrEqualTo(6));
+  });
+
   testWidgets('uses dense analysis tabs on small phones', (
     WidgetTester tester,
   ) async {

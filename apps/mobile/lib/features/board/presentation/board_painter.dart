@@ -18,6 +18,13 @@ class BoardArrow {
   final Color color;
 }
 
+class BoardArrowSegment {
+  const BoardArrowSegment({required this.start, required this.end});
+
+  final Offset start;
+  final Offset end;
+}
+
 class XiangqiBoardLayout {
   const XiangqiBoardLayout({
     required this.origin,
@@ -56,6 +63,13 @@ class XiangqiBoardLayout {
 
   Offset intersection(int file, int rank) {
     return origin + Offset(file * cellSize, rank * cellSize);
+  }
+
+  BoardArrowSegment arrowSegment(BoardArrow arrow) {
+    return BoardArrowSegment(
+      start: intersection(arrow.from.file, arrow.from.rank),
+      end: intersection(arrow.to.file, arrow.to.rank),
+    );
   }
 }
 
@@ -191,18 +205,16 @@ class BoardPainter extends CustomPainter {
         continue;
       }
 
-      final start = layout.intersection(arrow.from.file, arrow.from.rank);
-      final end = layout.intersection(arrow.to.file, arrow.to.rank);
-      final vector = end - start;
+      final segment = layout.arrowSegment(arrow);
+      final vector = segment.end - segment.start;
       final distance = vector.distance;
       if (distance == 0) {
         continue;
       }
 
       final direction = vector / distance;
-      final radius = layout.pieceDiameter * 0.5;
-      final arrowStart = start + direction * radius;
-      final arrowEnd = end - direction * radius;
+      final arrowStart = segment.start;
+      final arrowEnd = segment.end;
       final paint = Paint()
         ..color = arrow.color
         ..strokeWidth = layout.cellSize * 0.12

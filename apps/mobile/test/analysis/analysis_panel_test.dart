@@ -143,6 +143,80 @@ void main() {
     expect(find.text('\u5f15\u64ce\u8fde\u63a5\u65ad\u5f00'), findsOneWidget);
   });
 
+  testWidgets('compact thinking list keeps summary dense and trims move text', (
+    tester,
+  ) async {
+    final state = AnalysisState.initial().copyWithAnalysisData(
+      enabled: true,
+      connection: AnalysisConnectionState.analyzing,
+      depth: 40,
+      elapsedMs: 6100,
+      nps: 49686000,
+      nodes: 301748000,
+      lines: [
+        MoveLine(
+          multipv: 1,
+          depth: 40,
+          scoreCp: 89,
+          pv: const [
+            'h2e2',
+            'h9g7',
+            'b0c2',
+            'c6c5',
+            'i0h0',
+            'i9h9',
+            'h0h6',
+            'c3c4',
+            'b2c2',
+          ],
+          pvCn: const [
+            '\u70ae\u4e8c\u5e73\u4e94',
+            '\u9a6c\uff18\u8fdb\uff17',
+            '\u9a6c\u4e8c\u8fdb\u4e09',
+            '\u5352\uff17\u8fdb\uff11',
+            '\u8f66\u4e00\u5e73\u4e8c',
+            '\u8f66\uff19\u5e73\uff18',
+            '\u8f66\u4e8c\u8fdb\u516d',
+            '\u5352\uff13\u8fdb\uff11',
+            '\u70ae\u516b\u5e73\u4e03',
+          ],
+          arrows: const [],
+          raw: 'info depth 40 multipv 1 score cp 89 nodes 301748000',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 390,
+            height: 320,
+            child: AnalysisPanel(state: state, compact: true),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('\u5019\u9009'), findsNothing);
+    expect(find.textContaining('\u72b6\u6001'), findsNothing);
+    expect(find.byKey(const ValueKey('analysis_move_list')), findsOneWidget);
+    expect(find.textContaining('\u6df1\u5ea6: 40'), findsWidgets);
+    expect(
+      find.text(
+        '\u6df1\u5ea6: 40  \u5206\u6570: +0.89  6.1\u79d2  nps: 49,686K',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('\u5206\u6570: +0.89'), findsWidgets);
+    expect(find.textContaining('6.1\u79d2'), findsWidgets);
+    expect(find.textContaining('nps: 49,686K'), findsOneWidget);
+    expect(find.textContaining('info depth'), findsNothing);
+    expect(find.textContaining('\u70ae\u4e8c\u5e73\u4e94'), findsOneWidget);
+    expect(find.textContaining('\u5352\uff13\u8fdb\uff11'), findsOneWidget);
+    expect(find.textContaining('\u70ae\u516b\u5e73\u4e03'), findsNothing);
+  });
+
   testWidgets('does not show red opening candidates when black moves', (
     tester,
   ) async {

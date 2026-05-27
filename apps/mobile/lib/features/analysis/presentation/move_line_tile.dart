@@ -4,14 +4,16 @@ import '../domain/move_line.dart';
 import 'analysis_view_common.dart';
 
 class MoveLineTile extends StatelessWidget {
-  const MoveLineTile({super.key, required this.line});
+  const MoveLineTile({super.key, required this.line, this.elapsedMs, this.nps});
 
   final MoveLine line;
+  final int? elapsedMs;
+  final int? nps;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final principalVariation = _principalVariation(line);
+    final moveText = _moveText(line);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -32,60 +34,25 @@ class MoveLineTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
-                      children: [
-                        Text(
-                          _scoreLabel(line),
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            '\u6df1 ${line.depth}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      _summaryLabel(line, elapsedMs: elapsedMs, nps: nps),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      principalVariation.lead,
-                      maxLines: 1,
+                      moveText,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
+                        color: Colors.black,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    if (principalVariation.continuation.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          principalVariation.continuation,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    if (line.raw.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          line.raw,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -94,6 +61,13 @@ class MoveLineTile extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static String _summaryLabel(MoveLine line, {int? elapsedMs, int? nps}) {
+    return '\u6df1\u5ea6: ${line.depth}  '
+        '\u5206\u6570: ${_scoreLabel(line)}  '
+        '${formatSecondsCn(elapsedMs)}  '
+        'nps: ${formatNps(nps)}';
   }
 
   static String _scoreLabel(MoveLine line) {
@@ -107,31 +81,13 @@ class MoveLineTile extends StatelessWidget {
     return '--';
   }
 
-  static _PrincipalVariation _principalVariation(MoveLine line) {
-    if (line.pvCn.isNotEmpty) {
-      return _PrincipalVariation(
-        lead: line.pvCn.first,
-        continuation: line.pvCn.skip(1).join(' '),
-      );
+  static String _moveText(MoveLine line) {
+    final moves = line.pvCn.isNotEmpty ? line.pvCn : line.pv;
+    if (moves.isEmpty) {
+      return '\u6682\u65e0\u62db\u6cd5';
     }
-    if (line.pv.isNotEmpty) {
-      return _PrincipalVariation(
-        lead: line.pv.first,
-        continuation: line.pv.skip(1).join(' '),
-      );
-    }
-    return const _PrincipalVariation(
-      lead: '\u6682\u65e0\u62db\u6cd5',
-      continuation: '',
-    );
+    return moves.take(8).join('    ');
   }
-}
-
-class _PrincipalVariation {
-  const _PrincipalVariation({required this.lead, required this.continuation});
-
-  final String lead;
-  final String continuation;
 }
 
 class _RankBadge extends StatelessWidget {

@@ -74,6 +74,23 @@ String formatSeconds(int? elapsedMs) {
   return '${(elapsedMs / 1000).toStringAsFixed(1)}s';
 }
 
+String formatSecondsCn(int? elapsedMs) {
+  if (elapsedMs == null) {
+    return '--';
+  }
+  return '${(elapsedMs / 1000).toStringAsFixed(1)}秒';
+}
+
+String formatNps(int? value) {
+  if (value == null) {
+    return '--';
+  }
+  if (value >= 1000) {
+    return '${formatWithCommas((value / 1000).round())}K';
+  }
+  return formatWithCommas(value);
+}
+
 String formatWithCommas(int value) {
   final text = value.toString();
   final buffer = StringBuffer();

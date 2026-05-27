@@ -24,18 +24,10 @@ class AnalysisStatusBar extends StatelessWidget {
               label: '\u6df1\u5ea6',
               value: _formatInt(state.depth),
             ),
+            _InlineMetric(label: '\u5206\u6570', value: _scoreLabel(state)),
             _InlineMetric(
               label: '\u8017\u65f6',
-              value: formatSeconds(state.elapsedMs),
-            ),
-            _InlineMetric(label: 'NPS', value: _formatInt(state.nps)),
-            _InlineMetric(
-              label: '\u5019\u9009',
-              value: '${state.lines.length}/${state.multipv}',
-            ),
-            _InlineMetric(
-              label: '\u72b6\u6001',
-              value: _connectionLabel(state.connection),
+              value: formatSecondsCn(state.elapsedMs),
               isLast: true,
             ),
           ],
@@ -66,6 +58,21 @@ class AnalysisStatusBar extends StatelessWidget {
   }
 
   static String _formatInt(int? value) => value == null ? '--' : '$value';
+
+  static String _scoreLabel(AnalysisState state) {
+    if (state.lines.isEmpty) {
+      return '--';
+    }
+    final bestLine = state.lines.first;
+    if (bestLine.mate case final mate?) {
+      final sign = mate > 0 ? '+' : '';
+      return 'Mate $sign$mate';
+    }
+    if (bestLine.scoreCp case final scoreCp?) {
+      return formatScoreCp(scoreCp);
+    }
+    return '--';
+  }
 
   static String _connectionLabel(AnalysisConnectionState connection) {
     return switch (connection) {

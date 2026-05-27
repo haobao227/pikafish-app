@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../domain/analysis_state.dart';
@@ -10,6 +12,8 @@ class ThinkingAnalysisView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final listHeight = math.min(340.0, state.lines.length * 108.0);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -17,7 +21,20 @@ class ThinkingAnalysisView extends StatelessWidget {
         if (state.lines.isEmpty)
           const _EmptyAnalysis()
         else
-          ...state.lines.map((line) => MoveLineTile(line: line)),
+          SizedBox(
+            height: listHeight,
+            child: ListView.builder(
+              key: const ValueKey('analysis_move_list'),
+              itemCount: state.lines.length,
+              itemBuilder: (context, index) {
+                return MoveLineTile(
+                  line: state.lines[index],
+                  elapsedMs: state.elapsedMs,
+                  nps: state.nps,
+                );
+              },
+            ),
+          ),
       ],
     );
   }
