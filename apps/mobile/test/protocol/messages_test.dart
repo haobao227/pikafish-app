@@ -73,14 +73,21 @@ void main() {
       expect(state.multipv, 3);
     });
 
-    test('parses analysis errors with message only', () {
+    test('parses analysis errors with diagnostic fields', () {
       final message = ServerMessage.fromJson({
         'type': 'analysis_error',
+        'code': 'AUTH_REQUIRED',
         'message': 'access denied',
+        'retryable': false,
+        'details': {'closeCode': 1008},
       });
 
       expect(message, isA<AnalysisError>());
-      expect((message as AnalysisError).message, 'access denied');
+      final error = message as AnalysisError;
+      expect(error.code, 'AUTH_REQUIRED');
+      expect(error.message, 'access denied');
+      expect(error.retryable, isFalse);
+      expect(error.details, {'closeCode': 1008});
     });
 
     test('parses analysis queued messages', () {

@@ -4,6 +4,7 @@ import '../../engine_play/domain/engine_play_settings.dart';
 
 enum AnalysisToolbarMenuAction {
   connectionSettings,
+  connectionDiagnostics,
   settingsMenu,
   engineSettings,
   otherSettings,
@@ -127,6 +128,13 @@ class _SettingsMenuButton extends StatelessWidget {
         const PopupMenuItem(
           value: AnalysisToolbarMenuAction.connectionSettings,
           child: _MenuRow(icon: Icons.link, label: '\u8fde\u63a5'),
+        ),
+        const PopupMenuItem(
+          value: AnalysisToolbarMenuAction.connectionDiagnostics,
+          child: _MenuRow(
+            icon: Icons.network_check,
+            label: '\u8fde\u63a5\u8bca\u65ad',
+          ),
         ),
         _disabledItem(
           Icons.control_camera,

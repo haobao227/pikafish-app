@@ -135,13 +135,26 @@ class AnalysisArrowDto {
 }
 
 class AnalysisError extends ServerMessage {
-  const AnalysisError({required this.message});
+  const AnalysisError({
+    this.code = 'LOCAL_ERROR',
+    required this.message,
+    this.retryable = false,
+    this.details,
+  });
 
   factory AnalysisError.fromJson(Map<String, dynamic> json) {
-    return AnalysisError(message: _requiredString(json, 'message'));
+    return AnalysisError(
+      code: _optionalString(json, 'code') ?? 'UNKNOWN_ERROR',
+      message: _requiredString(json, 'message'),
+      retryable: _optionalBool(json, 'retryable') ?? false,
+      details: _optionalJsonMap(json, 'details'),
+    );
   }
 
+  final String code;
   final String message;
+  final bool retryable;
+  final Map<String, dynamic>? details;
 }
 
 class AnalysisQueued extends ServerMessage {
@@ -179,6 +192,17 @@ String? _optionalString(Map<String, dynamic> json, String key) {
 
 bool _requiredBool(Map<String, dynamic> json, String key) {
   final value = json[key];
+  if (value is bool) {
+    return value;
+  }
+  throw FormatException('Expected boolean field "$key"');
+}
+
+bool? _optionalBool(Map<String, dynamic> json, String key) {
+  final value = json[key];
+  if (value == null) {
+    return null;
+  }
   if (value is bool) {
     return value;
   }
@@ -299,6 +323,17 @@ T? _optionalObject<T>(
   }
   if (value is Map<String, dynamic>) {
     return parse(value);
+  }
+  throw FormatException('Expected object field "$key"');
+}
+
+Map<String, dynamic>? _optionalJsonMap(Map<String, dynamic> json, String key) {
+  final value = json[key];
+  if (value == null) {
+    return null;
+  }
+  if (value is Map<String, dynamic>) {
+    return Map<String, dynamic>.unmodifiable(value);
   }
   throw FormatException('Expected object field "$key"');
 }

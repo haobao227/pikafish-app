@@ -20,6 +20,7 @@ import '../features/board/domain/uci_move.dart';
 import '../features/board/presentation/board_painter.dart';
 import '../features/board/presentation/board_view.dart';
 import '../features/board/presentation/position_editor_screen.dart';
+import '../features/diagnostics/presentation/connection_diagnostics_screen.dart';
 import '../features/engine_play/domain/engine_play_settings.dart';
 import '../features/engine_play/presentation/engine_settings_screen.dart';
 import '../features/settings/application/settings_controller.dart';
@@ -235,6 +236,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       case AnalysisToolbarMenuAction.connectionSettings:
         _openSettings();
         break;
+      case AnalysisToolbarMenuAction.connectionDiagnostics:
+        _openConnectionDiagnostics();
+        break;
       case AnalysisToolbarMenuAction.settingsMenu:
         _openSettingsSubmenu();
         break;
@@ -367,6 +371,15 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     }
 
     await controller.save(edited);
+  }
+
+  Future<void> _openConnectionDiagnostics() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) =>
+            ConnectionDiagnosticsScreen(initialSettings: _settings),
+      ),
+    );
   }
 
   Future<void> _openEngineSettings() async {

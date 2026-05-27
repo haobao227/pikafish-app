@@ -107,6 +107,8 @@ describe('WebSocketGateway', () => {
 
     await expect(readJson(socket)).resolves.toMatchObject({
       type: 'analysis_error',
+      code: 'AUTH_REQUIRED',
+      retryable: false,
       message: expect.stringMatching(/unauthorized/i)
     });
     await expect(waitForClose(socket)).resolves.toBeGreaterThanOrEqual(1000);
@@ -119,6 +121,8 @@ describe('WebSocketGateway', () => {
 
     await expect(readJson(socket)).resolves.toMatchObject({
       type: 'analysis_error',
+      code: 'AUTH_REQUIRED',
+      retryable: false,
       message: expect.stringMatching(/unauthorized/i)
     });
     await expect(waitForClose(socket)).resolves.toBeGreaterThanOrEqual(1000);
@@ -131,6 +135,8 @@ describe('WebSocketGateway', () => {
     socket.send('not json');
     await expect(readJson(socket)).resolves.toMatchObject({
       type: 'analysis_error',
+      code: 'INVALID_JSON',
+      retryable: false,
       message: expect.stringMatching(/json/i)
     });
 
@@ -140,6 +146,8 @@ describe('WebSocketGateway', () => {
     socket.send(JSON.stringify({ type: 'start_analysis', fen: 'fen-a', multipv: 9 }));
     await expect(readJson(socket)).resolves.toMatchObject({
       type: 'analysis_error',
+      code: 'INVALID_MESSAGE',
+      retryable: false,
       message: expect.stringMatching(/invalid client message/i)
     });
 
@@ -231,6 +239,8 @@ describe('WebSocketGateway', () => {
 
     await expect(busyMessage).resolves.toMatchObject({
       type: 'analysis_error',
+      code: 'SERVER_BUSY',
+      retryable: true,
       message: expect.stringMatching(/server is busy/i)
     });
     await expect(waitForClose(second)).resolves.toBe(1013);
@@ -261,6 +271,8 @@ describe('WebSocketGateway', () => {
 
     await expect(readJson(socket)).resolves.toMatchObject({
       type: 'analysis_error',
+      code: 'RATE_LIMITED',
+      retryable: true,
       message: expect.stringMatching(/rate limit/i)
     });
     await expect(waitForClose(socket)).resolves.toBe(1008);

@@ -103,12 +103,18 @@ describe('server protocol messages', () => {
     expect(
       serverMessageSchema.parse({
         type: 'analysis_error',
-        message: 'engine exited'
+        code: 'ENGINE_EXITED',
+        message: 'engine exited',
+        retryable: true,
+        details: { exitCode: 1 }
       })
     ).toEqual({
       type: 'analysis_error',
-      message: 'engine exited'
-      });
+      code: 'ENGINE_EXITED',
+      message: 'engine exited',
+      retryable: true,
+      details: { exitCode: 1 }
+    });
   });
 
   test('accepts analysis_queued messages', () => {

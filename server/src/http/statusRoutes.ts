@@ -23,7 +23,7 @@ export function createStatusRequestHandler(options: StatusRequestHandlerOptions)
     }
 
     if (url.pathname === '/healthz') {
-      writeJson(response, 200, { ok: true });
+      writeJson(response, 200, { ok: true, status: 'ok' });
       return;
     }
 
@@ -33,9 +33,12 @@ export function createStatusRequestHandler(options: StatusRequestHandlerOptions)
         return;
       }
 
+      const nowMs = now();
       writeJson(response, 200, {
         ok: true,
-        ...statusSnapshot(options, now())
+        status: 'ok',
+        serverTimeMs: nowMs,
+        ...statusSnapshot(options, nowMs)
       });
       return;
     }

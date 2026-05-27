@@ -234,10 +234,31 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('\u8fde\u63a5'), findsOneWidget);
+    expect(find.text('\u8fde\u63a5\u8bca\u65ad'), findsOneWidget);
     expect(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f'), findsOneWidget);
     expect(find.text('\u5c40\u9762 & \u68cb\u8c31'), findsOneWidget);
     expect(find.text('\u91cd\u65b0\u5f00\u59cb'), findsOneWidget);
     expect(find.text('Language'), findsOneWidget);
+  });
+
+  testWidgets('opens connection diagnostics from the toolbar menu', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const PikafishApp(
+        serverUrl: 'ws://192.168.1.10:8787',
+        accessKey: 'server-key',
+      ),
+    );
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u8fde\u63a5\u8bca\u65ad'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('\u8fde\u63a5\u8bca\u65ad'), findsOneWidget);
+    expect(find.text('ws://192.168.1.10:8787'), findsOneWidget);
+    expect(find.text('\u5f00\u59cb\u8bca\u65ad'), findsOneWidget);
   });
 
   testWidgets('opens engine settings from the settings submenu', (

@@ -1,6 +1,6 @@
 import type { EngineLease } from '../engine/engineLease.js';
 import type { EnginePoolLike } from '../engine/enginePool.js';
-import type { MultiPv, ServerMessage } from '../protocol/messages.js';
+import { analysisErrorMessage, type MultiPv, type ServerMessage } from '../protocol/messages.js';
 import { AnalysisAggregator } from '../uci/analysisAggregator.js';
 import { parseUciInfoLine } from '../uci/uciParser.js';
 
@@ -227,10 +227,13 @@ export class AnalysisSession {
   }
 
   private safeSendError(error: unknown): void {
-    this.safeSend({
-      type: 'analysis_error',
-      message: error instanceof Error ? error.message : 'Analysis session failed'
-    });
+    this.safeSend(
+      analysisErrorMessage(
+        'SESSION_FAILED',
+        error instanceof Error ? error.message : 'Analysis session failed',
+        true
+      )
+    );
   }
 
   private safeSend(message: ServerMessage): void {

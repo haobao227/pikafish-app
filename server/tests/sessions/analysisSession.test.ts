@@ -180,7 +180,9 @@ describe('AnalysisSession', () => {
       expect(messages).toEqual([
         {
           type: 'analysis_error',
-          message: 'engine unavailable'
+          code: 'SESSION_FAILED',
+          message: 'engine unavailable',
+          retryable: true
         },
         {
           type: 'analysis_state',
@@ -293,7 +295,9 @@ describe('AnalysisSession', () => {
         },
         {
           type: 'analysis_error',
-          message: 'socket closed'
+          code: 'SESSION_FAILED',
+          message: 'socket closed',
+          retryable: true
         },
         {
           type: 'analysis_state',

@@ -39,6 +39,17 @@ export const analysisLineSchema = z.object({
   raw: z.string()
 });
 
+export const analysisErrorCodeSchema = z.enum([
+  'AUTH_REQUIRED',
+  'INVALID_JSON',
+  'INVALID_MESSAGE',
+  'SERVER_BUSY',
+  'RATE_LIMITED',
+  'SESSION_FAILED',
+  'ENGINE_EXITED',
+  'INTERNAL_ERROR'
+]);
+
 export const serverMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('analysis_state'),
@@ -62,7 +73,10 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('analysis_error'),
-    message: z.string().min(1)
+    code: analysisErrorCodeSchema,
+    message: z.string().min(1),
+    retryable: z.boolean(),
+    details: z.record(z.unknown()).optional()
   }),
   z.object({
     type: z.literal('analysis_queued'),
@@ -72,7 +86,19 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
 ]);
 
 export type MultiPv = z.infer<typeof multiPvSchema>;
+export type AnalysisErrorCode = z.infer<typeof analysisErrorCodeSchema>;
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
 export type AnalysisArrow = z.infer<typeof analysisArrowSchema>;
 export type AnalysisLine = z.infer<typeof analysisLineSchema>;
 export type ServerMessage = z.infer<typeof serverMessageSchema>;
+
+export function analysisErrorMessage(
+  code: AnalysisErrorCode,
+  message: string,
+  retryable: boolean,
+  details?: Record<string, unknown>
+): ServerMessage {
+  return details === undefined
+    ? { type: 'analysis_error', code, message, retryable }
+    : { type: 'analysis_error', code, message, retryable, details };
+}

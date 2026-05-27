@@ -2,7 +2,7 @@ import type { Server as HttpServer } from 'node:http';
 
 import WebSocket, { WebSocketServer } from 'ws';
 
-import type { MultiPv, ServerMessage } from '../protocol/messages.js';
+import { analysisErrorMessage, type MultiPv, type ServerMessage } from '../protocol/messages.js';
 import { parseClientMessage } from '../protocol/validate.js';
 import { FixedWindowRateLimiter, type RateLimitOptions } from './rateLimiter.js';
 import { ServerRuntimeState, type RuntimeConnectionHandle } from '../runtime/serverRuntimeState.js';
@@ -55,10 +55,13 @@ export class WebSocketGateway {
         activeConnections: this.runtimeState.activeConnections,
         maxConnections: this.maxConnections
       });
-      send(socket, {
-        type: 'analysis_error',
-        message: 'Server is busy; please retry later'
-      });
+      send(
+        socket,
+        analysisErrorMessage('SERVER_BUSY', 'Server is busy; please retry later', true, {
+          activeConnections: this.runtimeState.activeConnections,
+          maxConnections: this.maxConnections
+        })
+      );
       socket.close(1013, 'Server busy');
       return;
     }
@@ -79,10 +82,13 @@ export class WebSocketGateway {
           maxMessages: this.rateLimit.maxMessages,
           windowMs: this.rateLimit.windowMs
         });
-        send(socket, {
-          type: 'analysis_error',
-          message: 'WebSocket rate limit exceeded'
-        });
+        send(
+          socket,
+          analysisErrorMessage('RATE_LIMITED', 'WebSocket rate limit exceeded', true, {
+            maxMessages: this.rateLimit.maxMessages,
+            windowMs: this.rateLimit.windowMs
+          })
+        );
         socket.close(1008, 'Rate limit exceeded');
         return;
       }
@@ -100,10 +106,14 @@ export class WebSocketGateway {
         )
         .catch((error) => {
           logger.warn('WebSocket message handling failed', { error });
-          send(socket, {
-            type: 'analysis_error',
-            message: error instanceof Error ? error.message : 'WebSocket message handling failed'
-          });
+          send(
+            socket,
+            analysisErrorMessage(
+              'INTERNAL_ERROR',
+              error instanceof Error ? error.message : 'WebSocket message handling failed',
+              true
+            )
+          );
         });
     });
 
@@ -126,7 +136,7 @@ export class WebSocketGateway {
     const parsed = parseJson(data);
 
     if (!parsed.ok) {
-      send(socket, { type: 'analysis_error', message: parsed.message });
+      send(socket, analysisErrorMessage('INVALID_JSON', parsed.message, false));
       return;
     }
 
@@ -134,10 +144,14 @@ export class WebSocketGateway {
     try {
       message = parseClientMessage(parsed.value);
     } catch (error) {
-      send(socket, {
-        type: 'analysis_error',
-        message: error instanceof Error ? error.message : 'Invalid client message'
-      });
+      send(
+        socket,
+        analysisErrorMessage(
+          'INVALID_MESSAGE',
+          error instanceof Error ? error.message : 'Invalid client message',
+          false
+        )
+      );
       return;
     }
 
@@ -174,10 +188,14 @@ export class WebSocketGateway {
           break;
       }
     } catch (error) {
-      send(socket, {
-        type: 'analysis_error',
-        message: error instanceof Error ? error.message : 'Analysis session failed'
-      });
+      send(
+        socket,
+        analysisErrorMessage(
+          'SESSION_FAILED',
+          error instanceof Error ? error.message : 'Analysis session failed',
+          true
+        )
+      );
     }
   }
 
@@ -205,6 +223,6 @@ function parseJson(data: WebSocket.RawData): { ok: true; value: unknown } | { ok
 }
 
 function sendUnauthorizedAndClose(socket: WebSocket): void {
-  send(socket, { type: 'analysis_error', message: 'Unauthorized websocket client' });
+  send(socket, analysisErrorMessage('AUTH_REQUIRED', 'Unauthorized websocket client', false));
   socket.close(1008, 'Unauthorized');
 }

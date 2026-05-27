@@ -39,7 +39,7 @@ describe('status HTTP routes', () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body).toEqual({ ok: true });
+    expect(body).toEqual({ ok: true, status: 'ok' });
     expect(body).not.toHaveProperty('sessions');
     expect(body).not.toHaveProperty('engine');
   });
@@ -57,6 +57,8 @@ describe('status HTTP routes', () => {
     expect(response.status).toBe(200);
     expect(body).toMatchObject({
       ok: true,
+      status: 'ok',
+      serverTimeMs: 2500,
       uptimeMs: 1500,
       sessions: []
     });
