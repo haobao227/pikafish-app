@@ -256,6 +256,51 @@ void main() {
     expect(find.text('\u4fdd\u5b58\u8bbe\u7f6e'), findsOneWidget);
   });
 
+  testWidgets('opens other settings from the settings submenu', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const PikafishApp());
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u8bbe\u7f6e >'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u5176\u4ed6\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('\u4e00\u9009\u7bad\u5934\u989c\u8272'), findsOneWidget);
+    expect(find.text('\u4fdd\u5b58\u8bbe\u7f6e'), findsOneWidget);
+  });
+
+  testWidgets('uses configured candidate arrow colors', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+
+    await tester.pumpWidget(PikafishApp(analysisClient: client));
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u8bbe\u7f6e >'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u5176\u4ed6\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('arrow_color_1_0xaaef4444')));
+    await tester.tap(find.text('\u4fdd\u5b58\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+    client.emit(_analysisUpdate(['h2e2', 'b2e2', 'h0h1']));
+    await tester.pump();
+
+    final board = _currentBoard(tester);
+    expect(board.arrows.first.color, const Color(0xAAEF4444));
+    expect(board.arrows[1].color, const Color(0xAA1D4ED8));
+    expect(board.arrows[2].color, const Color(0xAAF59E0B));
+  });
+
   testWidgets('new position resets the board and stops analysis', (
     WidgetTester tester,
   ) async {

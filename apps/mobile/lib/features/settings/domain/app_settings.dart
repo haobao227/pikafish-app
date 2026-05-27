@@ -1,5 +1,7 @@
 import '../../engine_play/domain/engine_play_settings.dart';
 
+const defaultArrowColorValues = <int>[0xAA2E7D32, 0xAA1D4ED8, 0xAAF59E0B];
+
 class AppSettings {
   const AppSettings({
     required this.serverUrl,
@@ -7,6 +9,7 @@ class AppSettings {
     required this.multipv,
     required this.engineThreads,
     required this.engineHashMb,
+    this.arrowColorValues = defaultArrowColorValues,
     this.enginePlaySettings = const EnginePlaySettings.defaults(),
   });
 
@@ -16,6 +19,7 @@ class AppSettings {
       multipv = 3,
       engineThreads = 1,
       engineHashMb = 64,
+      arrowColorValues = defaultArrowColorValues,
       enginePlaySettings = const EnginePlaySettings.defaults();
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -34,6 +38,11 @@ class AppSettings {
         'engineHashMb',
         defaults.engineHashMb,
       ),
+      arrowColorValues: _arrowColorValuesField(
+        json,
+        'arrowColorValues',
+        defaults.arrowColorValues,
+      ),
       enginePlaySettings: _enginePlaySettingsField(
         json,
         'enginePlaySettings',
@@ -47,7 +56,16 @@ class AppSettings {
   final int multipv;
   final int engineThreads;
   final int engineHashMb;
+  final List<int> arrowColorValues;
   final EnginePlaySettings enginePlaySettings;
+
+  int arrowColorValueForRank(int rank) {
+    final index = rank - 1;
+    if (index < 0 || index >= arrowColorValues.length) {
+      return defaultArrowColorValues.first;
+    }
+    return arrowColorValues[index];
+  }
 
   AppSettings copyWith({
     String? serverUrl,
@@ -55,6 +73,7 @@ class AppSettings {
     int? multipv,
     int? engineThreads,
     int? engineHashMb,
+    List<int>? arrowColorValues,
     EnginePlaySettings? enginePlaySettings,
   }) {
     return AppSettings(
@@ -63,6 +82,7 @@ class AppSettings {
       multipv: multipv ?? this.multipv,
       engineThreads: engineThreads ?? this.engineThreads,
       engineHashMb: engineHashMb ?? this.engineHashMb,
+      arrowColorValues: arrowColorValues ?? this.arrowColorValues,
       enginePlaySettings: enginePlaySettings ?? this.enginePlaySettings,
     );
   }
@@ -74,6 +94,7 @@ class AppSettings {
       'multipv': multipv,
       'engineThreads': engineThreads,
       'engineHashMb': engineHashMb,
+      'arrowColorValues': arrowColorValues,
       'enginePlaySettings': enginePlaySettings.toJson(),
     };
   }
@@ -116,6 +137,27 @@ int _positiveIntegerField(Map<String, dynamic> json, String key, int fallback) {
     return value;
   }
   throw FormatException('Expected "$key" to be positive');
+}
+
+List<int> _arrowColorValuesField(
+  Map<String, dynamic> json,
+  String key,
+  List<int> fallback,
+) {
+  final value = json[key];
+  if (value == null) {
+    return fallback;
+  }
+  if (value is! List || value.length != 3) {
+    throw FormatException('Expected three integer color values in "$key"');
+  }
+  return [
+    for (final item in value)
+      if (item is int)
+        item
+      else
+        throw FormatException('Expected integer color in "$key"'),
+  ];
 }
 
 EnginePlaySettings _enginePlaySettingsField(

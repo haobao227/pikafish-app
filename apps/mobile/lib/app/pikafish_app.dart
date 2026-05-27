@@ -25,6 +25,7 @@ import '../features/engine_play/presentation/engine_settings_screen.dart';
 import '../features/settings/application/settings_controller.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/presentation/analysis_settings_screen.dart';
+import '../features/settings/presentation/other_settings_screen.dart';
 
 class PikafishApp extends StatelessWidget {
   const PikafishApp({
@@ -208,6 +209,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           settings?.engineThreads ?? const AppSettings.defaults().engineThreads,
       engineHashMb:
           settings?.engineHashMb ?? const AppSettings.defaults().engineHashMb,
+      arrowColorValues:
+          settings?.arrowColorValues ??
+          const AppSettings.defaults().arrowColorValues,
       enginePlaySettings:
           settings?.enginePlaySettings ??
           const AppSettings.defaults().enginePlaySettings,
@@ -236,6 +240,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         break;
       case AnalysisToolbarMenuAction.engineSettings:
         _openEngineSettings();
+        break;
+      case AnalysisToolbarMenuAction.otherSettings:
+        _openOtherSettings();
         break;
       case AnalysisToolbarMenuAction.editPosition:
         _openPositionEditor();
@@ -274,10 +281,14 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
                 leading: Icon(Icons.menu_book_outlined),
                 title: Text('\u5f00\u5c40\u5e93\u8bbe\u7f6e'),
               ),
-              const ListTile(
-                enabled: false,
-                leading: Icon(Icons.more_horiz),
-                title: Text('\u5176\u4ed6\u8bbe\u7f6e'),
+              ListTile(
+                leading: const Icon(Icons.more_horiz),
+                title: const Text('\u5176\u4ed6\u8bbe\u7f6e'),
+                onTap: () {
+                  Navigator.of(
+                    context,
+                  ).pop(AnalysisToolbarMenuAction.otherSettings);
+                },
               ),
               const ListTile(
                 enabled: false,
@@ -378,6 +389,26 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     }
 
     await controller.save(nextSettings);
+  }
+
+  Future<void> _openOtherSettings() async {
+    final edited = await Navigator.of(context).push<AppSettings>(
+      MaterialPageRoute(
+        builder: (context) => OtherSettingsScreen(initialSettings: _settings),
+      ),
+    );
+
+    if (!mounted || edited == null) {
+      return;
+    }
+
+    final controller = widget.settingsController;
+    if (controller == null) {
+      _applySettings(edited);
+      return;
+    }
+
+    await controller.save(edited);
   }
 
   Future<void> _openPositionEditor() async {
@@ -665,7 +696,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     };
   }
 
-  static List<BoardArrow> _analysisArrows(AnalysisState state) {
+  List<BoardArrow> _analysisArrows(AnalysisState state) {
     final boardArrows = <BoardArrow>[];
     for (final line in state.lines) {
       for (final arrow in line.arrows) {
@@ -676,7 +707,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
               from: move.from,
               to: move.to,
               rank: arrow.rank,
-              color: _arrowColor(arrow.color),
+              color: _arrowColorForRank(arrow.rank, arrow.color),
             ),
           );
         } on FormatException {
@@ -688,7 +719,12 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         try {
           final move = UciMove.parse(line.pv.first);
           boardArrows.add(
-            BoardArrow(from: move.from, to: move.to, rank: line.multipv),
+            BoardArrow(
+              from: move.from,
+              to: move.to,
+              rank: line.multipv,
+              color: _arrowColorForRank(line.multipv, null),
+            ),
           );
         } on FormatException {
           // Ignore malformed fallback PV moves.
@@ -696,6 +732,13 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       }
     }
     return boardArrows;
+  }
+
+  Color _arrowColorForRank(int rank, String? fallbackValue) {
+    if (rank >= 1 && rank <= 3) {
+      return Color(_settings.arrowColorValueForRank(rank));
+    }
+    return _arrowColor(fallbackValue);
   }
 
   static Color _arrowColor(String? value) {

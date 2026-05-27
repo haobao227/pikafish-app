@@ -12,6 +12,11 @@ void main() {
       expect(settings.multipv, 3);
       expect(settings.engineThreads, 1);
       expect(settings.engineHashMb, 64);
+      expect(settings.arrowColorValues, const [
+        0xAA2E7D32,
+        0xAA1D4ED8,
+        0xAAF59E0B,
+      ]);
       expect(
         settings.enginePlaySettings.difficultyType,
         EngineDifficultyType.maxMoveTime,
@@ -33,6 +38,7 @@ void main() {
         multipv: 2,
         engineThreads: 4,
         engineHashMb: 256,
+        arrowColorValues: [0xAA2E7D32, 0xAA1D4ED8, 0xAAF97316],
         enginePlaySettings: EnginePlaySettings(
           difficultyType: EngineDifficultyType.fixedMoveTimeOrDepth,
           maxMoveTime: Duration(seconds: 8),
@@ -56,6 +62,7 @@ void main() {
       expect(decoded.multipv, settings.multipv);
       expect(decoded.engineThreads, settings.engineThreads);
       expect(decoded.engineHashMb, settings.engineHashMb);
+      expect(decoded.arrowColorValues, settings.arrowColorValues);
       expect(
         decoded.enginePlaySettings.toJson(),
         settings.enginePlaySettings.toJson(),
@@ -71,6 +78,11 @@ void main() {
       expect(empty.multipv, 3);
       expect(empty.engineThreads, 1);
       expect(empty.engineHashMb, 64);
+      expect(empty.arrowColorValues, const [
+        0xAA2E7D32,
+        0xAA1D4ED8,
+        0xAAF59E0B,
+      ]);
       expect(empty.enginePlaySettings.maxMoveTime, const Duration(seconds: 10));
       expect(partial.serverUrl, 'ws://server:8787');
       expect(partial.accessKey, isEmpty);

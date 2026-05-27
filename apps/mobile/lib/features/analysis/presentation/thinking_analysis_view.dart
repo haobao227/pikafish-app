@@ -12,7 +12,7 @@ class ThinkingAnalysisView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final listHeight = math.min(340.0, state.lines.length * 108.0);
+    final listHeight = math.min(240.0, state.lines.length * 84.0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

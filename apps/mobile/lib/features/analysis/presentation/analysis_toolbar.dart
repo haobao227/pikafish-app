@@ -6,6 +6,7 @@ enum AnalysisToolbarMenuAction {
   connectionSettings,
   settingsMenu,
   engineSettings,
+  otherSettings,
   editPosition,
   resetPosition,
 }

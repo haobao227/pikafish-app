@@ -212,9 +212,58 @@ void main() {
     expect(find.textContaining('6.1\u79d2'), findsWidgets);
     expect(find.textContaining('nps: 49,686K'), findsOneWidget);
     expect(find.textContaining('info depth'), findsNothing);
+    expect(find.text('1'), findsNothing);
     expect(find.textContaining('\u70ae\u4e8c\u5e73\u4e94'), findsOneWidget);
     expect(find.textContaining('\u5352\uff13\u8fdb\uff11'), findsOneWidget);
     expect(find.textContaining('\u70ae\u516b\u5e73\u4e03'), findsNothing);
+  });
+
+  testWidgets('compact thinking list scrolls beyond the first three lines', (
+    tester,
+  ) async {
+    final state = AnalysisState.initial().copyWithAnalysisData(
+      enabled: true,
+      connection: AnalysisConnectionState.analyzing,
+      depth: 34,
+      elapsedMs: 72600,
+      nps: 1538000,
+      nodes: 111000000,
+      lines: [
+        for (var index = 0; index < 6; index += 1)
+          MoveLine(
+            multipv: index + 1,
+            depth: 34 - index,
+            scoreCp: -6 - index,
+            pv: ['h2e2'],
+            pvCn: ['\u7b2c${index + 1}\u6761\u5019\u9009'],
+            arrows: const [],
+            raw: 'info depth ${34 - index}',
+          ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 390,
+            height: 360,
+            child: AnalysisPanel(state: state, compact: true),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('\u7b2c1\u6761\u5019\u9009'), findsOneWidget);
+    expect(find.text('\u7b2c6\u6761\u5019\u9009'), findsNothing);
+
+    await tester.drag(
+      find.byKey(const ValueKey('analysis_move_list')),
+      const Offset(0, -260),
+    );
+    await tester.pump();
+
+    expect(find.text('\u7b2c6\u6761\u5019\u9009'), findsOneWidget);
   });
 
   testWidgets('does not show red opening candidates when black moves', (
