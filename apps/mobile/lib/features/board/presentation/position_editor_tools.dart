@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../domain/board_theme.dart';
 import '../domain/piece.dart';
 
-const positionEditorPiecePalette = [
+const positionEditorBlackPiecePalette = [
   Piece(PieceColor.black, PieceRole.king),
   Piece(PieceColor.black, PieceRole.pawn),
   Piece(PieceColor.black, PieceRole.advisor),
@@ -10,6 +11,9 @@ const positionEditorPiecePalette = [
   Piece(PieceColor.black, PieceRole.rook),
   Piece(PieceColor.black, PieceRole.knight),
   Piece(PieceColor.black, PieceRole.cannon),
+];
+
+const positionEditorRedPiecePalette = [
   Piece(PieceColor.red, PieceRole.king),
   Piece(PieceColor.red, PieceRole.pawn),
   Piece(PieceColor.red, PieceRole.advisor),
@@ -19,17 +23,26 @@ const positionEditorPiecePalette = [
   Piece(PieceColor.red, PieceRole.cannon),
 ];
 
+const positionEditorPiecePalette = [
+  ...positionEditorBlackPiecePalette,
+  ...positionEditorRedPiecePalette,
+];
+
 class PositionPieceTool extends StatelessWidget {
   const PositionPieceTool({
     super.key,
     required this.piece,
     required this.selected,
     required this.onTap,
+    this.boardThemeId = defaultBoardThemeId,
+    this.extent = 42,
   });
 
   final Piece piece;
   final bool selected;
   final VoidCallback onTap;
+  final String boardThemeId;
+  final double extent;
 
   @override
   Widget build(BuildContext context) {
@@ -47,34 +60,22 @@ class PositionPieceTool extends StatelessWidget {
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(6),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(3),
-            child: Image.asset(
-              _pieceAsset(piece),
-              width: 42,
-              height: 42,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
+          child: SizedBox.square(
+            dimension: extent,
+            child: Center(
+              child: Image.asset(
+                pieceAssetPath(boardThemeId, piece),
+                width: extent - 4,
+                height: extent - 4,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+              ),
             ),
           ),
         ),
       ),
     );
   }
-}
-
-String _pieceAsset(Piece piece) {
-  final colorPrefix = piece.color == PieceColor.red ? 'r' : 'b';
-  final roleSuffix = switch (piece.role) {
-    PieceRole.king => 'k',
-    PieceRole.advisor => 'a',
-    PieceRole.bishop => 'b',
-    PieceRole.knight => 'n',
-    PieceRole.rook => 'r',
-    PieceRole.cannon => 'c',
-    PieceRole.pawn => 'p',
-  };
-  return 'assets/pieces/$colorPrefix$roleSuffix.png';
 }
 
 String _pieceTooltip(Piece piece) {

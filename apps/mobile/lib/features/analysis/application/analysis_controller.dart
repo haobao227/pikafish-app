@@ -12,12 +12,33 @@ class AnalysisController extends ChangeNotifier {
 
   static const _maxScoreHistoryPoints = 60;
 
-  final AnalysisClient _client;
+  AnalysisClient _client;
   StreamSubscription<ServerMessage>? _clientSubscription;
   var _connected = false;
   AnalysisState _state = AnalysisState.initial();
 
   AnalysisState get state => _state;
+
+  Future<void> useClient(AnalysisClient client) async {
+    if (identical(_client, client)) {
+      return;
+    }
+
+    final previousSubscription = _clientSubscription;
+    _clientSubscription = null;
+    _connected = false;
+    await previousSubscription?.cancel();
+    await _client.close();
+    _client = client;
+    _setState(
+      _state.copyWith(
+        connection: _state.enabled
+            ? AnalysisConnectionState.ready
+            : AnalysisConnectionState.disconnected,
+        errorText: null,
+      ),
+    );
+  }
 
   void setMultipv(int multipv) {
     RangeError.checkValueInInterval(multipv, 1, 3, 'multipv');

@@ -1,9 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pikafish_mobile/features/board/domain/board_theme.dart';
 import 'package:pikafish_mobile/features/engine_play/domain/engine_play_settings.dart';
 import 'package:pikafish_mobile/features/settings/domain/app_settings.dart';
 
 void main() {
   group('AppSettings', () {
+    test('exposes installed board themes in menu order', () {
+      expect(availableBoardThemes.map((theme) => theme.menuLabel), [
+        '01_default',
+        '02_trial',
+        '03_wood',
+        '04_wood2',
+      ]);
+    });
+
     test('uses MVP defaults', () {
       const settings = AppSettings.defaults();
 
@@ -12,11 +22,11 @@ void main() {
       expect(settings.multipv, 3);
       expect(settings.engineThreads, 1);
       expect(settings.engineHashMb, 64);
-      expect(settings.arrowColorValues, const [
-        0xAA2E7D32,
-        0xAA1D4ED8,
-        0xAAF59E0B,
-      ]);
+      expect(settings.analysisSource, AnalysisSource.online);
+      expect(settings.localMoveTimeSeconds, 2);
+      expect(settings.localMaxDepth, 16);
+      expect(settings.boardThemeId, 'default');
+      expect(settings.arrowColorValues, const [0xFF2E7D32, 0xFF1D4ED8]);
       expect(
         settings.enginePlaySettings.difficultyType,
         EngineDifficultyType.maxMoveTime,
@@ -38,7 +48,11 @@ void main() {
         multipv: 2,
         engineThreads: 4,
         engineHashMb: 256,
-        arrowColorValues: [0xAA2E7D32, 0xAA1D4ED8, 0xAAF97316],
+        analysisSource: AnalysisSource.local,
+        localMoveTimeSeconds: 5,
+        localMaxDepth: 20,
+        boardThemeId: 'ink',
+        arrowColorValues: [0xFF2E7D32, 0xFF1D4ED8],
         enginePlaySettings: EnginePlaySettings(
           difficultyType: EngineDifficultyType.fixedMoveTimeOrDepth,
           maxMoveTime: Duration(seconds: 8),
@@ -62,6 +76,10 @@ void main() {
       expect(decoded.multipv, settings.multipv);
       expect(decoded.engineThreads, settings.engineThreads);
       expect(decoded.engineHashMb, settings.engineHashMb);
+      expect(decoded.analysisSource, settings.analysisSource);
+      expect(decoded.localMoveTimeSeconds, settings.localMoveTimeSeconds);
+      expect(decoded.localMaxDepth, settings.localMaxDepth);
+      expect(decoded.boardThemeId, settings.boardThemeId);
       expect(decoded.arrowColorValues, settings.arrowColorValues);
       expect(
         decoded.enginePlaySettings.toJson(),
@@ -78,17 +96,34 @@ void main() {
       expect(empty.multipv, 3);
       expect(empty.engineThreads, 1);
       expect(empty.engineHashMb, 64);
-      expect(empty.arrowColorValues, const [
-        0xAA2E7D32,
-        0xAA1D4ED8,
-        0xAAF59E0B,
-      ]);
+      expect(empty.analysisSource, AnalysisSource.online);
+      expect(empty.localMoveTimeSeconds, 2);
+      expect(empty.localMaxDepth, 16);
+      expect(empty.boardThemeId, 'default');
+      expect(empty.arrowColorValues, const [0xFF2E7D32, 0xFF1D4ED8]);
       expect(empty.enginePlaySettings.maxMoveTime, const Duration(seconds: 10));
       expect(partial.serverUrl, 'ws://server:8787');
       expect(partial.accessKey, isEmpty);
       expect(partial.multipv, 3);
       expect(partial.engineThreads, 1);
       expect(partial.engineHashMb, 64);
+      expect(partial.analysisSource, AnalysisSource.online);
+      expect(partial.localMoveTimeSeconds, 2);
+      expect(partial.localMaxDepth, 16);
+      expect(partial.boardThemeId, 'default');
+    });
+
+    test('accepts old three-arrow color settings by using the first two', () {
+      final settings = AppSettings.fromJson({
+        'serverUrl': 'ws://server:8787',
+        'accessKey': 'key',
+        'multipv': 3,
+        'engineThreads': 1,
+        'engineHashMb': 64,
+        'arrowColorValues': [0xAAEF4444, 0xAA1D4ED8, 0xAAF59E0B],
+      });
+
+      expect(settings.arrowColorValues, const [0xFFEF4444, 0xFF1D4ED8]);
     });
   });
 }

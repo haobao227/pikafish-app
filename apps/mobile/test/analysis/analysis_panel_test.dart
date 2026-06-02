@@ -108,7 +108,7 @@ void main() {
     await tester.tap(find.text('\u8d8b\u52bf\u56fe'));
     await tester.pump();
     expect(find.text('\u5206\u6570\u8d8b\u52bf'), findsOneWidget);
-    expect(find.textContaining('+0.36'), findsOneWidget);
+    expect(find.textContaining('36'), findsOneWidget);
 
     await tester.tap(find.text('\u7528\u65f6'));
     await tester.pump();
@@ -203,12 +203,10 @@ void main() {
     expect(find.byKey(const ValueKey('analysis_move_list')), findsOneWidget);
     expect(find.textContaining('\u6df1\u5ea6: 40'), findsWidgets);
     expect(
-      find.text(
-        '\u6df1\u5ea6: 40  \u5206\u6570: +0.89  6.1\u79d2  nps: 49,686K',
-      ),
+      find.text('\u6df1\u5ea6: 40  \u5206\u6570: 89  6.1\u79d2  nps: 49,686K'),
       findsOneWidget,
     );
-    expect(find.textContaining('\u5206\u6570: +0.89'), findsWidgets);
+    expect(find.textContaining('\u5206\u6570: 89'), findsWidgets);
     expect(find.textContaining('6.1\u79d2'), findsWidgets);
     expect(find.textContaining('nps: 49,686K'), findsOneWidget);
     expect(find.textContaining('info depth'), findsNothing);

@@ -278,6 +278,31 @@ void main() {
       expect(controller.state.depth, 18);
       expect(controller.state.lines.single.pvCn, [_moveCn]);
     });
+
+    test('switches analysis clients before reconnecting', () async {
+      final onlineClient = _FakeAnalysisClient();
+      final localClient = _FakeAnalysisClient();
+      final controller = AnalysisController(client: onlineClient);
+      addTearDown(controller.dispose);
+
+      await controller.connect(
+        Uri.parse('ws://10.0.2.2:8787'),
+        accessKey: 'online-key',
+      );
+
+      await controller.useClient(localClient);
+      await controller.connect(Uri.parse('local://pikafish'), accessKey: '');
+      controller.startAnalysis(_fenA);
+
+      expect(onlineClient.closed, isTrue);
+      expect(localClient.connectedUri, Uri.parse('local://pikafish'));
+      expect(localClient.connectedAccessKey, '');
+      expect(localClient.commands.single, {
+        'type': 'start_analysis',
+        'fen': _fenA,
+        'multipv': 3,
+      });
+    });
   });
 
   group('AnalysisState', () {

@@ -55,9 +55,7 @@ class MutedText extends StatelessWidget {
 }
 
 String formatScoreCp(int scoreCp) {
-  final score = scoreCp / 100;
-  final sign = score > 0 ? '+' : '';
-  return '$sign${score.toStringAsFixed(2)}';
+  return '$scoreCp';
 }
 
 String formatNullableInt(int? value) {

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../domain/board_theme.dart';
 import '../domain/piece.dart';
 import '../domain/position_state.dart';
 import '../domain/position_validator.dart';
@@ -13,9 +14,14 @@ import 'position_paste_dialog.dart';
 import 'board_view.dart';
 
 class PositionEditorScreen extends StatefulWidget {
-  const PositionEditorScreen({super.key, required this.initialPosition});
+  const PositionEditorScreen({
+    super.key,
+    required this.initialPosition,
+    this.boardThemeId = defaultBoardThemeId,
+  });
 
   final PositionState initialPosition;
+  final String boardThemeId;
 
   @override
   State<PositionEditorScreen> createState() => _PositionEditorScreenState();
@@ -29,6 +35,7 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
     mode: BoardMode.edit,
   );
   Piece? _selectedPiece = const Piece(PieceColor.red, PieceRole.king);
+  BoardSquare? _selectedBoardSquare;
   String? _errorText;
 
   @override
@@ -61,6 +68,10 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+            child: _buildInstructionText(theme),
+          ),
           Center(child: _buildBoard(boardWidth)),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
@@ -84,7 +95,7 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
   }
 
   Widget _buildSideBySideEditor(ThemeData theme, BoxConstraints constraints) {
-    final availableHeight = math.max(0.0, constraints.maxHeight - 16);
+    final availableHeight = math.max(0.0, constraints.maxHeight - 56);
     final boardWidth = math.min(
       availableHeight * XiangqiBoardLayout.boardAspectRatio,
       constraints.maxWidth * 0.46,
@@ -95,7 +106,18 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: boardWidth, child: _buildBoard(boardWidth)),
+          SizedBox(
+            width: boardWidth,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildInstructionText(theme),
+                const SizedBox(height: 4),
+                _buildBoard(boardWidth),
+              ],
+            ),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: SingleChildScrollView(
@@ -124,8 +146,23 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
       width: width,
       child: BoardView(
         position: _draft,
-        selectedSquare: null,
+        boardThemeId: widget.boardThemeId,
+        selectedSquare: _selectedBoardSquare,
         onSquareTap: _editSquare,
+      ),
+    );
+  }
+
+  Widget _buildInstructionText(ThemeData theme) {
+    return Text(
+      '\u9009\u4e2d\u68cb\u5b50\u540e,\u70b9\u51fb\u4e0b\u65b9\u68cb\u76d2,\u53ef\u4ee5\u79fb\u9664\u8be5\u68cb\u5b50\u3002',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: const Color(0xFF1D2AA6),
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        height: 1.1,
       ),
     );
   }
@@ -150,23 +187,78 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
   }
 
   Widget _buildPiecePalette({required WrapAlignment alignment}) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      alignment: alignment,
-      children: [
-        for (final piece in positionEditorPiecePalette)
-          PositionPieceTool(
-            piece: piece,
-            selected: piece == _selectedPiece,
-            onTap: () {
-              setState(() {
-                _selectedPiece = piece;
-                _errorText = null;
-              });
-            },
+    final align = alignment == WrapAlignment.start
+        ? Alignment.centerLeft
+        : Alignment.center;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : 360.0;
+        final toolExtent = ((availableWidth - 44) / 7)
+            .clamp(34.0, 42.0)
+            .toDouble();
+
+        return Align(
+          alignment: align,
+          child: SizedBox(
+            height: toolExtent * 2 + 4,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: toolExtent * 7,
+                  child: Column(
+                    children: [
+                      _buildPaletteRow(
+                        positionEditorBlackPiecePalette,
+                        toolExtent,
+                      ),
+                      const SizedBox(height: 4),
+                      _buildPaletteRow(
+                        positionEditorRedPiecePalette,
+                        toolExtent,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: _PieceBoxBlank(
+                    enabled: _selectedBoardSquare != null,
+                    onTap: _removeSelectedBoardPiece,
+                  ),
+                ),
+              ],
+            ),
           ),
-      ],
+        );
+      },
+    );
+  }
+
+  Widget _buildPaletteRow(List<Piece> pieces, double toolExtent) {
+    return SizedBox(
+      height: toolExtent,
+      child: Row(
+        children: [
+          for (final piece in pieces)
+            PositionPieceTool(
+              piece: piece,
+              selected: piece == _selectedPiece,
+              boardThemeId: widget.boardThemeId,
+              extent: toolExtent,
+              onTap: () {
+                setState(() {
+                  _selectedPiece = piece;
+                  _selectedBoardSquare = null;
+                  _errorText = null;
+                });
+              },
+            ),
+        ],
+      ),
     );
   }
 
@@ -229,11 +321,38 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
   }
 
   void _editSquare(BoardSquare square) {
+    final currentPiece = _draft.pieceAt(square.file, square.rank);
+    if (currentPiece != null) {
+      setState(() {
+        _selectedPiece = currentPiece;
+        _selectedBoardSquare = square;
+        _errorText = null;
+      });
+      return;
+    }
+
     final nextBoard = [for (final rank in _draft.board) List<Piece?>.of(rank)];
     nextBoard[square.rank][square.file] = _selectedPiece;
 
     setState(() {
       _draft = _draft.copyWith(board: nextBoard, mode: BoardMode.edit);
+      _selectedBoardSquare = square;
+      _errorText = null;
+    });
+  }
+
+  void _removeSelectedBoardPiece() {
+    final selectedBoardSquare = _selectedBoardSquare;
+    if (selectedBoardSquare == null) {
+      return;
+    }
+
+    final nextBoard = [for (final rank in _draft.board) List<Piece?>.of(rank)];
+    nextBoard[selectedBoardSquare.rank][selectedBoardSquare.file] = null;
+
+    setState(() {
+      _draft = _draft.copyWith(board: nextBoard, mode: BoardMode.edit);
+      _selectedBoardSquare = null;
       _errorText = null;
     });
   }
@@ -252,6 +371,7 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
         sideToMove: _draft.sideToMove,
         mode: BoardMode.edit,
       );
+      _selectedBoardSquare = null;
       _errorText = null;
     });
   }
@@ -259,6 +379,7 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
   void _restoreStartingPosition() {
     setState(() {
       _draft = FenCodec.parse(_startingFen).copyWith(mode: BoardMode.edit);
+      _selectedBoardSquare = null;
       _errorText = null;
     });
   }
@@ -274,6 +395,7 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
 
     setState(() {
       _draft = position.copyWith(mode: BoardMode.edit);
+      _selectedBoardSquare = null;
       _errorText = null;
     });
   }
@@ -289,5 +411,35 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
     }
 
     Navigator.of(context).pop(_draft.copyWith(mode: BoardMode.play));
+  }
+}
+
+class _PieceBoxBlank extends StatelessWidget {
+  const _PieceBoxBlank({required this.enabled, required this.onTap});
+
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return GestureDetector(
+      key: const ValueKey('position_editor_piece_box_blank'),
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: enabled
+              ? theme.colorScheme.primaryContainer.withValues(alpha: 0.16)
+              : const Color(0xFFFFF4D6),
+          borderRadius: BorderRadius.circular(6),
+          border: enabled
+              ? Border.all(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.45),
+                )
+              : null,
+        ),
+      ),
+    );
   }
 }

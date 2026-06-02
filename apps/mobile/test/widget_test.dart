@@ -42,8 +42,11 @@ void main() {
     expect(find.byTooltip('\u5feb\u901f\u51fa\u62db'), findsOneWidget);
     expect(find.byTooltip('\u53d8\u62db'), findsOneWidget);
     expect(find.byTooltip('\u6362\u4f4d\u7f6e'), findsOneWidget);
-    expect(_assetImageCount(tester, 'assets/board/board.png'), 1);
-    expect(_assetImageCount(tester, 'assets/pieces/rr.png'), 2);
+    expect(
+      _assetImageCount(tester, 'assets/themes/default/board/board.png'),
+      1,
+    );
+    expect(_assetImageCount(tester, 'assets/themes/default/pieces/rr.png'), 2);
     expect(find.textContaining('\u6df1\u5ea6'), findsOneWidget);
     expect(find.text('\u6682\u65e0\u5206\u6790'), findsOneWidget);
   });
@@ -223,6 +226,12 @@ void main() {
     expect(appBar.actions, isNull);
     expect(boardRect.left, lessThanOrEqualTo(6));
     expect(430 - boardRect.right, lessThanOrEqualTo(6));
+    expect(
+      find.text(
+        '\u9009\u4e2d\u68cb\u5b50\u540e,\u70b9\u51fb\u4e0b\u65b9\u68cb\u76d2,\u53ef\u4ee5\u79fb\u9664\u8be5\u68cb\u5b50\u3002',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('\u6062\u590d\u8d77\u59cb\u5c40\u9762'), findsOneWidget);
     expect(find.text('\u6e05\u7a7a\u68cb\u76d8'), findsOneWidget);
     expect(find.text('\u7c98\u8d34\u5c40\u9762'), findsOneWidget);
@@ -230,6 +239,31 @@ void main() {
     expect(find.text('\u4fdd\u5b58'), findsOneWidget);
     expect(find.text('\u53d6\u6d88'), findsOneWidget);
   });
+
+  testWidgets(
+    'position editor removes a selected board piece from tray blank',
+    (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 900));
+      addTearDown(() async {
+        await tester.binding.setSurfaceSize(null);
+      });
+
+      await tester.pumpWidget(const PikafishApp());
+      await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('\u7f16\u8f91\u5c40\u9762'));
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(_boardPoint(tester, const BoardSquare(0, 9)));
+      await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey('position_editor_piece_box_blank')),
+      );
+      await tester.pump();
+
+      expect(_currentBoard(tester).position.pieceAt(0, 9), isNull);
+    },
+  );
 
   testWidgets('clear board keeps both kings on their starting squares', (
     WidgetTester tester,
@@ -317,10 +351,90 @@ void main() {
 
     expect(find.text('\u8fde\u63a5'), findsOneWidget);
     expect(find.text('\u8fde\u63a5\u8bca\u65ad'), findsOneWidget);
-    expect(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f'), findsOneWidget);
+    expect(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f >'), findsOneWidget);
     expect(find.text('\u5c40\u9762 & \u68cb\u8c31'), findsOneWidget);
-    expect(find.text('\u91cd\u65b0\u5f00\u59cb'), findsOneWidget);
+    expect(find.text('\u91cd\u65b0\u5f00\u59cb'), findsWidgets);
     expect(find.text('Language'), findsOneWidget);
+  });
+
+  testWidgets('opens toolbar submenu and reuses toolbar actions', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+
+    await tester.pumpWidget(PikafishApp(analysisClient: client));
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u5de5\u5177\u680f >'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('\u91cd\u65b0\u5f00\u59cb'), findsWidgets);
+    expect(find.text('\u7535\u8111\u6267\u7ea2'), findsOneWidget);
+    expect(find.text('\u7535\u8111\u6267\u9ed1'), findsOneWidget);
+    expect(find.text('\u5206\u6790\u6a21\u5f0f'), findsOneWidget);
+    expect(find.text('\u540e\u9000'), findsOneWidget);
+    expect(find.text('\u524d\u8fdb'), findsOneWidget);
+    expect(find.text('\u7acb\u523b\u51fa\u62db'), findsOneWidget);
+    expect(find.text('\u53d8\u62db'), findsOneWidget);
+    expect(find.text('\u4e0a\u4e0b\u7ffb\u8f6c\u68cb\u76d8'), findsOneWidget);
+
+    await tester.tap(find.text('\u5206\u6790\u6a21\u5f0f'));
+    await tester.pump();
+
+    expect(client.commands.single, {
+      'type': 'start_analysis',
+      'fen': 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+      'multipv': 3,
+    });
+  });
+
+  testWidgets('photo recognition shell opens picker and editor review', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u62cd\u7167\u8bc6\u522b'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('\u8bf7\u9009\u62e9'), findsOneWidget);
+    expect(find.text('\u62cd\u7167'), findsOneWidget);
+    expect(find.text('\u56fe\u5e93\u9009\u62e9'), findsOneWidget);
+    expect(find.text('\u53d6\u6d88'), findsOneWidget);
+
+    await tester.tap(find.text('\u56fe\u5e93\u9009\u62e9'));
+    await tester.pump();
+
+    expect(
+      find.text('\u6b63\u5728\u5206\u6790\u8bf7\u7a0d\u7b49\u51e0\u79d2'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        '\u8bf7\u624b\u5de5\u4fee\u6539\u8bc6\u522b\u9519\u8bef\u7684\u68cb\u5b50',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pumpAndSettle();
+
+    expect(find.text('\u7f16\u8f91\u5c40\u9762'), findsOneWidget);
+    expect(find.byType(BoardView), findsOneWidget);
+    expect(
+      find.text(
+        '\u9009\u4e2d\u68cb\u5b50\u540e,\u70b9\u51fb\u4e0b\u65b9\u68cb\u76d2,\u53ef\u4ee5\u79fb\u9664\u8be5\u68cb\u5b50\u3002',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('opens connection diagnostics from the toolbar menu', (
@@ -343,6 +457,28 @@ void main() {
     expect(find.text('\u5f00\u59cb\u8bca\u65ad'), findsOneWidget);
   });
 
+  testWidgets('switches board theme from the toolbar submenu', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const PikafishApp());
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f >'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('01_default'), findsOneWidget);
+    expect(find.text('02_trial'), findsOneWidget);
+    expect(find.text('03_wood'), findsOneWidget);
+    expect(find.text('04_wood2'), findsOneWidget);
+
+    await tester.tap(find.text('02_trial'));
+    await tester.pumpAndSettle();
+
+    expect(_currentBoard(tester).boardThemeId, 'trial');
+    expect(_assetImageCount(tester, 'assets/themes/trial/board/board.png'), 1);
+  });
+
   testWidgets('opens engine settings from the settings submenu', (
     WidgetTester tester,
   ) async {
@@ -352,11 +488,66 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u8bbe\u7f6e >'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u5f15\u64ce\u8bbe\u7f6e'));
+    await tester.tap(find.text('\u5f15\u64ce\u5207\u6362'));
     await tester.pumpAndSettle();
 
-    expect(find.text('\u96be\u5ea6\u8bbe\u7f6e'), findsOneWidget);
+    expect(find.text('\u5f15\u64ce\u5207\u6362'), findsOneWidget);
+    expect(find.text('\u5206\u6790\u6765\u6e90'), findsOneWidget);
+    expect(find.text('\u7ebf\u4e0a\u5f15\u64ce'), findsOneWidget);
+    expect(find.text('\u672c\u5730\u5f15\u64ce'), findsOneWidget);
+    expect(find.text('\u7ebf\u4e0a\u5f15\u64ce\u8bbe\u7f6e'), findsOneWidget);
     expect(find.text('\u4fdd\u5b58\u8bbe\u7f6e'), findsOneWidget);
+  });
+
+  testWidgets('saves local engine source and performance settings', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    final onlineClient = _FakeAnalysisClient();
+    final localClient = _FakeAnalysisClient();
+    addTearDown(onlineClient.close);
+    addTearDown(localClient.close);
+
+    await tester.pumpWidget(
+      PikafishApp(
+        analysisClient: onlineClient,
+        localAnalysisClientFactory: (_) => localClient,
+      ),
+    );
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u8bbe\u7f6e >'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u5f15\u64ce\u5207\u6362'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('\u672c\u5730\u5f15\u64ce'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('local_engine_threads_2')));
+    await tester.tap(find.byKey(const ValueKey('local_engine_hash_mb_32')));
+    await tester.tap(
+      find.byKey(const ValueKey('local_engine_move_time_seconds_5')),
+    );
+    await tester.tap(find.byKey(const ValueKey('local_engine_max_depth_20')));
+    await tester.tap(find.byKey(const ValueKey('engine_multipv_1')));
+    await tester.tap(find.text('\u4fdd\u5b58\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+
+    expect(onlineClient.commands, isEmpty);
+    expect(localClient.connectedUri, Uri.parse('local://pikafish'));
+    expect(localClient.commands.single, {
+      'type': 'start_analysis',
+      'fen': 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+      'multipv': 1,
+    });
   });
 
   testWidgets('opens other settings from the settings submenu', (
@@ -371,11 +562,11 @@ void main() {
     await tester.tap(find.text('\u5176\u4ed6\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
 
-    expect(find.text('\u4e00\u9009\u7bad\u5934\u989c\u8272'), findsOneWidget);
+    expect(find.text('\u5df1\u65b9\u7bad\u5934\u989c\u8272'), findsOneWidget);
     expect(find.text('\u4fdd\u5b58\u8bbe\u7f6e'), findsOneWidget);
   });
 
-  testWidgets('uses configured candidate arrow colors', (
+  testWidgets('uses own and opponent colors for only the best pv arrows', (
     WidgetTester tester,
   ) async {
     final client = _FakeAnalysisClient();
@@ -389,19 +580,29 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u5176\u4ed6\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('arrow_color_1_0xaaef4444')));
+    await tester.tap(find.byKey(const ValueKey('own_arrow_color_0xffef4444')));
     await tester.tap(find.text('\u4fdd\u5b58\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
     await tester.pump();
-    client.emit(_analysisUpdate(['h2e2', 'b2e2', 'h0h1']));
+    client.emit(
+      _analysisUpdateFromLines([
+        ['h2e2', 'h9g7', 'b0c2'],
+        ['b2e2'],
+        ['h0h1'],
+      ]),
+    );
     await tester.pump();
 
     final board = _currentBoard(tester);
-    expect(board.arrows.first.color, const Color(0xAAEF4444));
-    expect(board.arrows[1].color, const Color(0xAA1D4ED8));
-    expect(board.arrows[2].color, const Color(0xAAF59E0B));
+    expect(board.arrows, hasLength(2));
+    expect(board.arrows.first.from, const BoardSquare(7, 7));
+    expect(board.arrows.first.to, const BoardSquare(4, 7));
+    expect(board.arrows.first.color, const Color(0xFFEF4444));
+    expect(board.arrows[1].from, const BoardSquare(7, 0));
+    expect(board.arrows[1].to, const BoardSquare(6, 2));
+    expect(board.arrows[1].color, const Color(0xFF1D4ED8));
   });
 
   testWidgets('new position resets the board and stops analysis', (
@@ -941,6 +1142,8 @@ void main() {
       boardView.position.pieceAt(4, 7),
       const Piece(PieceColor.red, PieceRole.cannon),
     );
+    expect(boardView.lastMoveFromSquare, const BoardSquare(7, 7));
+    expect(boardView.lastMoveSquare, const BoardSquare(4, 7));
   });
 
   testWidgets('does not move a legal piece by dragging source to target', (
@@ -1037,21 +1240,38 @@ AnalysisUpdate _analysisUpdate(
   List<String> pvMoves, {
   String fen = 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
 }) {
+  return _analysisUpdateFromLines([
+    for (final move in pvMoves) [move],
+  ], fen: fen);
+}
+
+AnalysisUpdate _analysisUpdateFromLines(
+  List<List<String>> pvLines, {
+  String fen = 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+}) {
   return AnalysisUpdate(
     fen: fen,
     maxDepth: 12,
     elapsedMs: 1000,
     nps: 1200,
     lines: [
-      for (var index = 0; index < pvMoves.length; index += 1)
+      for (var index = 0; index < pvLines.length; index += 1)
         AnalysisLineDto(
           multipv: index + 1,
           depth: 12,
           scoreCp: index == 0 ? 32 : 18,
-          pv: [pvMoves[index]],
-          pvCn: ['\u70ae\u4e8c\u5e73\u4e94'],
+          pv: pvLines[index],
+          pvCn: [
+            for (
+              var moveIndex = 0;
+              moveIndex < pvLines[index].length;
+              moveIndex += 1
+            )
+              '\u70ae\u4e8c\u5e73\u4e94',
+          ],
           arrows: const [],
-          raw: 'info depth 12 multipv ${index + 1} pv ${pvMoves[index]}',
+          raw:
+              'info depth 12 multipv ${index + 1} pv ${pvLines[index].join(' ')}',
         ),
     ],
   );

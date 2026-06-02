@@ -1,14 +1,25 @@
 import 'package:flutter/material.dart';
 
+import '../../board/domain/board_theme.dart';
 import '../../engine_play/domain/engine_play_settings.dart';
 
 enum AnalysisToolbarMenuAction {
   connectionSettings,
   connectionDiagnostics,
+  photoRecognition,
   settingsMenu,
   engineSettings,
   otherSettings,
   editPosition,
+  toolbarResetPosition,
+  toolbarEnginePlayRed,
+  toolbarEnginePlayBlack,
+  toolbarToggleAnalysis,
+  toolbarPrevious,
+  toolbarNext,
+  toolbarQuickMove,
+  toolbarVariationMove,
+  toolbarToggleBoardSide,
   resetPosition,
 }
 
@@ -20,8 +31,10 @@ class AnalysisToolbar extends StatelessWidget {
     required this.canGoBack,
     required this.canGoForward,
     required this.boardFlipped,
+    required this.boardThemeId,
     required this.enginePlaySide,
     required this.onMenuAction,
+    required this.onBoardThemeSelected,
     required this.onResetPosition,
     required this.onEnginePlaySideChanged,
     required this.onToggleAnalysis,
@@ -37,8 +50,10 @@ class AnalysisToolbar extends StatelessWidget {
   final bool canGoBack;
   final bool canGoForward;
   final bool boardFlipped;
+  final String boardThemeId;
   final EnginePlaySide? enginePlaySide;
   final ValueChanged<AnalysisToolbarMenuAction> onMenuAction;
+  final ValueChanged<String> onBoardThemeSelected;
   final VoidCallback onResetPosition;
   final ValueChanged<EnginePlaySide> onEnginePlaySideChanged;
   final VoidCallback onToggleAnalysis;
@@ -55,7 +70,17 @@ class AnalysisToolbar extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _SettingsMenuButton(onSelected: onMenuAction),
+          _SettingsMenuButton(
+            analysisEnabled: analysisEnabled,
+            isConnecting: isConnecting,
+            canGoBack: canGoBack,
+            canGoForward: canGoForward,
+            boardFlipped: boardFlipped,
+            boardThemeId: boardThemeId,
+            enginePlaySide: enginePlaySide,
+            onSelected: onMenuAction,
+            onBoardThemeSelected: onBoardThemeSelected,
+          ),
           _ToolbarIconButton(
             tooltip: '\u65b0\u5efa\u5c40\u9762',
             icon: Icons.note_add_outlined,
@@ -114,54 +139,164 @@ class AnalysisToolbar extends StatelessWidget {
 }
 
 class _SettingsMenuButton extends StatelessWidget {
-  const _SettingsMenuButton({required this.onSelected});
+  const _SettingsMenuButton({
+    required this.analysisEnabled,
+    required this.isConnecting,
+    required this.canGoBack,
+    required this.canGoForward,
+    required this.boardFlipped,
+    required this.boardThemeId,
+    required this.enginePlaySide,
+    required this.onSelected,
+    required this.onBoardThemeSelected,
+  });
 
+  final bool analysisEnabled;
+  final bool isConnecting;
+  final bool canGoBack;
+  final bool canGoForward;
+  final bool boardFlipped;
+  final String boardThemeId;
+  final EnginePlaySide? enginePlaySide;
   final ValueChanged<AnalysisToolbarMenuAction> onSelected;
+  final ValueChanged<String> onBoardThemeSelected;
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<AnalysisToolbarMenuAction>(
-      tooltip: '\u8bbe\u7f6e',
-      icon: const Icon(Icons.menu),
-      constraints: const BoxConstraints(minWidth: 220),
-      itemBuilder: (context) => [
-        const PopupMenuItem(
-          value: AnalysisToolbarMenuAction.connectionSettings,
-          child: _MenuRow(icon: Icons.link, label: '\u8fde\u63a5'),
+    return MenuAnchor(
+      menuChildren: [
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.link),
+          onPressed: () =>
+              onSelected(AnalysisToolbarMenuAction.connectionSettings),
+          child: const Text('\u8fde\u63a5'),
         ),
-        const PopupMenuItem(
-          value: AnalysisToolbarMenuAction.connectionDiagnostics,
-          child: _MenuRow(
-            icon: Icons.network_check,
-            label: '\u8fde\u63a5\u8bca\u65ad',
-          ),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.network_check),
+          onPressed: () =>
+              onSelected(AnalysisToolbarMenuAction.connectionDiagnostics),
+          child: const Text('\u8fde\u63a5\u8bca\u65ad'),
         ),
         _disabledItem(
           Icons.control_camera,
           '\u8fde\u63a5\u60ac\u6d6e\u5de5\u5177\u680f',
         ),
-        _disabledItem(Icons.camera_alt_outlined, '\u62cd\u7167\u8bc6\u522b'),
-        _disabledItem(Icons.grid_on, '\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f'),
-        const PopupMenuItem(
-          value: AnalysisToolbarMenuAction.settingsMenu,
-          child: _MenuRow(
-            icon: Icons.settings_outlined,
-            label: '\u8bbe\u7f6e >',
-          ),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.camera_alt_outlined),
+          onPressed: () =>
+              onSelected(AnalysisToolbarMenuAction.photoRecognition),
+          child: const Text('\u62cd\u7167\u8bc6\u522b'),
         ),
-        const PopupMenuItem(
-          value: AnalysisToolbarMenuAction.editPosition,
-          child: _MenuRow(
-            icon: Icons.edit_square,
-            label: '\u7f16\u8f91\u5c40\u9762',
-          ),
+        SubmenuButton(
+          leadingIcon: const Icon(Icons.grid_on),
+          menuChildren: [
+            for (final theme in availableBoardThemes)
+              MenuItemButton(
+                leadingIcon: theme.id == boardThemeId
+                    ? const Icon(Icons.check)
+                    : const SizedBox(width: 24),
+                onPressed: () => onBoardThemeSelected(theme.id),
+                child: Text(theme.menuLabel),
+              ),
+          ],
+          child: const Text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f >'),
         ),
-        _disabledItem(Icons.view_column_outlined, '\u5de5\u5177\u680f'),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.settings_outlined),
+          onPressed: () => onSelected(AnalysisToolbarMenuAction.settingsMenu),
+          child: const Text('\u8bbe\u7f6e >'),
+        ),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.edit_square),
+          onPressed: () => onSelected(AnalysisToolbarMenuAction.editPosition),
+          child: const Text('\u7f16\u8f91\u5c40\u9762'),
+        ),
+        SubmenuButton(
+          leadingIcon: const Icon(Icons.view_column_outlined),
+          menuChildren: [
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.note_add_outlined),
+              onPressed: () =>
+                  onSelected(AnalysisToolbarMenuAction.toolbarResetPosition),
+              child: const Text('\u91cd\u65b0\u5f00\u59cb'),
+            ),
+            MenuItemButton(
+              leadingIcon: const _MenuColorIcon(color: Color(0xFFFF2A2A)),
+              closeOnActivate: true,
+              onPressed: () =>
+                  onSelected(AnalysisToolbarMenuAction.toolbarEnginePlayRed),
+              child: Text(
+                enginePlaySide == EnginePlaySide.red
+                    ? '\u7535\u8111\u6267\u7ea2 \u2713'
+                    : '\u7535\u8111\u6267\u7ea2',
+              ),
+            ),
+            MenuItemButton(
+              leadingIcon: const _MenuColorIcon(color: Color(0xFF2B2B2B)),
+              closeOnActivate: true,
+              onPressed: () =>
+                  onSelected(AnalysisToolbarMenuAction.toolbarEnginePlayBlack),
+              child: Text(
+                enginePlaySide == EnginePlaySide.black
+                    ? '\u7535\u8111\u6267\u9ed1 \u2713'
+                    : '\u7535\u8111\u6267\u9ed1',
+              ),
+            ),
+            MenuItemButton(
+              leadingIcon: Icon(
+                Icons.search,
+                color: analysisEnabled ? Theme.of(context).primaryColor : null,
+              ),
+              onPressed: isConnecting
+                  ? null
+                  : () => onSelected(
+                      AnalysisToolbarMenuAction.toolbarToggleAnalysis,
+                    ),
+              child: const Text('\u5206\u6790\u6a21\u5f0f'),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.chevron_left),
+              onPressed: canGoBack
+                  ? () => onSelected(AnalysisToolbarMenuAction.toolbarPrevious)
+                  : null,
+              child: const Text('\u540e\u9000'),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.chevron_right),
+              onPressed: canGoForward
+                  ? () => onSelected(AnalysisToolbarMenuAction.toolbarNext)
+                  : null,
+              child: const Text('\u524d\u8fdb'),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.flash_on),
+              onPressed: () =>
+                  onSelected(AnalysisToolbarMenuAction.toolbarQuickMove),
+              child: const Text('\u7acb\u523b\u51fa\u62db'),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.call_split),
+              onPressed: () =>
+                  onSelected(AnalysisToolbarMenuAction.toolbarVariationMove),
+              child: const Text('\u53d8\u62db'),
+            ),
+            MenuItemButton(
+              leadingIcon: Icon(
+                Icons.swap_vert,
+                color: boardFlipped ? Theme.of(context).primaryColor : null,
+              ),
+              onPressed: () =>
+                  onSelected(AnalysisToolbarMenuAction.toolbarToggleBoardSide),
+              child: const Text('\u4e0a\u4e0b\u7ffb\u8f6c\u68cb\u76d8'),
+            ),
+          ],
+          child: const Text('\u5de5\u5177\u680f >'),
+        ),
         _disabledItem(
           Icons.description_outlined,
           '\u5c40\u9762 & \u68cb\u8c31',
         ),
-        const PopupMenuDivider(),
+        const Divider(height: 1),
         _disabledItem(Icons.copy_outlined, '\u590d\u5236\u5c40\u9762'),
         _disabledItem(Icons.copy_all_outlined, '\u590d\u5236\u68cb\u8c31'),
         _disabledItem(
@@ -171,13 +306,11 @@ class _SettingsMenuButton extends StatelessWidget {
         _disabledItem(Icons.history, '\u5bf9\u5c40\u8bb0\u5f55'),
         _disabledItem(Icons.folder_open_outlined, '\u6253\u5f00\u68cb\u8c31'),
         _disabledItem(Icons.save_outlined, '\u4fdd\u5b58\u68cb\u8c31'),
-        const PopupMenuDivider(),
-        const PopupMenuItem(
-          value: AnalysisToolbarMenuAction.resetPosition,
-          child: _MenuRow(
-            icon: Icons.note_add_outlined,
-            label: '\u91cd\u65b0\u5f00\u59cb',
-          ),
+        const Divider(height: 1),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.note_add_outlined),
+          onPressed: () => onSelected(AnalysisToolbarMenuAction.resetPosition),
+          child: const Text('\u91cd\u65b0\u5f00\u59cb'),
         ),
         _disabledItem(
           Icons.lightbulb_outline,
@@ -189,17 +322,45 @@ class _SettingsMenuButton extends StatelessWidget {
         _disabledItem(Icons.language, 'Language'),
         _disabledItem(Icons.school_outlined, '\u5b66\u6821'),
       ],
-      onSelected: onSelected,
+      builder: (context, controller, child) {
+        return IconButton(
+          tooltip: '\u8bbe\u7f6e',
+          icon: const Icon(Icons.menu),
+          onPressed: () {
+            if (controller.isOpen) {
+              controller.close();
+            } else {
+              controller.open();
+            }
+          },
+        );
+      },
     );
   }
 
-  PopupMenuItem<AnalysisToolbarMenuAction> _disabledItem(
-    IconData icon,
-    String label,
-  ) {
-    return PopupMenuItem<AnalysisToolbarMenuAction>(
-      enabled: false,
-      child: _MenuRow(icon: icon, label: label),
+  MenuItemButton _disabledItem(IconData icon, String label) {
+    return MenuItemButton(
+      leadingIcon: Icon(icon),
+      onPressed: null,
+      child: Text(label),
+    );
+  }
+}
+
+class _MenuColorIcon extends StatelessWidget {
+  const _MenuColorIcon({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      child: const SizedBox.square(dimension: 24),
     );
   }
 }
@@ -293,25 +454,6 @@ class _ColorToolButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _MenuRow extends StatelessWidget {
-  const _MenuRow({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon),
-        const SizedBox(width: 12),
-        Flexible(child: Text(label)),
-      ],
     );
   }
 }

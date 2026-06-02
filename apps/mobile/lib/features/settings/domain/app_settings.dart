@@ -1,6 +1,14 @@
+import '../../board/domain/board_theme.dart';
 import '../../engine_play/domain/engine_play_settings.dart';
 
-const defaultArrowColorValues = <int>[0xAA2E7D32, 0xAA1D4ED8, 0xAAF59E0B];
+const defaultArrowColorValues = <int>[0xFF2E7D32, 0xFF1D4ED8];
+
+enum AnalysisSource {
+  online,
+  local;
+
+  bool get isOnline => this == AnalysisSource.online;
+}
 
 class AppSettings {
   const AppSettings({
@@ -9,6 +17,10 @@ class AppSettings {
     required this.multipv,
     required this.engineThreads,
     required this.engineHashMb,
+    this.analysisSource = AnalysisSource.online,
+    this.localMoveTimeSeconds = 2,
+    this.localMaxDepth = 16,
+    this.boardThemeId = defaultBoardThemeId,
     this.arrowColorValues = defaultArrowColorValues,
     this.enginePlaySettings = const EnginePlaySettings.defaults(),
   });
@@ -19,6 +31,10 @@ class AppSettings {
       multipv = 3,
       engineThreads = 1,
       engineHashMb = 64,
+      analysisSource = AnalysisSource.online,
+      localMoveTimeSeconds = 2,
+      localMaxDepth = 16,
+      boardThemeId = defaultBoardThemeId,
       arrowColorValues = defaultArrowColorValues,
       enginePlaySettings = const EnginePlaySettings.defaults();
 
@@ -38,6 +54,24 @@ class AppSettings {
         'engineHashMb',
         defaults.engineHashMb,
       ),
+      analysisSource: _analysisSourceField(
+        json,
+        'analysisSource',
+        defaults.analysisSource,
+      ),
+      localMoveTimeSeconds: _nonNegativeIntegerField(
+        json,
+        'localMoveTimeSeconds',
+        defaults.localMoveTimeSeconds,
+      ),
+      localMaxDepth: _localMaxDepthField(
+        json,
+        'localMaxDepth',
+        defaults.localMaxDepth,
+      ),
+      boardThemeId: normalizeBoardThemeId(
+        _nullableStringField(json, 'boardThemeId'),
+      ),
       arrowColorValues: _arrowColorValuesField(
         json,
         'arrowColorValues',
@@ -56,15 +90,23 @@ class AppSettings {
   final int multipv;
   final int engineThreads;
   final int engineHashMb;
+  final AnalysisSource analysisSource;
+  final int localMoveTimeSeconds;
+  final int localMaxDepth;
+  final String boardThemeId;
   final List<int> arrowColorValues;
   final EnginePlaySettings enginePlaySettings;
 
+  int get ownArrowColorValue => arrowColorValueForRank(1);
+
+  int get opponentArrowColorValue => arrowColorValueForRank(2);
+
   int arrowColorValueForRank(int rank) {
-    final index = rank - 1;
+    final index = rank <= 1 ? 0 : 1;
     if (index < 0 || index >= arrowColorValues.length) {
       return defaultArrowColorValues.first;
     }
-    return arrowColorValues[index];
+    return _opaqueColorValue(arrowColorValues[index]);
   }
 
   AppSettings copyWith({
@@ -73,6 +115,10 @@ class AppSettings {
     int? multipv,
     int? engineThreads,
     int? engineHashMb,
+    AnalysisSource? analysisSource,
+    int? localMoveTimeSeconds,
+    int? localMaxDepth,
+    String? boardThemeId,
     List<int>? arrowColorValues,
     EnginePlaySettings? enginePlaySettings,
   }) {
@@ -82,6 +128,10 @@ class AppSettings {
       multipv: multipv ?? this.multipv,
       engineThreads: engineThreads ?? this.engineThreads,
       engineHashMb: engineHashMb ?? this.engineHashMb,
+      analysisSource: analysisSource ?? this.analysisSource,
+      localMoveTimeSeconds: localMoveTimeSeconds ?? this.localMoveTimeSeconds,
+      localMaxDepth: localMaxDepth ?? this.localMaxDepth,
+      boardThemeId: boardThemeId ?? this.boardThemeId,
       arrowColorValues: arrowColorValues ?? this.arrowColorValues,
       enginePlaySettings: enginePlaySettings ?? this.enginePlaySettings,
     );
@@ -94,6 +144,10 @@ class AppSettings {
       'multipv': multipv,
       'engineThreads': engineThreads,
       'engineHashMb': engineHashMb,
+      'analysisSource': analysisSource.name,
+      'localMoveTimeSeconds': localMoveTimeSeconds,
+      'localMaxDepth': localMaxDepth,
+      'boardThemeId': boardThemeId,
       'arrowColorValues': arrowColorValues,
       'enginePlaySettings': enginePlaySettings.toJson(),
     };
@@ -104,6 +158,17 @@ String _stringField(Map<String, dynamic> json, String key, String fallback) {
   final value = json[key];
   if (value == null) {
     return fallback;
+  }
+  if (value is String) {
+    return value;
+  }
+  throw FormatException('Expected string field "$key"');
+}
+
+String? _nullableStringField(Map<String, dynamic> json, String key) {
+  final value = json[key];
+  if (value == null) {
+    return null;
   }
   if (value is String) {
     return value;
@@ -139,6 +204,48 @@ int _positiveIntegerField(Map<String, dynamic> json, String key, int fallback) {
   throw FormatException('Expected "$key" to be positive');
 }
 
+int _nonNegativeIntegerField(
+  Map<String, dynamic> json,
+  String key,
+  int fallback,
+) {
+  final value = json[key];
+  if (value == null) {
+    return fallback;
+  }
+  if (value is int && value >= 0) {
+    return value;
+  }
+  throw FormatException('Expected "$key" to be non-negative');
+}
+
+int _localMaxDepthField(Map<String, dynamic> json, String key, int fallback) {
+  final value = _nonNegativeIntegerField(json, key, fallback);
+  if (value == 0 || value == 12 || value == 16 || value == 20) {
+    return value;
+  }
+  throw FormatException('Expected "$key" to be 0, 12, 16, or 20');
+}
+
+AnalysisSource _analysisSourceField(
+  Map<String, dynamic> json,
+  String key,
+  AnalysisSource fallback,
+) {
+  final value = json[key];
+  if (value == null) {
+    return fallback;
+  }
+  if (value is String) {
+    for (final source in AnalysisSource.values) {
+      if (source.name == value) {
+        return source;
+      }
+    }
+  }
+  throw FormatException('Expected valid analysis source in "$key"');
+}
+
 List<int> _arrowColorValuesField(
   Map<String, dynamic> json,
   String key,
@@ -148,16 +255,22 @@ List<int> _arrowColorValuesField(
   if (value == null) {
     return fallback;
   }
-  if (value is! List || value.length != 3) {
-    throw FormatException('Expected three integer color values in "$key"');
+  if (value is! List || value.length < 2) {
+    throw FormatException(
+      'Expected at least two integer color values in "$key"',
+    );
   }
   return [
-    for (final item in value)
+    for (final item in value.take(2))
       if (item is int)
-        item
+        _opaqueColorValue(item)
       else
         throw FormatException('Expected integer color in "$key"'),
   ];
+}
+
+int _opaqueColorValue(int value) {
+  return 0xFF000000 | (value & 0x00FFFFFF);
 }
 
 EnginePlaySettings _enginePlaySettingsField(

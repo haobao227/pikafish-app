@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../domain/board_theme.dart';
 import '../domain/piece.dart';
 import '../domain/position_state.dart';
 import '../domain/square.dart';
@@ -23,8 +24,11 @@ class BoardView extends StatefulWidget {
     this.pieceBuilder,
     this.backgroundColor = const Color(0xFFE3D19C),
     this.useAssetTheme = true,
+    this.boardThemeId = defaultBoardThemeId,
     this.flipped = false,
     this.selectedSquare,
+    this.lastMoveFromSquare,
+    this.lastMoveSquare,
     this.onSquareTap,
     this.onMoveRequested,
   });
@@ -34,8 +38,11 @@ class BoardView extends StatefulWidget {
   final BoardPieceBuilder? pieceBuilder;
   final Color backgroundColor;
   final bool useAssetTheme;
+  final String boardThemeId;
   final bool flipped;
   final BoardSquare? selectedSquare;
+  final BoardSquare? lastMoveFromSquare;
+  final BoardSquare? lastMoveSquare;
   final BoardSquareCallback? onSquareTap;
   final BoardMoveRequested? onMoveRequested;
 
@@ -55,6 +62,9 @@ class _BoardViewState extends State<BoardView> {
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
           final layout = XiangqiBoardLayout.fromSize(size);
+          final theme = boardThemeById(widget.boardThemeId);
+          final pieceDiameter = layout.pieceDiameter * theme.pieceScale;
+          final markerDiameter = pieceDiameter * 1.12;
           final displayArrows = widget.arrows
               .map(
                 (arrow) => BoardArrow(
@@ -81,24 +91,15 @@ class _BoardViewState extends State<BoardView> {
               clipBehavior: Clip.none,
               children: [
                 if (widget.useAssetTheme)
-                  _BoardBackground(backgroundColor: widget.backgroundColor)
+                  _BoardBackground(
+                    backgroundColor: widget.backgroundColor,
+                    boardThemeId: widget.boardThemeId,
+                  )
                 else
                   CustomPaint(
                     painter: BoardPainter(
                       backgroundColor: widget.backgroundColor,
                     ),
-                  ),
-                CustomPaint(
-                  painter: BoardPainter(
-                    arrows: displayArrows,
-                    backgroundColor: widget.backgroundColor,
-                    drawBoard: false,
-                  ),
-                ),
-                if (widget.selectedSquare case final selected?)
-                  _SelectionMarker(
-                    square: _displaySquare(selected),
-                    layout: layout,
                   ),
                 for (var rank = 0; rank < BoardSquare.rankCount; rank += 1)
                   for (var file = 0; file < BoardSquare.fileCount; file += 1)
@@ -107,9 +108,43 @@ class _BoardViewState extends State<BoardView> {
                         piece: piece,
                         square: _displaySquare(BoardSquare(file, rank)),
                         layout: layout,
+                        diameter: pieceDiameter,
                         builder: widget.pieceBuilder,
                         useAssetTheme: widget.useAssetTheme,
+                        boardThemeId: widget.boardThemeId,
                       ),
+                if (displayArrows.isNotEmpty)
+                  CustomPaint(
+                    painter: BoardPainter(
+                      arrows: displayArrows,
+                      backgroundColor: widget.backgroundColor,
+                      drawBoard: false,
+                    ),
+                  ),
+                if (widget.lastMoveFromSquare case final lastMoveFrom?)
+                  _SquareMarker(
+                    square: _displaySquare(lastMoveFrom),
+                    layout: layout,
+                    diameter: markerDiameter,
+                    assetPath: lastMoveMaskAssetPath(widget.boardThemeId),
+                    fallbackColor: const Color(0xFF22C55E),
+                  ),
+                if (widget.lastMoveSquare case final lastMove?)
+                  _SquareMarker(
+                    square: _displaySquare(lastMove),
+                    layout: layout,
+                    diameter: markerDiameter,
+                    assetPath: lastMoveMaskAssetPath(widget.boardThemeId),
+                    fallbackColor: const Color(0xFF22C55E),
+                  ),
+                if (widget.selectedSquare case final selected?)
+                  _SquareMarker(
+                    square: _displaySquare(selected),
+                    layout: layout,
+                    diameter: markerDiameter,
+                    assetPath: selectionMaskAssetPath(widget.boardThemeId),
+                    fallbackColor: Theme.of(context).colorScheme.primary,
+                  ),
               ],
             ),
           );
@@ -193,14 +228,18 @@ class _BoardViewState extends State<BoardView> {
 }
 
 class _BoardBackground extends StatelessWidget {
-  const _BoardBackground({required this.backgroundColor});
+  const _BoardBackground({
+    required this.backgroundColor,
+    required this.boardThemeId,
+  });
 
   final Color backgroundColor;
+  final String boardThemeId;
 
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      _BoardAssets.board,
+      boardAssetPath(boardThemeId),
       fit: BoxFit.fill,
       filterQuality: FilterQuality.high,
       errorBuilder: (context, error, stackTrace) {
@@ -212,16 +251,24 @@ class _BoardBackground extends StatelessWidget {
   }
 }
 
-class _SelectionMarker extends StatelessWidget {
-  const _SelectionMarker({required this.square, required this.layout});
+class _SquareMarker extends StatelessWidget {
+  const _SquareMarker({
+    required this.square,
+    required this.layout,
+    required this.diameter,
+    required this.assetPath,
+    required this.fallbackColor,
+  });
 
   final BoardSquare square;
   final XiangqiBoardLayout layout;
+  final double diameter;
+  final String assetPath;
+  final Color fallbackColor;
 
   @override
   Widget build(BuildContext context) {
     final center = layout.intersection(square.file, square.rank);
-    final diameter = layout.pieceDiameter * 1.12;
 
     return Positioned(
       left: center.dx - diameter / 2,
@@ -229,14 +276,23 @@ class _SelectionMarker extends StatelessWidget {
       width: diameter,
       height: diameter,
       child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: Theme.of(context).colorScheme.primary,
-              width: layout.cellSize * 0.055,
-            ),
-          ),
+        child: Image.asset(
+          assetPath,
+          width: diameter,
+          height: diameter,
+          fit: BoxFit.fill,
+          filterQuality: FilterQuality.high,
+          errorBuilder: (context, error, stackTrace) {
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: fallbackColor,
+                  width: layout.cellSize * 0.055,
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -248,20 +304,23 @@ class _PositionedPiece extends StatelessWidget {
     required this.piece,
     required this.square,
     required this.layout,
+    required this.diameter,
     required this.builder,
     required this.useAssetTheme,
+    required this.boardThemeId,
   });
 
   final Piece piece;
   final BoardSquare square;
   final XiangqiBoardLayout layout;
+  final double diameter;
   final BoardPieceBuilder? builder;
   final bool useAssetTheme;
+  final String boardThemeId;
 
   @override
   Widget build(BuildContext context) {
     final center = layout.intersection(square.file, square.rank);
-    final diameter = layout.pieceDiameter;
 
     return Positioned(
       left: center.dx - diameter / 2,
@@ -271,22 +330,31 @@ class _PositionedPiece extends StatelessWidget {
       child:
           builder?.call(context, piece, square, diameter) ??
           (useAssetTheme
-              ? _PieceImage(piece: piece, diameter: diameter)
+              ? _PieceImage(
+                  piece: piece,
+                  diameter: diameter,
+                  boardThemeId: boardThemeId,
+                )
               : _PieceDisc(piece: piece, diameter: diameter)),
     );
   }
 }
 
 class _PieceImage extends StatelessWidget {
-  const _PieceImage({required this.piece, required this.diameter});
+  const _PieceImage({
+    required this.piece,
+    required this.diameter,
+    required this.boardThemeId,
+  });
 
   final Piece piece;
   final double diameter;
+  final String boardThemeId;
 
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      _BoardAssets.piece(piece),
+      pieceAssetPath(boardThemeId, piece),
       width: diameter,
       height: diameter,
       fit: BoxFit.contain,
@@ -363,25 +431,5 @@ class _PieceDisc extends StatelessWidget {
       (PieceColor.black, PieceRole.cannon) => '\u70ae',
       (PieceColor.black, PieceRole.pawn) => '\u5352',
     };
-  }
-}
-
-class _BoardAssets {
-  const _BoardAssets._();
-
-  static const board = 'assets/board/board.png';
-
-  static String piece(Piece piece) {
-    final colorPrefix = piece.color == PieceColor.red ? 'r' : 'b';
-    final roleSuffix = switch (piece.role) {
-      PieceRole.king => 'k',
-      PieceRole.advisor => 'a',
-      PieceRole.bishop => 'b',
-      PieceRole.knight => 'n',
-      PieceRole.rook => 'r',
-      PieceRole.cannon => 'c',
-      PieceRole.pawn => 'p',
-    };
-    return 'assets/pieces/$colorPrefix$roleSuffix.png';
   }
 }

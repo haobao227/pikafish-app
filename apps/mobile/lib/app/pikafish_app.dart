@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../core/protocol/messages.dart';
 import '../core/protocol/ws_client.dart';
 import '../features/analysis/application/analysis_controller.dart';
+import '../features/analysis/data/local_analysis_client.dart';
+import '../features/analysis/data/local_engine_runtime.dart';
 import '../features/analysis/domain/move_line.dart';
 import '../features/analysis/domain/analysis_state.dart';
 import '../features/analysis/presentation/analysis_panel.dart';
@@ -28,10 +30,16 @@ import '../features/settings/domain/app_settings.dart';
 import '../features/settings/presentation/analysis_settings_screen.dart';
 import '../features/settings/presentation/other_settings_screen.dart';
 
+enum _PhotoRecognitionSource { camera, gallery }
+
+typedef LocalAnalysisClientFactory =
+    AnalysisClient Function(AppSettings settings);
+
 class PikafishApp extends StatelessWidget {
   const PikafishApp({
     super.key,
     this.analysisClient,
+    this.localAnalysisClientFactory,
     this.settingsController,
     this.serverUrl = const String.fromEnvironment(
       'PIKAFISH_SERVER_URL',
@@ -44,6 +52,7 @@ class PikafishApp extends StatelessWidget {
   });
 
   final AnalysisClient? analysisClient;
+  final LocalAnalysisClientFactory? localAnalysisClientFactory;
   final SettingsController? settingsController;
   final String serverUrl;
   final String accessKey;
@@ -58,6 +67,7 @@ class PikafishApp extends StatelessWidget {
       ),
       home: _AnalysisHome(
         analysisClient: analysisClient,
+        localAnalysisClientFactory: localAnalysisClientFactory,
         settingsController: settingsController,
         serverUrl: serverUrl,
         accessKey: accessKey,
@@ -69,12 +79,14 @@ class PikafishApp extends StatelessWidget {
 class _AnalysisHome extends StatefulWidget {
   const _AnalysisHome({
     required this.analysisClient,
+    required this.localAnalysisClientFactory,
     required this.settingsController,
     required this.serverUrl,
     required this.accessKey,
   });
 
   final AnalysisClient? analysisClient;
+  final LocalAnalysisClientFactory? localAnalysisClientFactory;
   final SettingsController? settingsController;
   final String serverUrl;
   final String accessKey;
@@ -92,11 +104,14 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   late final AnalysisController _analysisController;
   late AppSettings _settings;
   BoardSquare? _selectedSquare;
+  BoardSquare? _lastMoveFromSquare;
+  BoardSquare? _lastMoveSquare;
   var _historyIndex = 0;
   var _boardFlipped = false;
   var _variationCursor = 1;
   EnginePlaySide? _enginePlaySide;
   late EnginePlaySettings _enginePlaySettings;
+  late AnalysisSource _activeAnalysisSource;
   String? _lastEngineMoveFen;
 
   @override
@@ -106,6 +121,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     _history = [_position];
     _settings = _effectiveSettings(widget.settingsController?.settings);
     _enginePlaySettings = _settings.enginePlaySettings;
+    _activeAnalysisSource = AnalysisSource.online;
     _analysisController = AnalysisController(client: widget.analysisClient);
     _analysisController.setMultipv(_settings.multipv);
     _analysisController.addListener(_handleAnalysisChanged);
@@ -136,8 +152,10 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           canGoBack: _historyIndex > 0,
           canGoForward: _historyIndex < _history.length - 1,
           boardFlipped: _boardFlipped,
+          boardThemeId: _settings.boardThemeId,
           enginePlaySide: _enginePlaySide,
           onMenuAction: _handleToolbarMenuAction,
+          onBoardThemeSelected: _setBoardTheme,
           onResetPosition: _resetPosition,
           onEnginePlaySideChanged: _setEnginePlaySide,
           onToggleAnalysis: _toggleAnalysis,
@@ -157,8 +175,11 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
             final compactPanel = useSideBySide || constraints.maxWidth <= 520;
             final board = BoardView(
               position: _position,
+              boardThemeId: _settings.boardThemeId,
               flipped: _boardFlipped,
               selectedSquare: _selectedSquare,
+              lastMoveFromSquare: _lastMoveFromSquare,
+              lastMoveSquare: _lastMoveSquare,
               onSquareTap: _handleSquareTap,
               onMoveRequested: _tryMove,
               arrows: _analysisArrows(analysisState),
@@ -210,6 +231,16 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           settings?.engineThreads ?? const AppSettings.defaults().engineThreads,
       engineHashMb:
           settings?.engineHashMb ?? const AppSettings.defaults().engineHashMb,
+      analysisSource:
+          settings?.analysisSource ??
+          const AppSettings.defaults().analysisSource,
+      localMoveTimeSeconds:
+          settings?.localMoveTimeSeconds ??
+          const AppSettings.defaults().localMoveTimeSeconds,
+      localMaxDepth:
+          settings?.localMaxDepth ?? const AppSettings.defaults().localMaxDepth,
+      boardThemeId:
+          settings?.boardThemeId ?? const AppSettings.defaults().boardThemeId,
       arrowColorValues:
           settings?.arrowColorValues ??
           const AppSettings.defaults().arrowColorValues,
@@ -239,6 +270,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       case AnalysisToolbarMenuAction.connectionDiagnostics:
         _openConnectionDiagnostics();
         break;
+      case AnalysisToolbarMenuAction.photoRecognition:
+        _openPhotoRecognition();
+        break;
       case AnalysisToolbarMenuAction.settingsMenu:
         _openSettingsSubmenu();
         break;
@@ -250,6 +284,33 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         break;
       case AnalysisToolbarMenuAction.editPosition:
         _openPositionEditor();
+        break;
+      case AnalysisToolbarMenuAction.toolbarResetPosition:
+        _resetPosition();
+        break;
+      case AnalysisToolbarMenuAction.toolbarEnginePlayRed:
+        _setEnginePlaySide(EnginePlaySide.red);
+        break;
+      case AnalysisToolbarMenuAction.toolbarEnginePlayBlack:
+        _setEnginePlaySide(EnginePlaySide.black);
+        break;
+      case AnalysisToolbarMenuAction.toolbarToggleAnalysis:
+        _toggleAnalysis();
+        break;
+      case AnalysisToolbarMenuAction.toolbarPrevious:
+        _goToPreviousPosition();
+        break;
+      case AnalysisToolbarMenuAction.toolbarNext:
+        _goToNextPosition();
+        break;
+      case AnalysisToolbarMenuAction.toolbarQuickMove:
+        _applyQuickMove();
+        break;
+      case AnalysisToolbarMenuAction.toolbarVariationMove:
+        _applyVariationMove();
+        break;
+      case AnalysisToolbarMenuAction.toolbarToggleBoardSide:
+        _toggleBoardSide();
         break;
       case AnalysisToolbarMenuAction.resetPosition:
         _resetPosition();
@@ -266,14 +327,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           child: ListView(
             shrinkWrap: true,
             children: [
-              const ListTile(
-                enabled: false,
-                leading: Icon(Icons.memory_outlined),
-                title: Text('\u5f15\u64ce\u7ba1\u7406'),
-              ),
               ListTile(
-                leading: const Icon(Icons.tune_outlined),
-                title: const Text('\u5f15\u64ce\u8bbe\u7f6e'),
+                leading: const Icon(Icons.memory_outlined),
+                title: const Text('\u5f15\u64ce\u5207\u6362'),
                 onTap: () {
                   Navigator.of(
                     context,
@@ -326,6 +382,17 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     });
   }
 
+  Future<void> _setBoardTheme(String themeId) async {
+    final nextSettings = _settings.copyWith(boardThemeId: themeId);
+    final controller = widget.settingsController;
+    if (controller == null) {
+      _applySettings(nextSettings);
+      return;
+    }
+
+    await controller.save(nextSettings);
+  }
+
   void _resetPosition() {
     if (_analysisController.state.enabled) {
       _analysisController.stopAnalysis();
@@ -337,6 +404,8 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       _history = [startingPosition];
       _historyIndex = 0;
       _selectedSquare = null;
+      _lastMoveFromSquare = null;
+      _lastMoveSquare = null;
       _variationCursor = 1;
       _lastEngineMoveFen = null;
     });
@@ -382,11 +451,91 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     );
   }
 
+  Future<void> _openPhotoRecognition() async {
+    final source = await showDialog<_PhotoRecognitionSource>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('\u8bf7\u9009\u62e9'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _RecognitionChoiceButton(
+                label: '\u62cd\u7167',
+                onPressed: () =>
+                    Navigator.of(context).pop(_PhotoRecognitionSource.camera),
+              ),
+              const SizedBox(height: 16),
+              _RecognitionChoiceButton(
+                label: '\u56fe\u5e93\u9009\u62e9',
+                onPressed: () =>
+                    Navigator.of(context).pop(_PhotoRecognitionSource.gallery),
+              ),
+              const SizedBox(height: 16),
+              _RecognitionChoiceButton(
+                label: '\u53d6\u6d88',
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (!mounted || source == null) {
+      return;
+    }
+
+    await _showRecognitionProgress();
+    if (!mounted) {
+      return;
+    }
+
+    await _openPositionEditor();
+  }
+
+  Future<void> _showRecognitionProgress() async {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return const AlertDialog(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '\u6b63\u5728\u5206\u6790\u8bf7\u7a0d\u7b49\u51e0\u79d2',
+                style: TextStyle(fontSize: 20),
+              ),
+              SizedBox(height: 24),
+              Text(
+                '* \u5206\u6790\u5b8c\u6210\u540e,\u8bf7\u624b\u5de5\u4fee\u6539\u8bc6\u522b\u9519\u8bef\u7684\u68cb\u5b50,\u5e76\u9009\u62e9\u7ea2\u9ed1\u54ea\u4e00\u65b9\u5148\u884c.\n'
+                '* \u70b9\u51fb\u4fdd\u5b58\u6309\u94ae\u53ef\u4ee5\u5c06\u8bc6\u522b\u7684\u5c40\u9762\u5e26\u5165\u5230\u4e3b\u754c\u9762.',
+                style: TextStyle(height: 1.35),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    // TODO: Replace this placeholder delay with camera/gallery image capture
+    // and the real board-recognition pipeline.
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+
+    if (!mounted) {
+      return;
+    }
+
+    Navigator.of(context, rootNavigator: true).pop();
+  }
+
   Future<void> _openEngineSettings() async {
-    final edited = await Navigator.of(context).push<EnginePlaySettings>(
+    final edited = await Navigator.of(context).push<AppSettings>(
       MaterialPageRoute(
-        builder: (context) =>
-            EngineSettingsScreen(initialSettings: _enginePlaySettings),
+        builder: (context) => EngineSettingsScreen(initialSettings: _settings),
       ),
     );
 
@@ -394,14 +543,13 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       return;
     }
 
-    final nextSettings = _settings.copyWith(enginePlaySettings: edited);
     final controller = widget.settingsController;
     if (controller == null) {
-      _applySettings(nextSettings);
+      _applySettings(edited);
       return;
     }
 
-    await controller.save(nextSettings);
+    await controller.save(edited);
   }
 
   Future<void> _openOtherSettings() async {
@@ -431,7 +579,10 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
     final edited = await Navigator.of(context).push<PositionState>(
       MaterialPageRoute(
-        builder: (context) => PositionEditorScreen(initialPosition: _position),
+        builder: (context) => PositionEditorScreen(
+          initialPosition: _position,
+          boardThemeId: _settings.boardThemeId,
+        ),
       ),
     );
 
@@ -474,7 +625,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     }
 
     final nextPosition = _position.movePiece(from, to);
-    _recordPosition(nextPosition);
+    _recordPosition(nextPosition, lastMoveFromSquare: from, lastMoveSquare: to);
   }
 
   void _goToPreviousPosition() {
@@ -496,6 +647,8 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       _position = nextPosition;
       _historyIndex = index;
       _selectedSquare = null;
+      _lastMoveFromSquare = null;
+      _lastMoveSquare = null;
       _variationCursor = 1;
       _lastEngineMoveFen = null;
     });
@@ -509,12 +662,16 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   void _recordPosition(
     PositionState nextPosition, {
     bool updateAnalysis = true,
+    BoardSquare? lastMoveFromSquare,
+    BoardSquare? lastMoveSquare,
   }) {
     final nextFen = FenCodec.write(nextPosition);
     final currentFen = FenCodec.write(_history[_historyIndex]);
     setState(() {
       _position = nextPosition;
       _selectedSquare = null;
+      _lastMoveFromSquare = lastMoveFromSquare;
+      _lastMoveSquare = lastMoveSquare;
       _variationCursor = 1;
       _lastEngineMoveFen = null;
       if (nextFen != currentFen) {
@@ -574,7 +731,11 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         );
         return;
       }
-      _recordPosition(_position.movePiece(move.from, move.to));
+      _recordPosition(
+        _position.movePiece(move.from, move.to),
+        lastMoveFromSquare: move.from,
+        lastMoveSquare: move.to,
+      );
     } on FormatException {
       _showAnalysisError('\u5019\u9009\u62db\u683c\u5f0f\u9519\u8bef');
     }
@@ -633,7 +794,11 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           !MoveRules.isLegalMove(_position, move.from, move.to)) {
         return false;
       }
-      _recordPosition(_position.movePiece(move.from, move.to));
+      _recordPosition(
+        _position.movePiece(move.from, move.to),
+        lastMoveFromSquare: move.from,
+        lastMoveSquare: move.to,
+      );
       return true;
     } on FormatException {
       return false;
@@ -669,25 +834,77 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       return;
     }
 
-    final uri = Uri.tryParse(_settings.serverUrl);
-    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
-      _analysisController.handleServerMessage(
-        const AnalysisError(
-          message: '\u670d\u52a1\u5668\u5730\u5740\u4e0d\u5408\u6cd5',
-        ),
-      );
-      return;
-    }
-
     try {
-      await _analysisController.connect(uri, accessKey: _settings.accessKey);
+      if (_settings.analysisSource == AnalysisSource.local) {
+        await _useAnalysisSource(AnalysisSource.local, force: true);
+        await _analysisController.connect(
+          Uri.parse('local://pikafish'),
+          accessKey: '',
+        );
+      } else {
+        final uri = Uri.tryParse(_settings.serverUrl);
+        if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+          _analysisController.handleServerMessage(
+            const AnalysisError(
+              message: '\u670d\u52a1\u5668\u5730\u5740\u4e0d\u5408\u6cd5',
+            ),
+          );
+          return;
+        }
+
+        await _useAnalysisSource(AnalysisSource.online);
+        await _analysisController.connect(uri, accessKey: _settings.accessKey);
+      }
       if (!mounted) {
         return;
       }
       _analysisController.startAnalysis(fen);
-    } on Object {
-      // The controller has already surfaced the connection error in its state.
+    } on Object catch (error) {
+      _analysisController.handleServerMessage(
+        AnalysisError(
+          code: _settings.analysisSource == AnalysisSource.local
+              ? 'LOCAL_ENGINE_START_FAILED'
+              : 'REMOTE_ENGINE_CONNECT_FAILED',
+          message: _settings.analysisSource == AnalysisSource.local
+              ? '\u672c\u5730\u5f15\u64ce\u542f\u52a8\u5931\u8d25\uff1a$error'
+              : error.toString(),
+          retryable: true,
+        ),
+      );
     }
+  }
+
+  Future<void> _useAnalysisSource(
+    AnalysisSource source, {
+    bool force = false,
+  }) async {
+    if (!force && _activeAnalysisSource == source) {
+      return;
+    }
+
+    await _analysisController.useClient(_createAnalysisClient(source));
+    _activeAnalysisSource = source;
+  }
+
+  AnalysisClient _createAnalysisClient(AnalysisSource source) {
+    if (source == AnalysisSource.online) {
+      return widget.analysisClient ?? AnalysisWsClient();
+    }
+
+    final factory = widget.localAnalysisClientFactory;
+    if (factory != null) {
+      return factory(_settings);
+    }
+
+    return LocalAnalysisClient(
+      runtime: AssetLocalEngineRuntime(),
+      settings: LocalEngineAnalysisSettings(
+        threads: _settings.engineThreads,
+        hashMb: _settings.engineHashMb,
+        moveTimeSeconds: _settings.localMoveTimeSeconds,
+        maxDepth: _settings.localMaxDepth,
+      ),
+    );
   }
 
   bool get _isEngineTurn {
@@ -711,64 +928,57 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
   List<BoardArrow> _analysisArrows(AnalysisState state) {
     final boardArrows = <BoardArrow>[];
-    for (final line in state.lines) {
-      for (final arrow in line.arrows) {
-        try {
-          final move = UciMove.parse('${arrow.from}${arrow.to}');
-          boardArrows.add(
-            BoardArrow(
-              from: move.from,
-              to: move.to,
-              rank: arrow.rank,
-              color: _arrowColorForRank(arrow.rank, arrow.color),
-            ),
-          );
-        } on FormatException {
-          // Ignore malformed debug arrows from the server.
-        }
-      }
+    final bestLine = _bestEngineLine(state.lines);
+    if (bestLine == null) {
+      return boardArrows;
+    }
 
-      if (line.arrows.isEmpty && line.pv.isNotEmpty) {
-        try {
-          final move = UciMove.parse(line.pv.first);
-          boardArrows.add(
-            BoardArrow(
-              from: move.from,
-              to: move.to,
-              rank: line.multipv,
-              color: _arrowColorForRank(line.multipv, null),
-            ),
-          );
-        } on FormatException {
-          // Ignore malformed fallback PV moves.
-        }
+    for (var index = 0; index < bestLine.pv.length && index < 2; index += 1) {
+      try {
+        final move = UciMove.parse(bestLine.pv[index]);
+        boardArrows.add(
+          BoardArrow(
+            from: move.from,
+            to: move.to,
+            rank: index + 1,
+            color: Color(_arrowColorValueForPly(index)),
+          ),
+        );
+      } on FormatException {
+        // Ignore malformed PV moves from the server.
       }
     }
     return boardArrows;
   }
 
-  Color _arrowColorForRank(int rank, String? fallbackValue) {
-    if (rank >= 1 && rank <= 3) {
-      return Color(_settings.arrowColorValueForRank(rank));
-    }
-    return _arrowColor(fallbackValue);
+  int _arrowColorValueForPly(int plyIndex) {
+    return plyIndex.isEven
+        ? _settings.ownArrowColorValue
+        : _settings.opponentArrowColorValue;
   }
+}
 
-  static Color _arrowColor(String? value) {
-    if (value == null) {
-      return const Color(0xAA2E7D32);
-    }
+class _RecognitionChoiceButton extends StatelessWidget {
+  const _RecognitionChoiceButton({
+    required this.label,
+    required this.onPressed,
+  });
 
-    final hex = value.startsWith('#') ? value.substring(1) : value;
-    final parsed = int.tryParse(hex, radix: 16);
-    if (parsed == null) {
-      return const Color(0xAA2E7D32);
-    }
-    return switch (hex.length) {
-      6 => Color(0xAA000000 | parsed),
-      8 => Color(parsed),
-      _ => const Color(0xAA2E7D32),
-    };
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(260, 88),
+        textStyle: Theme.of(context).textTheme.headlineMedium,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      ),
+      onPressed: onPressed,
+      child: Text(label),
+    );
   }
 }
 

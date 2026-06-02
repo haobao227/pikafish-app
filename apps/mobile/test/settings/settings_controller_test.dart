@@ -20,6 +20,9 @@ void main() {
           multipv: 2,
           engineThreads: 3,
           engineHashMb: 192,
+          analysisSource: AnalysisSource.local,
+          localMoveTimeSeconds: 5,
+          localMaxDepth: 20,
         ),
       );
       final controller = SettingsController(store);
@@ -32,6 +35,9 @@ void main() {
       expect(controller.settings.multipv, 2);
       expect(controller.settings.engineThreads, 3);
       expect(controller.settings.engineHashMb, 192);
+      expect(controller.settings.analysisSource, AnalysisSource.local);
+      expect(controller.settings.localMoveTimeSeconds, 5);
+      expect(controller.settings.localMaxDepth, 20);
     });
 
     test('saves settings and notifies listeners', () async {
@@ -49,6 +55,9 @@ void main() {
         multipv: 1,
         engineThreads: 2,
         engineHashMb: 128,
+        analysisSource: AnalysisSource.local,
+        localMoveTimeSeconds: 1,
+        localMaxDepth: 12,
       );
 
       await controller.save(settings);
@@ -57,6 +66,9 @@ void main() {
       expect(store.loadSettings().accessKey, 'new-key');
       expect(store.loadSettings().engineThreads, 2);
       expect(store.loadSettings().engineHashMb, 128);
+      expect(store.loadSettings().analysisSource, AnalysisSource.local);
+      expect(store.loadSettings().localMoveTimeSeconds, 1);
+      expect(store.loadSettings().localMaxDepth, 12);
       expect(notifications, 1);
     });
   });

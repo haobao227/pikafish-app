@@ -19,6 +19,9 @@ void main() {
       expect(settings.multipv, 3);
       expect(settings.engineThreads, 1);
       expect(settings.engineHashMb, 64);
+      expect(settings.analysisSource, AnalysisSource.online);
+      expect(settings.localMoveTimeSeconds, 2);
+      expect(settings.localMaxDepth, 16);
     });
 
     test('persists settings as json', () async {
@@ -30,6 +33,9 @@ void main() {
         multipv: 1,
         engineThreads: 2,
         engineHashMb: 128,
+        analysisSource: AnalysisSource.local,
+        localMoveTimeSeconds: 5,
+        localMaxDepth: 20,
       );
 
       await store.saveSettings(settings);
@@ -40,6 +46,9 @@ void main() {
       expect(reloaded.multipv, settings.multipv);
       expect(reloaded.engineThreads, settings.engineThreads);
       expect(reloaded.engineHashMb, settings.engineHashMb);
+      expect(reloaded.analysisSource, settings.analysisSource);
+      expect(reloaded.localMoveTimeSeconds, settings.localMoveTimeSeconds);
+      expect(reloaded.localMaxDepth, settings.localMaxDepth);
     });
 
     test('persists positions as a string list', () async {

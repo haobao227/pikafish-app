@@ -9,7 +9,7 @@ class BoardArrow {
     required this.from,
     required this.to,
     this.rank = 0,
-    this.color = const Color(0xAA2E7D32),
+    this.color = const Color(0xFF2E7D32),
   });
 
   final BoardSquare from;
@@ -216,7 +216,7 @@ class BoardPainter extends CustomPainter {
       final arrowStart = segment.start;
       final arrowEnd = segment.end;
       final paint = Paint()
-        ..color = arrow.color
+        ..color = arrow.color.withValues(alpha: 1)
         ..strokeWidth = layout.cellSize * 0.12
         ..strokeCap = StrokeCap.round
         ..style = PaintingStyle.stroke;

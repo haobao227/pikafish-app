@@ -21,5 +21,13 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/board/
-    - assets/pieces/
+    - assets/themes/default/board/
+    - assets/themes/default/pieces/
+    - assets/themes/trial/board/
+    - assets/themes/trial/pieces/
+    - assets/themes/wood/board/
+    - assets/themes/wood/pieces/
+    - assets/themes/wood2/board/
+    - assets/themes/wood2/pieces/
+    - assets/engine/android-x86_64/
+    - assets/engine/android-arm64-v8a/

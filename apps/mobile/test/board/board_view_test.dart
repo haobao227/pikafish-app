@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pikafish_mobile/features/board/domain/board_theme.dart';
 import 'package:pikafish_mobile/features/board/domain/fen_codec.dart';
 import 'package:pikafish_mobile/features/board/domain/square.dart';
 import 'package:pikafish_mobile/features/board/presentation/board_painter.dart';
@@ -9,6 +10,13 @@ void main() {
   group('BoardView', () {
     const startingFen =
         'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
+
+    test('asset extracted themes use a smaller visual piece scale', () {
+      expect(boardThemeById('trial').pieceScale, 0.90);
+      expect(boardThemeById('wood').pieceScale, 0.90);
+      expect(boardThemeById('wood2').pieceScale, 0.90);
+      expect(boardThemeById(defaultBoardThemeId).pieceScale, 1.0);
+    });
 
     testWidgets(
       'renders starting position with supplied board and piece assets',
@@ -31,16 +39,134 @@ void main() {
         );
         expect(aspectRatio.aspectRatio, 432 / 472);
 
-        expect(_assetImageCount(tester, 'assets/board/board.png'), 1);
-        expect(_assetImageCount(tester, 'assets/pieces/rr.png'), 2);
-        expect(_assetImageCount(tester, 'assets/pieces/br.png'), 2);
-        expect(_assetImageCount(tester, 'assets/pieces/rc.png'), 2);
-        expect(_assetImageCount(tester, 'assets/pieces/bc.png'), 2);
-        expect(_assetImageCount(tester, 'assets/pieces/rp.png'), 5);
-        expect(_assetImageCount(tester, 'assets/pieces/bp.png'), 5);
+        expect(
+          _assetImageCount(tester, 'assets/themes/default/board/board.png'),
+          1,
+        );
+        expect(
+          _assetImageCount(tester, 'assets/themes/default/pieces/rr.png'),
+          2,
+        );
+        expect(
+          _assetImageCount(tester, 'assets/themes/default/pieces/br.png'),
+          2,
+        );
+        expect(
+          _assetImageCount(tester, 'assets/themes/default/pieces/rc.png'),
+          2,
+        );
+        expect(
+          _assetImageCount(tester, 'assets/themes/default/pieces/bc.png'),
+          2,
+        );
+        expect(
+          _assetImageCount(tester, 'assets/themes/default/pieces/rp.png'),
+          5,
+        );
+        expect(
+          _assetImageCount(tester, 'assets/themes/default/pieces/bp.png'),
+          5,
+        );
         expect(find.text('\u{8F66}'), findsNothing);
       },
     );
+
+    testWidgets('uses the selected board theme id for assets', (tester) async {
+      final position = FenCodec.parse(startingFen);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: BoardView(position: position, boardThemeId: 'ink'),
+            ),
+          ),
+        ),
+      );
+
+      expect(_assetImageCount(tester, 'assets/themes/ink/board/board.png'), 1);
+      expect(_assetImageCount(tester, 'assets/themes/ink/pieces/rr.png'), 2);
+    });
+
+    testWidgets('uses themed masks for selected and last move squares', (
+      tester,
+    ) async {
+      final position = FenCodec.parse(startingFen);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: BoardView(
+                position: position,
+                boardThemeId: 'wood2',
+                selectedSquare: const BoardSquare(7, 7),
+                lastMoveFromSquare: const BoardSquare(7, 7),
+                lastMoveSquare: const BoardSquare(4, 7),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        _assetImageCount(tester, 'assets/themes/wood2/pieces/mask.png'),
+        1,
+      );
+      expect(
+        _assetImageCount(tester, 'assets/themes/wood2/pieces/mask2.png'),
+        2,
+      );
+    });
+
+    testWidgets('paints analysis arrows above pieces and below square masks', (
+      tester,
+    ) async {
+      final position = FenCodec.parse(startingFen);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: BoardView(
+                position: position,
+                arrows: const [
+                  BoardArrow(from: BoardSquare(7, 7), to: BoardSquare(4, 7)),
+                ],
+                lastMoveFromSquare: const BoardSquare(7, 7),
+                lastMoveSquare: const BoardSquare(4, 7),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final stack = tester.widget<Stack>(
+        find.descendant(
+          of: find.byType(BoardView),
+          matching: find.byType(Stack),
+        ),
+      );
+      final pieceIndex = stack.children.indexWhere(
+        (child) => child.runtimeType.toString() == '_PositionedPiece',
+      );
+      final arrowIndex = stack.children.indexWhere((child) {
+        if (child is! CustomPaint || child.painter is! BoardPainter) {
+          return false;
+        }
+        final painter = child.painter! as BoardPainter;
+        return !painter.drawBoard && painter.arrows.isNotEmpty;
+      });
+      final markerIndex = stack.children.indexWhere(
+        (child) => child.runtimeType.toString() == '_SquareMarker',
+      );
+
+      expect(pieceIndex, isNonNegative);
+      expect(arrowIndex, isNonNegative);
+      expect(markerIndex, isNonNegative);
+      expect(arrowIndex, greaterThan(pieceIndex));
+      expect(arrowIndex, lessThan(markerIndex));
+    });
 
     test('keeps Chinese labels encoded as UTF-8 text', () {
       const labels = [

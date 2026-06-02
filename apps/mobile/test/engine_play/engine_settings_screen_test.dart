@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pikafish_mobile/features/engine_play/domain/engine_play_settings.dart';
 import 'package:pikafish_mobile/features/engine_play/presentation/engine_settings_screen.dart';
+import 'package:pikafish_mobile/features/settings/domain/app_settings.dart';
 
 void main() {
   testWidgets('shows engine timing settings and placeholder difficulty types', (
@@ -9,13 +9,12 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: EngineSettingsScreen(
-          initialSettings: EnginePlaySettings.defaults(),
-        ),
+        home: EngineSettingsScreen(initialSettings: AppSettings.defaults()),
       ),
     );
 
-    expect(find.text('\u96be\u5ea6\u8bbe\u7f6e'), findsOneWidget);
+    expect(find.text('\u5206\u6790\u6765\u6e90'), findsOneWidget);
+    expect(find.text('\u7ebf\u4e0a\u5f15\u64ce\u8bbe\u7f6e'), findsOneWidget);
     expect(find.text('\u96be\u5ea6\u7c7b\u578b'), findsOneWidget);
     expect(
       find.text('\u6bcf\u6b65\u6700\u957f\u601d\u8003\u65f6\u95f4'),
