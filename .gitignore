@@ -17,6 +17,7 @@ assets/engine/
 assets/engine/pikafish*
 apps/mobile/assets/engine/**/pikafish
 apps/mobile/assets/engine/**/*.nnue
+apps/mobile/android/app/src/main/jniLibs/**/libpikafish.so
 server/runtime/pikafish*
 !docs/**/pikafish*
 

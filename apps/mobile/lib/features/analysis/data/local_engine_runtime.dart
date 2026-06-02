@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
@@ -43,8 +42,12 @@ typedef LocalEngineAssetLoader = Future<ByteData> Function(String assetPath);
 
 typedef RuntimeDirectoryProvider = Future<Directory> Function();
 
+typedef NativeLibraryDirectoryProvider = Future<String?> Function();
+
 typedef CommandRunner =
     Future<ProcessResult> Function(String executable, List<String> arguments);
+
+const _runtimeChannel = MethodChannel('pikafish/runtime');
 
 Future<UciProcess> startUciProcess(
   String executablePath, {
@@ -83,7 +86,6 @@ class IoUciProcess implements UciProcess {
   @override
   void writeLine(String line) {
     _process.stdin.writeln(line);
-    unawaited(_process.stdin.flush());
   }
 
   @override
@@ -96,15 +98,19 @@ class AssetLocalEngineRuntime implements LocalEngineRuntime {
   AssetLocalEngineRuntime({
     LocalEngineAssetLoader? assetLoader,
     RuntimeDirectoryProvider? directoryProvider,
+    NativeLibraryDirectoryProvider? nativeLibraryDirectoryProvider,
     CommandRunner? commandRunner,
     Abi? abi,
   }) : _assetLoader = assetLoader ?? rootBundle.load,
        _directoryProvider = directoryProvider ?? _defaultRuntimeDirectory,
+       _nativeLibraryDirectoryProvider =
+           nativeLibraryDirectoryProvider ?? _defaultNativeLibraryDirectory,
        _commandRunner = commandRunner ?? Process.run,
        _abi = abi;
 
   final LocalEngineAssetLoader _assetLoader;
   final RuntimeDirectoryProvider _directoryProvider;
+  final NativeLibraryDirectoryProvider _nativeLibraryDirectoryProvider;
   final CommandRunner _commandRunner;
   final Abi? _abi;
 
@@ -116,18 +122,16 @@ class AssetLocalEngineRuntime implements LocalEngineRuntime {
     final targetDirectory = Directory('${runtimeDirectory.path}/$abiDirectory');
     await targetDirectory.create(recursive: true);
 
-    final executable = File('${targetDirectory.path}/pikafish');
     final nnue = File('${targetDirectory.path}/pikafish.nnue');
 
-    await _copyAssetIfChanged(
-      'assets/engine/$abiDirectory/pikafish',
-      executable,
-    );
     await _copyAssetIfChanged(
       'assets/engine/$abiDirectory/pikafish.nnue',
       nnue,
     );
-    await _makeExecutable(executable);
+    final executable = await _resolveExecutable(
+      abiDirectory: abiDirectory,
+      targetDirectory: targetDirectory,
+    );
 
     return LocalEnginePaths(
       executablePath: executable.path,
@@ -148,6 +152,28 @@ class AssetLocalEngineRuntime implements LocalEngineRuntime {
     }
 
     await target.writeAsBytes(data, flush: true);
+  }
+
+  Future<File> _resolveExecutable({
+    required String abiDirectory,
+    required Directory targetDirectory,
+  }) async {
+    final nativeLibraryDirectory = await _nativeLibraryDirectoryProvider();
+    if (nativeLibraryDirectory != null && nativeLibraryDirectory.isNotEmpty) {
+      final executable = File('$nativeLibraryDirectory/libpikafish.so');
+      if (await executable.exists()) {
+        return executable;
+      }
+      throw LocalEngineRuntimeException('未找到内置本地引擎：${executable.path}');
+    }
+
+    final executable = File('${targetDirectory.path}/pikafish');
+    await _copyAssetIfChanged(
+      'assets/engine/$abiDirectory/pikafish',
+      executable,
+    );
+    await _makeExecutable(executable);
+    return executable;
   }
 
   Future<void> _makeExecutable(File file) async {
@@ -189,4 +215,11 @@ class LocalEngineRuntimeException implements Exception {
 
 Future<Directory> _defaultRuntimeDirectory() async {
   return Directory.systemTemp;
+}
+
+Future<String?> _defaultNativeLibraryDirectory() async {
+  if (!Platform.isAndroid) {
+    return null;
+  }
+  return _runtimeChannel.invokeMethod<String>('nativeLibraryDir');
 }
