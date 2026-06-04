@@ -23,6 +23,7 @@ import '../features/board/presentation/board_painter.dart';
 import '../features/board/presentation/board_view.dart';
 import '../features/board/presentation/position_editor_screen.dart';
 import '../features/diagnostics/presentation/connection_diagnostics_screen.dart';
+import '../features/diagnostics/presentation/local_engine_diagnostics_screen.dart';
 import '../features/engine_play/domain/engine_play_settings.dart';
 import '../features/engine_play/presentation/engine_settings_screen.dart';
 import '../features/settings/application/settings_controller.dart';
@@ -113,6 +114,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   late EnginePlaySettings _enginePlaySettings;
   late AnalysisSource _activeAnalysisSource;
   String? _lastEngineMoveFen;
+  var _showLocalFallbackAction = false;
 
   @override
   void initState() {
@@ -184,10 +186,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
               onMoveRequested: _tryMove,
               arrows: _analysisArrows(analysisState),
             );
-            final panel = AnalysisPanel(
-              state: analysisState,
-              compact: compactPanel,
-            );
+            final panel = _analysisPanel(analysisState, compactPanel);
 
             if (useSideBySide) {
               return _SideBySideAnalysisLayout(
@@ -201,6 +200,21 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           },
         ),
       ),
+    );
+  }
+
+  Widget _analysisPanel(AnalysisState analysisState, bool compactPanel) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_showLocalFallbackAction)
+          _LocalEngineFallbackBanner(
+            onSwitchToLocal: () {
+              unawaited(_switchToLocalEngineAndRestartAnalysis());
+            },
+          ),
+        AnalysisPanel(state: analysisState, compact: compactPanel),
+      ],
     );
   }
 
@@ -239,6 +253,8 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           const AppSettings.defaults().localMoveTimeSeconds,
       localMaxDepth:
           settings?.localMaxDepth ?? const AppSettings.defaults().localMaxDepth,
+      localPonder:
+          settings?.localPonder ?? const AppSettings.defaults().localPonder,
       boardThemeId:
           settings?.boardThemeId ?? const AppSettings.defaults().boardThemeId,
       arrowColorValues:
@@ -278,6 +294,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         break;
       case AnalysisToolbarMenuAction.engineSettings:
         _openEngineSettings();
+        break;
+      case AnalysisToolbarMenuAction.localEngineDiagnostics:
+        _openLocalEngineDiagnostics();
         break;
       case AnalysisToolbarMenuAction.otherSettings:
         _openOtherSettings();
@@ -334,6 +353,15 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
                   Navigator.of(
                     context,
                   ).pop(AnalysisToolbarMenuAction.engineSettings);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.health_and_safety_outlined),
+                title: const Text('\u672c\u5730\u5f15\u64ce\u8bca\u65ad'),
+                onTap: () {
+                  Navigator.of(
+                    context,
+                  ).pop(AnalysisToolbarMenuAction.localEngineDiagnostics);
                 },
               ),
               const ListTile(
@@ -550,6 +578,15 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     }
 
     await controller.save(edited);
+  }
+
+  Future<void> _openLocalEngineDiagnostics() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) =>
+            LocalEngineDiagnosticsScreen(initialSettings: _settings),
+      ),
+    );
   }
 
   Future<void> _openOtherSettings() async {
@@ -860,18 +897,54 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       }
       _analysisController.startAnalysis(fen);
     } on Object catch (error) {
+      final failedSource = _settings.analysisSource;
       _analysisController.handleServerMessage(
         AnalysisError(
-          code: _settings.analysisSource == AnalysisSource.local
+          code: failedSource == AnalysisSource.local
               ? 'LOCAL_ENGINE_START_FAILED'
               : 'REMOTE_ENGINE_CONNECT_FAILED',
-          message: _settings.analysisSource == AnalysisSource.local
+          message: failedSource == AnalysisSource.local
               ? '\u672c\u5730\u5f15\u64ce\u542f\u52a8\u5931\u8d25\uff1a$error'
               : error.toString(),
           retryable: true,
         ),
       );
+      if (failedSource == AnalysisSource.online && mounted) {
+        setState(() => _showLocalFallbackAction = true);
+        _showLocalFallbackSnackBar();
+      }
     }
+  }
+
+  void _showLocalFallbackSnackBar() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('\u7ebf\u4e0a\u5f15\u64ce\u8fde\u63a5\u5931\u8d25'),
+        action: SnackBarAction(
+          label: '\u5207\u5230\u672c\u5730\u5f15\u64ce',
+          onPressed: () {
+            unawaited(_switchToLocalEngineAndRestartAnalysis());
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _switchToLocalEngineAndRestartAnalysis() async {
+    setState(() => _showLocalFallbackAction = false);
+    final nextSettings = _settings.copyWith(
+      analysisSource: AnalysisSource.local,
+    );
+    final controller = widget.settingsController;
+    if (controller == null) {
+      _applySettings(nextSettings);
+    } else {
+      await controller.save(nextSettings);
+    }
+    if (!mounted) {
+      return;
+    }
+    await _startAnalysis();
   }
 
   Future<void> _useAnalysisSource(
@@ -903,6 +976,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         hashMb: _settings.engineHashMb,
         moveTimeSeconds: _settings.localMoveTimeSeconds,
         maxDepth: _settings.localMaxDepth,
+        ponder: _settings.localPonder,
       ),
     );
   }
@@ -978,6 +1052,42 @@ class _RecognitionChoiceButton extends StatelessWidget {
       ),
       onPressed: onPressed,
       child: Text(label),
+    );
+  }
+}
+
+class _LocalEngineFallbackBanner extends StatelessWidget {
+  const _LocalEngineFallbackBanner({required this.onSwitchToLocal});
+
+  final VoidCallback onSwitchToLocal;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colorScheme.errorContainer.withValues(alpha: 0.45),
+          border: Border.all(color: colorScheme.error.withValues(alpha: 0.35)),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            children: [
+              Icon(Icons.cloud_off_outlined, color: colorScheme.error),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('线上引擎连接失败')),
+              TextButton(
+                key: const ValueKey('local_engine_fallback_action'),
+                onPressed: onSwitchToLocal,
+                child: const Text('切到本地引擎'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

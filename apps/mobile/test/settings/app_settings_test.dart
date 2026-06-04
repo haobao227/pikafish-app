@@ -25,6 +25,7 @@ void main() {
       expect(settings.analysisSource, AnalysisSource.online);
       expect(settings.localMoveTimeSeconds, 2);
       expect(settings.localMaxDepth, 16);
+      expect(settings.localPonder, isFalse);
       expect(settings.boardThemeId, 'default');
       expect(settings.arrowColorValues, const [0xFF2E7D32, 0xFF1D4ED8]);
       expect(
@@ -51,6 +52,7 @@ void main() {
         analysisSource: AnalysisSource.local,
         localMoveTimeSeconds: 5,
         localMaxDepth: 20,
+        localPonder: true,
         boardThemeId: 'ink',
         arrowColorValues: [0xFF2E7D32, 0xFF1D4ED8],
         enginePlaySettings: EnginePlaySettings(
@@ -79,6 +81,7 @@ void main() {
       expect(decoded.analysisSource, settings.analysisSource);
       expect(decoded.localMoveTimeSeconds, settings.localMoveTimeSeconds);
       expect(decoded.localMaxDepth, settings.localMaxDepth);
+      expect(decoded.localPonder, settings.localPonder);
       expect(decoded.boardThemeId, settings.boardThemeId);
       expect(decoded.arrowColorValues, settings.arrowColorValues);
       expect(
@@ -99,6 +102,7 @@ void main() {
       expect(empty.analysisSource, AnalysisSource.online);
       expect(empty.localMoveTimeSeconds, 2);
       expect(empty.localMaxDepth, 16);
+      expect(empty.localPonder, isFalse);
       expect(empty.boardThemeId, 'default');
       expect(empty.arrowColorValues, const [0xFF2E7D32, 0xFF1D4ED8]);
       expect(empty.enginePlaySettings.maxMoveTime, const Duration(seconds: 10));
@@ -110,6 +114,7 @@ void main() {
       expect(partial.analysisSource, AnalysisSource.online);
       expect(partial.localMoveTimeSeconds, 2);
       expect(partial.localMaxDepth, 16);
+      expect(partial.localPonder, isFalse);
       expect(partial.boardThemeId, 'default');
     });
 

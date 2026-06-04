@@ -23,6 +23,7 @@ void main() {
           analysisSource: AnalysisSource.local,
           localMoveTimeSeconds: 5,
           localMaxDepth: 20,
+          localPonder: true,
         ),
       );
       final controller = SettingsController(store);
@@ -38,6 +39,7 @@ void main() {
       expect(controller.settings.analysisSource, AnalysisSource.local);
       expect(controller.settings.localMoveTimeSeconds, 5);
       expect(controller.settings.localMaxDepth, 20);
+      expect(controller.settings.localPonder, isTrue);
     });
 
     test('saves settings and notifies listeners', () async {
@@ -58,6 +60,7 @@ void main() {
         analysisSource: AnalysisSource.local,
         localMoveTimeSeconds: 1,
         localMaxDepth: 12,
+        localPonder: true,
       );
 
       await controller.save(settings);
@@ -69,6 +72,7 @@ void main() {
       expect(store.loadSettings().analysisSource, AnalysisSource.local);
       expect(store.loadSettings().localMoveTimeSeconds, 1);
       expect(store.loadSettings().localMaxDepth, 12);
+      expect(store.loadSettings().localPonder, isTrue);
       expect(notifications, 1);
     });
   });

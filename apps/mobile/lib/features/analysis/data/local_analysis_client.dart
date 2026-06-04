@@ -13,6 +13,7 @@ class LocalEngineAnalysisSettings {
     required this.hashMb,
     required this.moveTimeSeconds,
     required this.maxDepth,
+    this.ponder = false,
     this.startupTimeout = const Duration(seconds: 20),
   });
 
@@ -20,6 +21,7 @@ class LocalEngineAnalysisSettings {
   final int hashMb;
   final int moveTimeSeconds;
   final int maxDepth;
+  final bool ponder;
   final Duration startupTimeout;
 }
 
@@ -80,6 +82,7 @@ class LocalAnalysisClient implements AnalysisClient {
       _writeLine('setoption name EvalFile value ${paths.nnuePath}');
       _writeLine('setoption name Threads value ${settings.threads}');
       _writeLine('setoption name Hash value ${settings.hashMb}');
+      _writeLine('setoption name Ponder value ${settings.ponder}');
       _writeLine('isready');
       await _readyOkCompleter!.future.timeout(settings.startupTimeout);
 

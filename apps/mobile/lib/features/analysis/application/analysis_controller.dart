@@ -24,11 +24,15 @@ class AnalysisController extends ChangeNotifier {
       return;
     }
 
+    final previousClient = _client;
     final previousSubscription = _clientSubscription;
     _clientSubscription = null;
     _connected = false;
-    await previousSubscription?.cancel();
-    await _client.close();
+    final cancelPreviousSubscription = previousSubscription?.cancel();
+    if (cancelPreviousSubscription != null) {
+      unawaited(cancelPreviousSubscription.catchError((Object _) {}));
+    }
+    unawaited(previousClient.close().catchError((Object _) {}));
     _client = client;
     _setState(
       _state.copyWith(

@@ -9,6 +9,7 @@ enum AnalysisToolbarMenuAction {
   photoRecognition,
   settingsMenu,
   engineSettings,
+  localEngineDiagnostics,
   otherSettings,
   editPosition,
   toolbarResetPosition,

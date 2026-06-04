@@ -31,17 +31,19 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
     32,
     64,
     128,
+    256,
   ], 64);
   late var _localMoveTimeSeconds = _selectedValue(
     widget.initialSettings.localMoveTimeSeconds,
-    [0, 1, 2, 5],
+    [0, 1, 2, 5, 10],
     2,
   );
   late var _localMaxDepth = _selectedValue(
     widget.initialSettings.localMaxDepth,
-    [0, 12, 16, 20],
+    [0, 8, 12, 16, 20, 24],
     16,
   );
+  late var _localPonder = widget.initialSettings.localPonder;
   late var _difficultyType =
       widget.initialSettings.enginePlaySettings.difficultyType;
   late var _useOpeningMoveTime =
@@ -190,6 +192,7 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
       moveTimeSeconds: _localMoveTimeSeconds,
       maxDepth: _localMaxDepth,
       multipv: _multipv,
+      ponder: _localPonder,
       onThreadsChanged: (value) => setState(() => _localThreads = value),
       onHashMbChanged: (value) => setState(() => _localHashMb = value),
       onMoveTimeSecondsChanged: (value) {
@@ -197,6 +200,7 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
       },
       onMaxDepthChanged: (value) => setState(() => _localMaxDepth = value),
       onMultipvChanged: (value) => setState(() => _multipv = value),
+      onPonderChanged: (value) => setState(() => _localPonder = value),
     );
   }
 
@@ -213,6 +217,7 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
         engineHashMb: _localHashMb,
         localMoveTimeSeconds: _localMoveTimeSeconds,
         localMaxDepth: _localMaxDepth,
+        localPonder: _localPonder,
         enginePlaySettings: _analysisSource.isOnline
             ? widget.initialSettings.enginePlaySettings.copyWith(
                 difficultyType: _difficultyType,

@@ -20,6 +20,7 @@ class AppSettings {
     this.analysisSource = AnalysisSource.online,
     this.localMoveTimeSeconds = 2,
     this.localMaxDepth = 16,
+    this.localPonder = false,
     this.boardThemeId = defaultBoardThemeId,
     this.arrowColorValues = defaultArrowColorValues,
     this.enginePlaySettings = const EnginePlaySettings.defaults(),
@@ -34,6 +35,7 @@ class AppSettings {
       analysisSource = AnalysisSource.online,
       localMoveTimeSeconds = 2,
       localMaxDepth = 16,
+      localPonder = false,
       boardThemeId = defaultBoardThemeId,
       arrowColorValues = defaultArrowColorValues,
       enginePlaySettings = const EnginePlaySettings.defaults();
@@ -69,6 +71,7 @@ class AppSettings {
         'localMaxDepth',
         defaults.localMaxDepth,
       ),
+      localPonder: _boolField(json, 'localPonder', defaults.localPonder),
       boardThemeId: normalizeBoardThemeId(
         _nullableStringField(json, 'boardThemeId'),
       ),
@@ -93,6 +96,7 @@ class AppSettings {
   final AnalysisSource analysisSource;
   final int localMoveTimeSeconds;
   final int localMaxDepth;
+  final bool localPonder;
   final String boardThemeId;
   final List<int> arrowColorValues;
   final EnginePlaySettings enginePlaySettings;
@@ -118,6 +122,7 @@ class AppSettings {
     AnalysisSource? analysisSource,
     int? localMoveTimeSeconds,
     int? localMaxDepth,
+    bool? localPonder,
     String? boardThemeId,
     List<int>? arrowColorValues,
     EnginePlaySettings? enginePlaySettings,
@@ -131,6 +136,7 @@ class AppSettings {
       analysisSource: analysisSource ?? this.analysisSource,
       localMoveTimeSeconds: localMoveTimeSeconds ?? this.localMoveTimeSeconds,
       localMaxDepth: localMaxDepth ?? this.localMaxDepth,
+      localPonder: localPonder ?? this.localPonder,
       boardThemeId: boardThemeId ?? this.boardThemeId,
       arrowColorValues: arrowColorValues ?? this.arrowColorValues,
       enginePlaySettings: enginePlaySettings ?? this.enginePlaySettings,
@@ -147,6 +153,7 @@ class AppSettings {
       'analysisSource': analysisSource.name,
       'localMoveTimeSeconds': localMoveTimeSeconds,
       'localMaxDepth': localMaxDepth,
+      'localPonder': localPonder,
       'boardThemeId': boardThemeId,
       'arrowColorValues': arrowColorValues,
       'enginePlaySettings': enginePlaySettings.toJson(),
@@ -221,10 +228,26 @@ int _nonNegativeIntegerField(
 
 int _localMaxDepthField(Map<String, dynamic> json, String key, int fallback) {
   final value = _nonNegativeIntegerField(json, key, fallback);
-  if (value == 0 || value == 12 || value == 16 || value == 20) {
+  if (value == 0 ||
+      value == 8 ||
+      value == 12 ||
+      value == 16 ||
+      value == 20 ||
+      value == 24) {
     return value;
   }
-  throw FormatException('Expected "$key" to be 0, 12, 16, or 20');
+  throw FormatException('Expected "$key" to be 0, 8, 12, 16, 20, or 24');
+}
+
+bool _boolField(Map<String, dynamic> json, String key, bool fallback) {
+  final value = json[key];
+  if (value == null) {
+    return fallback;
+  }
+  if (value is bool) {
+    return value;
+  }
+  throw FormatException('Expected boolean field "$key"');
 }
 
 AnalysisSource _analysisSourceField(

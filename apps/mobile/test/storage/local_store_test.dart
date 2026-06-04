@@ -22,6 +22,7 @@ void main() {
       expect(settings.analysisSource, AnalysisSource.online);
       expect(settings.localMoveTimeSeconds, 2);
       expect(settings.localMaxDepth, 16);
+      expect(settings.localPonder, isFalse);
     });
 
     test('persists settings as json', () async {
@@ -36,6 +37,7 @@ void main() {
         analysisSource: AnalysisSource.local,
         localMoveTimeSeconds: 5,
         localMaxDepth: 20,
+        localPonder: true,
       );
 
       await store.saveSettings(settings);
@@ -49,6 +51,7 @@ void main() {
       expect(reloaded.analysisSource, settings.analysisSource);
       expect(reloaded.localMoveTimeSeconds, settings.localMoveTimeSeconds);
       expect(reloaded.localMaxDepth, settings.localMaxDepth);
+      expect(reloaded.localPonder, settings.localPonder);
     });
 
     test('persists positions as a string list', () async {

@@ -50,6 +50,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('local_engine_max_depth_20')));
     await tester.tap(find.byKey(const ValueKey('engine_multipv_1')));
+    await tester.tap(find.byKey(const ValueKey('local_engine_ponder')));
     await tester.tap(find.text('保存设置'));
     await tester.pumpAndSettle();
 
@@ -59,5 +60,6 @@ void main() {
     expect(saved?.localMoveTimeSeconds, 5);
     expect(saved?.localMaxDepth, 20);
     expect(saved?.multipv, 1);
+    expect(saved?.localPonder, isTrue);
   });
 }

@@ -19,6 +19,7 @@ void main() {
             hashMb: 32,
             moveTimeSeconds: 2,
             maxDepth: 16,
+            ponder: true,
           ),
         );
         addTearDown(client.close);
@@ -38,6 +39,7 @@ void main() {
           'setoption name EvalFile value /tmp/pikafish.nnue',
           'setoption name Threads value 2',
           'setoption name Hash value 32',
+          'setoption name Ponder value true',
           'isready',
         ]);
 
@@ -46,7 +48,7 @@ void main() {
 
         client.startAnalysis(fen: _startFen, multipv: 2);
 
-        expect(process.commands.sublist(5), [
+        expect(process.commands.sublist(6), [
           'stop',
           'setoption name MultiPV value 2',
           'position fen $_startFen',

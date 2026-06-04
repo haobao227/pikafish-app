@@ -535,6 +535,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('local_engine_max_depth_20')));
     await tester.tap(find.byKey(const ValueKey('engine_multipv_1')));
+    await tester.tap(find.byKey(const ValueKey('local_engine_ponder')));
     await tester.tap(find.text('\u4fdd\u5b58\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
 
@@ -564,6 +565,25 @@ void main() {
 
     expect(find.text('\u5df1\u65b9\u7bad\u5934\u989c\u8272'), findsOneWidget);
     expect(find.text('\u4fdd\u5b58\u8bbe\u7f6e'), findsOneWidget);
+  });
+
+  testWidgets('opens local engine diagnostics from the settings submenu', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const PikafishApp());
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u8bbe\u7f6e >'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u672c\u5730\u5f15\u64ce\u8bca\u65ad'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('\u672c\u5730\u5f15\u64ce\u8bca\u65ad'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('local_engine_diagnostics_run')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('uses own and opponent colors for only the best pv arrows', (
@@ -862,6 +882,50 @@ void main() {
     await tester.pump();
 
     expect(client.commands.last, {'type': 'stop_analysis'});
+  });
+
+  testWidgets('offers local engine fallback when online analysis fails', (
+    WidgetTester tester,
+  ) async {
+    final onlineClient = _FakeAnalysisClient(
+      connectError: StateError('server offline'),
+    );
+    final localClient = _FakeAnalysisClient();
+    var localFactoryCalls = 0;
+    addTearDown(onlineClient.close);
+    addTearDown(localClient.close);
+
+    await tester.pumpWidget(
+      PikafishApp(
+        analysisClient: onlineClient,
+        localAnalysisClientFactory: (_) {
+          localFactoryCalls += 1;
+          return localClient;
+        },
+      ),
+    );
+
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('\u7ebf\u4e0a\u5f15\u64ce\u8fde\u63a5\u5931\u8d25'),
+      findsWidgets,
+    );
+    expect(find.text('\u5207\u5230\u672c\u5730\u5f15\u64ce'), findsWidgets);
+
+    final fallbackButton = tester.widget<TextButton>(
+      find.byKey(const ValueKey('local_engine_fallback_action')),
+    );
+    fallbackButton.onPressed!();
+    await tester.pump();
+    await _pumpUntil(tester, () => localClient.connectedUri != null);
+
+    expect(localFactoryCalls, greaterThan(0));
+    expect(tester.takeException(), isNull);
+    expect(localClient.connectAttempts, contains(Uri.parse('local://pikafish')));
+    expect(localClient.connectedUri, Uri.parse('local://pikafish'));
+    expect(localClient.commands.single['type'], 'start_analysis');
   });
 
   testWidgets('changes candidate mode to single best move before analysis', (
@@ -1182,9 +1246,25 @@ Offset _boardPoint(WidgetTester tester, BoardSquare square) {
   return topLeft + layout.intersection(square.file, square.rank);
 }
 
+Future<void> _pumpUntil(
+  WidgetTester tester,
+  bool Function() condition,
+) async {
+  for (var index = 0; index < 100; index += 1) {
+    if (condition()) {
+      return;
+    }
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+}
+
 class _FakeAnalysisClient implements AnalysisClient {
+  _FakeAnalysisClient({this.connectError});
+
+  final Object? connectError;
   final _messages = StreamController<ServerMessage>.broadcast();
   final commands = <Map<String, dynamic>>[];
+  final connectAttempts = <Uri>[];
   Uri? connectedUri;
   String? connectedAccessKey;
 
@@ -1193,6 +1273,11 @@ class _FakeAnalysisClient implements AnalysisClient {
 
   @override
   Future<void> connect(Uri uri, {required String accessKey}) async {
+    connectAttempts.add(uri);
+    final error = connectError;
+    if (error != null) {
+      throw error;
+    }
     connectedUri = uri;
     connectedAccessKey = accessKey;
   }
