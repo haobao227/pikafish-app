@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/protocol/messages.dart';
 import '../core/protocol/ws_client.dart';
@@ -26,6 +28,12 @@ import '../features/diagnostics/presentation/connection_diagnostics_screen.dart'
 import '../features/diagnostics/presentation/local_engine_diagnostics_screen.dart';
 import '../features/engine_play/domain/engine_play_settings.dart';
 import '../features/engine_play/presentation/engine_settings_screen.dart';
+import '../features/game_record/application/game_record_controller.dart';
+import '../features/game_record/data/clipboard_record_codec.dart';
+import '../features/game_record/data/game_record_repository.dart';
+import '../features/game_record/domain/game_record_tree.dart';
+import '../features/game_record/domain/record_collection.dart';
+import '../features/game_record/presentation/game_record_library_screen.dart';
 import '../features/settings/application/settings_controller.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/presentation/analysis_settings_screen.dart';
@@ -36,12 +44,16 @@ enum _PhotoRecognitionSource { camera, gallery }
 typedef LocalAnalysisClientFactory =
     AnalysisClient Function(AppSettings settings);
 
+const pikafishStartingFen =
+    'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
+
 class PikafishApp extends StatelessWidget {
   const PikafishApp({
     super.key,
     this.analysisClient,
     this.localAnalysisClientFactory,
     this.settingsController,
+    this.gameRecordController,
     this.serverUrl = const String.fromEnvironment(
       'PIKAFISH_SERVER_URL',
       defaultValue: 'ws://10.0.2.2:8787',
@@ -55,6 +67,7 @@ class PikafishApp extends StatelessWidget {
   final AnalysisClient? analysisClient;
   final LocalAnalysisClientFactory? localAnalysisClientFactory;
   final SettingsController? settingsController;
+  final GameRecordController? gameRecordController;
   final String serverUrl;
   final String accessKey;
 
@@ -70,6 +83,7 @@ class PikafishApp extends StatelessWidget {
         analysisClient: analysisClient,
         localAnalysisClientFactory: localAnalysisClientFactory,
         settingsController: settingsController,
+        gameRecordController: gameRecordController,
         serverUrl: serverUrl,
         accessKey: accessKey,
       ),
@@ -82,6 +96,7 @@ class _AnalysisHome extends StatefulWidget {
     required this.analysisClient,
     required this.localAnalysisClientFactory,
     required this.settingsController,
+    required this.gameRecordController,
     required this.serverUrl,
     required this.accessKey,
   });
@@ -89,6 +104,7 @@ class _AnalysisHome extends StatefulWidget {
   final AnalysisClient? analysisClient;
   final LocalAnalysisClientFactory? localAnalysisClientFactory;
   final SettingsController? settingsController;
+  final GameRecordController? gameRecordController;
   final String serverUrl;
   final String accessKey;
 
@@ -97,30 +113,32 @@ class _AnalysisHome extends StatefulWidget {
 }
 
 class _AnalysisHomeState extends State<_AnalysisHome> {
-  static const _startingFen =
-      'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
-
   late PositionState _position;
-  late List<PositionState> _history;
   late final AnalysisController _analysisController;
+  late final GameRecordController _gameRecordController;
   late AppSettings _settings;
   BoardSquare? _selectedSquare;
   BoardSquare? _lastMoveFromSquare;
   BoardSquare? _lastMoveSquare;
-  var _historyIndex = 0;
   var _boardFlipped = false;
   var _variationCursor = 1;
   EnginePlaySide? _enginePlaySide;
   late EnginePlaySettings _enginePlaySettings;
   late AnalysisSource _activeAnalysisSource;
+  Directory? _ownedRecordRoot;
   String? _lastEngineMoveFen;
   var _showLocalFallbackAction = false;
 
   @override
   void initState() {
     super.initState();
-    _position = FenCodec.parse(_startingFen);
-    _history = [_position];
+    _gameRecordController =
+        widget.gameRecordController ?? _createTemporaryGameRecordController();
+    _gameRecordController.addListener(_handleGameRecordChanged);
+    if (widget.gameRecordController == null) {
+      unawaited(_gameRecordController.load());
+    }
+    _position = _gameRecordController.state.currentPosition;
     _settings = _effectiveSettings(widget.settingsController?.settings);
     _enginePlaySettings = _settings.enginePlaySettings;
     _activeAnalysisSource = AnalysisSource.online;
@@ -133,9 +151,35 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   @override
   void dispose() {
     widget.settingsController?.removeListener(_handleSettingsChanged);
+    _gameRecordController.removeListener(_handleGameRecordChanged);
+    if (widget.gameRecordController == null) {
+      _gameRecordController.dispose();
+      final root = _ownedRecordRoot;
+      if (root != null) {
+        unawaited(root.delete(recursive: true).catchError((_) => root));
+      }
+    }
     _analysisController.removeListener(_handleAnalysisChanged);
     _analysisController.dispose();
     super.dispose();
+  }
+
+  GameRecordController _createTemporaryGameRecordController() {
+    final root = Directory.systemTemp.createTempSync('pikafish_records_');
+    _ownedRecordRoot = root;
+    return GameRecordController(
+      repository: GameRecordRepository(root),
+      initialPosition: FenCodec.parse(pikafishStartingFen),
+    );
+  }
+
+  void _handleGameRecordChanged() {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _position = _gameRecordController.state.currentPosition;
+    });
   }
 
   @override
@@ -151,8 +195,8 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         title: AnalysisToolbar(
           analysisEnabled: analysisState.enabled,
           isConnecting: isConnecting,
-          canGoBack: _historyIndex > 0,
-          canGoForward: _historyIndex < _history.length - 1,
+          canGoBack: _gameRecordController.state.canGoPrevious,
+          canGoForward: _gameRecordController.state.canGoNext,
           boardFlipped: _boardFlipped,
           boardThemeId: _settings.boardThemeId,
           enginePlaySide: _enginePlaySide,
@@ -213,7 +257,14 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
               unawaited(_switchToLocalEngineAndRestartAnalysis());
             },
           ),
-        AnalysisPanel(state: analysisState, compact: compactPanel),
+        AnalysisPanel(
+          state: analysisState,
+          compact: compactPanel,
+          recordState: _gameRecordController.state,
+          onRecordNodeSelected: _goToRecordNode,
+          onRecordBranchSelected: _goToRecordBranch,
+          onRecordCommentChanged: _updateRecordComment,
+        ),
       ],
     );
   }
@@ -303,6 +354,24 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         break;
       case AnalysisToolbarMenuAction.editPosition:
         _openPositionEditor();
+        break;
+      case AnalysisToolbarMenuAction.gameRecordMenu:
+        break;
+      case AnalysisToolbarMenuAction.copyPosition:
+        unawaited(_copyPosition());
+        break;
+      case AnalysisToolbarMenuAction.copyGame:
+        unawaited(_copyGame());
+        break;
+      case AnalysisToolbarMenuAction.pastePositionOrGame:
+        unawaited(_pastePositionOrGame());
+        break;
+      case AnalysisToolbarMenuAction.gameRecords:
+      case AnalysisToolbarMenuAction.openGame:
+        unawaited(_openGameRecordLibrary());
+        break;
+      case AnalysisToolbarMenuAction.saveGame:
+        unawaited(_saveCurrentGame());
         break;
       case AnalysisToolbarMenuAction.toolbarResetPosition:
         _resetPosition();
@@ -422,15 +491,21 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   }
 
   void _resetPosition() {
+    unawaited(_resetPositionAsync());
+  }
+
+  Future<void> _resetPositionAsync() async {
     if (_analysisController.state.enabled) {
       _analysisController.stopAnalysis();
     }
 
-    final startingPosition = FenCodec.parse(_startingFen);
+    final startingPosition = FenCodec.parse(pikafishStartingFen);
+    await _gameRecordController.resetTo(startingPosition);
+    if (!mounted) {
+      return;
+    }
     setState(() {
       _position = startingPosition;
-      _history = [startingPosition];
-      _historyIndex = 0;
       _selectedSquare = null;
       _lastMoveFromSquare = null;
       _lastMoveSquare = null;
@@ -627,7 +702,140 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       return;
     }
 
-    _recordPosition(edited, updateAnalysis: false);
+    _replaceCurrentPosition(edited, updateAnalysis: false);
+  }
+
+  Future<void> _copyPosition() async {
+    await Clipboard.setData(
+      ClipboardData(
+        text: ClipboardRecordCodec.copyPositionText(
+          _gameRecordController.state.currentPosition,
+        ),
+      ),
+    );
+    _showSnackBar('\u5c40\u9762\u5df2\u590d\u5236');
+  }
+
+  Future<void> _copyGame() async {
+    await Clipboard.setData(
+      ClipboardData(
+        text: ClipboardRecordCodec.copyGameText(
+          _gameRecordController.state.tree.record,
+        ),
+      ),
+    );
+    _showSnackBar('\u68cb\u8c31\u5df2\u590d\u5236');
+  }
+
+  Future<void> _pastePositionOrGame() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text;
+    if (text == null || text.trim().isEmpty) {
+      _showSnackBar('\u526a\u8d34\u677f\u4e3a\u7a7a');
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          content: const Text(
+            '\u7c98\u8d34\u5c40\u9762\u4ee3\u7801\u5c06\u4e22\u5931\u5f53\u524d\u5c40\u9762\uff0c'
+            '\u786e\u5b9e\u8981\u7c98\u8d34\u5c40\u9762\u4ee3\u7801\u5230\u5f53\u524d\u68cb\u76d8\u5417',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('\u53d6\u6d88'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('\u786e\u5b9a'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!mounted || confirmed != true) {
+      return;
+    }
+
+    try {
+      final result = ClipboardRecordCodec.parsePasteText(text);
+      if (_analysisController.state.enabled) {
+        _analysisController.stopAnalysis();
+      }
+      _gameRecordController.replaceCurrent(result.record);
+      _afterRecordPositionChanged(updateAnalysis: false);
+      _showSnackBar('\u5c40\u9762\u5df2\u7c98\u8d34');
+    } on FormatException catch (error) {
+      _showSnackBar(
+        '\u65e0\u6cd5\u89e3\u6790\u526a\u8d34\u677f\uff1a${error.message}',
+      );
+    }
+  }
+
+  Future<void> _saveCurrentGame() async {
+    await _gameRecordController.saveCurrent();
+    _showSnackBar('\u68cb\u8c31\u5df2\u4fdd\u5b58');
+  }
+
+  Future<void> _openGameRecordLibrary() async {
+    await _gameRecordController.load();
+    if (!mounted) {
+      return;
+    }
+
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (routeContext) {
+          return GameRecordLibraryScreen(
+            savedRecords: _gameRecordController.state.savedRecords,
+            historyRecords: _gameRecordController.state.historyRecords,
+            onOpen: (collection, id) {
+              unawaited(_loadRecordFromLibrary(routeContext, collection, id));
+            },
+            onRename: (collection, id, title) async {
+              await _gameRecordController.renameRecord(
+                collection: collection,
+                id: id,
+                title: title,
+              );
+            },
+            onDelete: (collection, id) async {
+              await _gameRecordController.deleteRecord(
+                collection: collection,
+                id: id,
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _loadRecordFromLibrary(
+    BuildContext routeContext,
+    RecordCollection collection,
+    String id,
+  ) async {
+    await _gameRecordController.loadRecord(collection: collection, id: id);
+    if (!mounted) {
+      return;
+    }
+    Navigator.of(routeContext).pop();
+    _afterRecordPositionChanged(updateAnalysis: false);
+    _showSnackBar('\u68cb\u8c31\u5df2\u7ecf\u6253\u5f00');
+  }
+
+  void _showSnackBar(String message) {
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _handleSquareTap(BoardSquare square) {
@@ -661,64 +869,41 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       return;
     }
 
-    final nextPosition = _position.movePiece(from, to);
-    _recordPosition(nextPosition, lastMoveFromSquare: from, lastMoveSquare: to);
+    _recordMove(from, to);
   }
 
   void _goToPreviousPosition() {
-    _goToHistoryIndex(_historyIndex - 1);
+    if (!_gameRecordController.state.canGoPrevious) {
+      return;
+    }
+    _gameRecordController.goPrevious();
+    _afterRecordPositionChanged();
   }
 
   void _goToNextPosition() {
-    _goToHistoryIndex(_historyIndex + 1);
-  }
-
-  void _goToHistoryIndex(int index) {
-    if (index < 0 || index >= _history.length) {
+    if (!_gameRecordController.state.canGoNext) {
       return;
     }
-
-    final nextPosition = _history[index];
-    final nextFen = FenCodec.write(nextPosition);
-    setState(() {
-      _position = nextPosition;
-      _historyIndex = index;
-      _selectedSquare = null;
-      _lastMoveFromSquare = null;
-      _lastMoveSquare = null;
-      _variationCursor = 1;
-      _lastEngineMoveFen = null;
-    });
-
-    if (_analysisController.state.enabled) {
-      _analysisController.updatePosition(nextFen);
-    }
-    unawaited(_ensureEngineAnalysis());
+    _gameRecordController.goNext();
+    _afterRecordPositionChanged();
   }
 
-  void _recordPosition(
-    PositionState nextPosition, {
+  void _recordMove(
+    BoardSquare from,
+    BoardSquare to, {
     bool updateAnalysis = true,
-    BoardSquare? lastMoveFromSquare,
-    BoardSquare? lastMoveSquare,
   }) {
+    final uci = UciMove(from: from, to: to).toString();
+    _gameRecordController.recordMove(uci);
+    final nextPosition = _gameRecordController.state.currentPosition;
     final nextFen = FenCodec.write(nextPosition);
-    final currentFen = FenCodec.write(_history[_historyIndex]);
     setState(() {
       _position = nextPosition;
       _selectedSquare = null;
-      _lastMoveFromSquare = lastMoveFromSquare;
-      _lastMoveSquare = lastMoveSquare;
+      _lastMoveFromSquare = from;
+      _lastMoveSquare = to;
       _variationCursor = 1;
       _lastEngineMoveFen = null;
-      if (nextFen != currentFen) {
-        _history = [
-          for (var index = 0; index <= _historyIndex; index += 1)
-            _history[index],
-          nextPosition,
-        ];
-        _historyIndex = _history.length - 1;
-      }
     });
 
     if (updateAnalysis && _analysisController.state.enabled) {
@@ -727,6 +912,66 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     if (updateAnalysis) {
       unawaited(_ensureEngineAnalysis());
     }
+  }
+
+  void _afterRecordPositionChanged({bool updateAnalysis = true}) {
+    final nextPosition = _gameRecordController.state.currentPosition;
+    final currentMove = _gameRecordController.state.currentNode.parsedMove;
+    final nextFen = FenCodec.write(nextPosition);
+    setState(() {
+      _position = nextPosition;
+      _selectedSquare = null;
+      _lastMoveFromSquare = currentMove?.from;
+      _lastMoveSquare = currentMove?.to;
+      _variationCursor = 1;
+      _lastEngineMoveFen = null;
+    });
+
+    if (updateAnalysis && _analysisController.state.enabled) {
+      _analysisController.updatePosition(nextFen);
+    }
+    if (updateAnalysis) {
+      unawaited(_ensureEngineAnalysis());
+    }
+  }
+
+  void _replaceCurrentPosition(
+    PositionState position, {
+    bool updateAnalysis = true,
+  }) {
+    _gameRecordController.replaceCurrent(
+      GameRecordTree.initial(position).record,
+    );
+    setState(() {
+      _position = position;
+      _selectedSquare = null;
+      _lastMoveFromSquare = null;
+      _lastMoveSquare = null;
+      _variationCursor = 1;
+      _lastEngineMoveFen = null;
+    });
+
+    final nextFen = FenCodec.write(position);
+    if (updateAnalysis && _analysisController.state.enabled) {
+      _analysisController.updatePosition(nextFen);
+    }
+    if (updateAnalysis) {
+      unawaited(_ensureEngineAnalysis());
+    }
+  }
+
+  void _goToRecordNode(String nodeId) {
+    _gameRecordController.goToNode(nodeId);
+    _afterRecordPositionChanged();
+  }
+
+  void _goToRecordBranch(String nodeId) {
+    _gameRecordController.goToNode(nodeId);
+    _afterRecordPositionChanged();
+  }
+
+  void _updateRecordComment(String comment) {
+    _gameRecordController.updateComment(comment);
   }
 
   void _applyQuickMove() {
@@ -768,11 +1013,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         );
         return;
       }
-      _recordPosition(
-        _position.movePiece(move.from, move.to),
-        lastMoveFromSquare: move.from,
-        lastMoveSquare: move.to,
-      );
+      _recordMove(move.from, move.to);
     } on FormatException {
       _showAnalysisError('\u5019\u9009\u62db\u683c\u5f0f\u9519\u8bef');
     }
@@ -831,11 +1072,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           !MoveRules.isLegalMove(_position, move.from, move.to)) {
         return false;
       }
-      _recordPosition(
-        _position.movePiece(move.from, move.to),
-        lastMoveFromSquare: move.from,
-        lastMoveSquare: move.to,
-      );
+      _recordMove(move.from, move.to);
       return true;
     } on FormatException {
       return false;

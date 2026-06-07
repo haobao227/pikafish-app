@@ -352,7 +352,7 @@ void main() {
     expect(find.text('\u8fde\u63a5'), findsOneWidget);
     expect(find.text('\u8fde\u63a5\u8bca\u65ad'), findsOneWidget);
     expect(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f >'), findsOneWidget);
-    expect(find.text('\u5c40\u9762 & \u68cb\u8c31'), findsOneWidget);
+    expect(find.text('\u5c40\u9762 & \u68cb\u8c31 >'), findsOneWidget);
     expect(find.text('\u91cd\u65b0\u5f00\u59cb'), findsWidgets);
     expect(find.text('Language'), findsOneWidget);
   });
@@ -923,7 +923,10 @@ void main() {
 
     expect(localFactoryCalls, greaterThan(0));
     expect(tester.takeException(), isNull);
-    expect(localClient.connectAttempts, contains(Uri.parse('local://pikafish')));
+    expect(
+      localClient.connectAttempts,
+      contains(Uri.parse('local://pikafish')),
+    );
     expect(localClient.connectedUri, Uri.parse('local://pikafish'));
     expect(localClient.commands.single['type'], 'start_analysis');
   });
@@ -1246,10 +1249,7 @@ Offset _boardPoint(WidgetTester tester, BoardSquare square) {
   return topLeft + layout.intersection(square.file, square.rank);
 }
 
-Future<void> _pumpUntil(
-  WidgetTester tester,
-  bool Function() condition,
-) async {
+Future<void> _pumpUntil(WidgetTester tester, bool Function() condition) async {
   for (var index = 0; index < 100; index += 1) {
     if (condition()) {
       return;

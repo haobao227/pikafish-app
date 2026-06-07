@@ -12,6 +12,13 @@ enum AnalysisToolbarMenuAction {
   localEngineDiagnostics,
   otherSettings,
   editPosition,
+  gameRecordMenu,
+  copyPosition,
+  copyGame,
+  pastePositionOrGame,
+  gameRecords,
+  openGame,
+  saveGame,
   toolbarResetPosition,
   toolbarEnginePlayRed,
   toolbarEnginePlayBlack,
@@ -293,20 +300,52 @@ class _SettingsMenuButton extends StatelessWidget {
           ],
           child: const Text('\u5de5\u5177\u680f >'),
         ),
-        _disabledItem(
-          Icons.description_outlined,
-          '\u5c40\u9762 & \u68cb\u8c31',
+        SubmenuButton(
+          leadingIcon: const Icon(Icons.description_outlined),
+          menuChildren: [
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.edit_square),
+              onPressed: () =>
+                  onSelected(AnalysisToolbarMenuAction.editPosition),
+              child: const Text('\u7f16\u8f91\u5c40\u9762'),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.copy_outlined),
+              onPressed: () =>
+                  onSelected(AnalysisToolbarMenuAction.copyPosition),
+              child: const Text('\u590d\u5236\u5c40\u9762'),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.copy_all_outlined),
+              onPressed: () => onSelected(AnalysisToolbarMenuAction.copyGame),
+              child: const Text('\u590d\u5236\u68cb\u8c31'),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.paste_outlined),
+              onPressed: () =>
+                  onSelected(AnalysisToolbarMenuAction.pastePositionOrGame),
+              child: const Text('\u7c98\u8d34 \u5c40\u9762/\u68cb\u8c31'),
+            ),
+            const Divider(height: 1),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.history),
+              onPressed: () =>
+                  onSelected(AnalysisToolbarMenuAction.gameRecords),
+              child: const Text('\u5bf9\u5c40\u8bb0\u5f55'),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.folder_open_outlined),
+              onPressed: () => onSelected(AnalysisToolbarMenuAction.openGame),
+              child: const Text('\u6253\u5f00\u68cb\u8c31'),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.save_outlined),
+              onPressed: () => onSelected(AnalysisToolbarMenuAction.saveGame),
+              child: const Text('\u4fdd\u5b58\u68cb\u8c31'),
+            ),
+          ],
+          child: const Text('\u5c40\u9762 & \u68cb\u8c31 >'),
         ),
-        const Divider(height: 1),
-        _disabledItem(Icons.copy_outlined, '\u590d\u5236\u5c40\u9762'),
-        _disabledItem(Icons.copy_all_outlined, '\u590d\u5236\u68cb\u8c31'),
-        _disabledItem(
-          Icons.paste_outlined,
-          '\u7c98\u8d34 \u5c40\u9762/\u68cb\u8c31',
-        ),
-        _disabledItem(Icons.history, '\u5bf9\u5c40\u8bb0\u5f55'),
-        _disabledItem(Icons.folder_open_outlined, '\u6253\u5f00\u68cb\u8c31'),
-        _disabledItem(Icons.save_outlined, '\u4fdd\u5b58\u68cb\u8c31'),
         const Divider(height: 1),
         MenuItemButton(
           leadingIcon: const Icon(Icons.note_add_outlined),

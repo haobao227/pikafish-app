@@ -54,14 +54,17 @@ class GameRecordController extends ChangeNotifier {
   }
 
   Future<void> resetTo(PositionState position) async {
-    if (!_state.tree.isEmpty) {
-      await _repository.saveHistory(_state.tree.record);
-    }
+    final previousTree = _state.tree;
     _state = GameRecordState(
       tree: GameRecordTree.initial(position),
       savedRecords: _state.savedRecords,
       historyRecords: _state.historyRecords,
     );
+    notifyListeners();
+
+    if (!previousTree.isEmpty) {
+      await _repository.saveHistory(previousTree.record);
+    }
     await _reloadCollections();
     notifyListeners();
   }
