@@ -142,6 +142,12 @@ class GameRecordTree {
     );
   }
 
+  GameRecordTree rename(String title) {
+    return GameRecordTree(
+      record.copyWith(title: title, updatedAt: DateTime.now()),
+    );
+  }
+
   GameNode? _existingChildForMove(GameNode parent, String uci) {
     for (final childId in parent.children) {
       final child = nodeById(childId);
