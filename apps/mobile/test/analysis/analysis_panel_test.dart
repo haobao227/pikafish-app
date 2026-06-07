@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/features/analysis/domain/analysis_state.dart';
 import 'package:pikafish_mobile/features/analysis/domain/move_line.dart';
 import 'package:pikafish_mobile/features/analysis/presentation/analysis_panel.dart';
+import 'package:pikafish_mobile/features/board/domain/fen_codec.dart';
+import 'package:pikafish_mobile/features/game_record/application/game_record_state.dart';
+import 'package:pikafish_mobile/features/game_record/domain/game_record_tree.dart';
 
 void main() {
   testWidgets('empty analysis state shows placeholders and no null text', (
@@ -141,6 +144,36 @@ void main() {
 
     expect(find.text('\u5206\u6790\u9519\u8bef'), findsOneWidget);
     expect(find.text('\u5f15\u64ce\u8fde\u63a5\u65ad\u5f00'), findsOneWidget);
+  });
+
+  testWidgets('shows game record navigation when record state is provided', (
+    tester,
+  ) async {
+    const startFen =
+        'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
+    final recordState = GameRecordState(
+      tree: GameRecordTree.initial(FenCodec.parse(startFen)).addMove('h2e2'),
+      savedRecords: const [],
+      historyRecords: const [],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnalysisPanel(
+            state: AnalysisState.initial(),
+            recordState: recordState,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('\u5bfc\u822a'));
+    await tester.pump();
+
+    expect(find.text('开始 (0)'), findsOneWidget);
+    expect(find.textContaining('炮二平五'), findsOneWidget);
+    expect(find.text('\u6700\u4f73\u7ebf\u8def'), findsNothing);
   });
 
   testWidgets('compact thinking list keeps summary dense and trims move text', (

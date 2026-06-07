@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../game_record/application/game_record_state.dart';
+import '../../game_record/presentation/game_record_navigation_view.dart';
 import '../domain/analysis_state.dart';
 import 'analysis_error_banner.dart';
 import 'analysis_status_bar.dart';
@@ -10,9 +12,21 @@ import 'thinking_analysis_view.dart';
 import 'time_usage_view.dart';
 
 class AnalysisPanel extends StatefulWidget {
-  const AnalysisPanel({super.key, required this.state, this.compact = false});
+  const AnalysisPanel({
+    super.key,
+    required this.state,
+    this.recordState,
+    this.onRecordNodeSelected,
+    this.onRecordBranchSelected,
+    this.onRecordCommentChanged,
+    this.compact = false,
+  });
 
   final AnalysisState state;
+  final GameRecordState? recordState;
+  final ValueChanged<String>? onRecordNodeSelected;
+  final ValueChanged<String>? onRecordBranchSelected;
+  final ValueChanged<String>? onRecordCommentChanged;
   final bool compact;
 
   @override
@@ -69,10 +83,23 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
     return switch (_selectedTab) {
       _AnalysisPanelTab.thinking => ThinkingAnalysisView(state: state),
       _AnalysisPanelTab.book => OpeningBookView(state: state),
-      _AnalysisPanelTab.navigation => NavigationView(state: state),
+      _AnalysisPanelTab.navigation => _buildNavigationView(),
       _AnalysisPanelTab.trend => ScoreTrendView(state: state),
       _AnalysisPanelTab.time => TimeUsageView(state: state),
     };
+  }
+
+  Widget _buildNavigationView() {
+    final recordState = widget.recordState;
+    if (recordState == null) {
+      return NavigationView(state: state);
+    }
+    return GameRecordNavigationView(
+      tree: recordState.tree,
+      onSelectNode: widget.onRecordNodeSelected ?? (_) {},
+      onSelectBranch: widget.onRecordBranchSelected ?? (_) {},
+      onCommentChanged: widget.onRecordCommentChanged ?? (_) {},
+    );
   }
 }
 
