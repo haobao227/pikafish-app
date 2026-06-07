@@ -48,7 +48,17 @@ List<String> pvToChineseMoves(String fen, List<String> pv) {
   return List<String>.unmodifiable(moves);
 }
 
-_ConvertedMove? _moveToChinese(PositionState position, String moveText) {
+ChineseConvertedMove uciMoveToChinese(PositionState position, String moveText) {
+  final converted = _moveToChinese(position, moveText);
+  if (converted == null) {
+    throw FormatException(
+      'Cannot convert UCI move to Chinese notation: $moveText',
+    );
+  }
+  return converted;
+}
+
+ChineseConvertedMove? _moveToChinese(PositionState position, String moveText) {
   late UciMove move;
   try {
     move = UciMove.parse(moveText);
@@ -65,8 +75,9 @@ _ConvertedMove? _moveToChinese(PositionState position, String moveText) {
   final action = _moveAction(piece, move.from, move.to);
   final suffix = _moveSuffix(piece, move.from, move.to);
 
-  return _ConvertedMove(
+  return ChineseConvertedMove(
     notation: '$prefix$action$suffix',
+    move: move,
     position: position.movePiece(move.from, move.to),
   );
 }
@@ -163,9 +174,14 @@ List<BoardSquare> _sameRolePiecesOnFile(
   return squares;
 }
 
-class _ConvertedMove {
-  const _ConvertedMove({required this.notation, required this.position});
+class ChineseConvertedMove {
+  const ChineseConvertedMove({
+    required this.notation,
+    required this.move,
+    required this.position,
+  });
 
   final String notation;
+  final UciMove move;
   final PositionState position;
 }

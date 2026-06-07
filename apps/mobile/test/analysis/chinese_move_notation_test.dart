@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/features/analysis/data/chinese_move_notation.dart';
+import 'package:pikafish_mobile/features/board/domain/fen_codec.dart';
+import 'package:pikafish_mobile/features/board/domain/position_state.dart';
 
 void main() {
   group('pvToChineseMoves', () {
@@ -29,6 +31,17 @@ void main() {
 
     test('falls back to UCI text for malformed or unplayable moves', () {
       expect(pvToChineseMoves(startFen, ['zzzz', 'a4a5']), ['zzzz', 'a4a5']);
+    });
+
+    test('converts one UCI move and returns the resulting position', () {
+      final position = FenCodec.parse(startFen);
+
+      final converted = uciMoveToChinese(position, 'h2e2');
+
+      expect(converted.notation, '炮二平五');
+      expect(converted.move.toString(), 'h2e2');
+      expect(converted.position.sideToMove, SideToMove.black);
+      expect(converted.position.pieceAt(4, 7)?.code, 'rc');
     });
   });
 }

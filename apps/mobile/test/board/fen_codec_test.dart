@@ -51,6 +51,23 @@ void main() {
       expect(FenCodec.write(position), '9/9/9/9/9/9/9/9/9/9 b');
     });
 
+    test('parses full six-field FEN while preserving board and side', () {
+      final position = FenCodec.parse(
+        'rnbakabr1/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C1N2/9/RNBAKAB1R w - - 4 3',
+      );
+
+      expect(position.sideToMove, SideToMove.red);
+      expect(position.pieceAt(0, 0)?.code, 'br');
+      expect(position.pieceAt(6, 2)?.code, 'bn');
+      expect(FenCodec.write(position), contains(' w'));
+    });
+
+    test('writes full clipboard FEN with default counters', () {
+      final position = FenCodec.parse(startingFen);
+
+      expect(FenCodec.writeFull(position), '$startingFen - - 0 1');
+    });
+
     test('defensively copies and exposes an immutable board view', () {
       final sourceBoard = List.generate(
         10,

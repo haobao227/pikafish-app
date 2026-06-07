@@ -7,10 +7,8 @@ class FenCodec {
 
   static PositionState parse(String fen) {
     final fields = fen.trim().split(RegExp(r'\s+'));
-    if (fields.length != 2) {
-      throw const FormatException(
-        'FEN must contain board and side-to-move fields',
-      );
+    if (fields.length != 2 && fields.length != 6) {
+      throw const FormatException('FEN must contain 2 or 6 fields');
     }
 
     final ranks = fields[0].split('/');
@@ -33,6 +31,14 @@ class FenCodec {
       SideToMove.black => 'b',
     };
     return '$boardText $sideText';
+  }
+
+  static String writeFull(
+    PositionState position, {
+    int halfmoveClock = 0,
+    int fullmoveNumber = 1,
+  }) {
+    return '${write(position)} - - $halfmoveClock $fullmoveNumber';
   }
 
   static List<Piece?> _parseRank(String rankText) {
