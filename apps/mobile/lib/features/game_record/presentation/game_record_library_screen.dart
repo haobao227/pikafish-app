@@ -32,11 +32,31 @@ class GameRecordLibraryScreen extends StatefulWidget {
 
 class _GameRecordLibraryScreenState extends State<GameRecordLibraryScreen> {
   RecordCollection _collection = RecordCollection.saved;
+  late List<GameRecord> _savedRecords;
+  late List<GameRecord> _historyRecords;
+
+  @override
+  void initState() {
+    super.initState();
+    _savedRecords = List<GameRecord>.of(widget.savedRecords);
+    _historyRecords = List<GameRecord>.of(widget.historyRecords);
+  }
+
+  @override
+  void didUpdateWidget(GameRecordLibraryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.savedRecords != widget.savedRecords) {
+      _savedRecords = List<GameRecord>.of(widget.savedRecords);
+    }
+    if (oldWidget.historyRecords != widget.historyRecords) {
+      _historyRecords = List<GameRecord>.of(widget.historyRecords);
+    }
+  }
 
   List<GameRecord> get _records {
     return switch (_collection) {
-      RecordCollection.saved => widget.savedRecords,
-      RecordCollection.history => widget.historyRecords,
+      RecordCollection.saved => _savedRecords,
+      RecordCollection.history => _historyRecords,
     };
   }
 
@@ -112,11 +132,43 @@ class _GameRecordLibraryScreenState extends State<GameRecordLibraryScreen> {
       case RecordOperation.rename:
         final title = await _showRenameDialog(record);
         if (title != null && title.trim().isNotEmpty) {
-          await widget.onRename(_collection, record.id, title.trim());
+          final nextTitle = title.trim();
+          await widget.onRename(_collection, record.id, nextTitle);
+          if (mounted) {
+            setState(() {
+              _replaceRecord(
+                _collection,
+                record.copyWith(title: nextTitle, updatedAt: DateTime.now()),
+              );
+            });
+          }
         }
       case RecordOperation.delete:
         await widget.onDelete(_collection, record.id);
+        if (mounted) {
+          setState(() => _removeRecord(_collection, record.id));
+        }
     }
+  }
+
+  void _replaceRecord(RecordCollection collection, GameRecord record) {
+    final records = _mutableRecords(collection);
+    final index = records.indexWhere((item) => item.id == record.id);
+    if (index == -1) {
+      return;
+    }
+    records[index] = record;
+  }
+
+  void _removeRecord(RecordCollection collection, String id) {
+    _mutableRecords(collection).removeWhere((record) => record.id == id);
+  }
+
+  List<GameRecord> _mutableRecords(RecordCollection collection) {
+    return switch (collection) {
+      RecordCollection.saved => _savedRecords,
+      RecordCollection.history => _historyRecords,
+    };
   }
 
   Future<String?> _showRenameDialog(GameRecord record) {

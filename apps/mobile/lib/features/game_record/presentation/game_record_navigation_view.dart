@@ -19,11 +19,12 @@ class GameRecordNavigationView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final path = _pathToCurrent();
-    final branchParent = _branchParent();
+    final path = tree.activeLine();
+    final branchParent = tree.branchParentForCurrent();
     final branches = branchParent.children
         .map(tree.nodeById)
         .toList(growable: false);
+    final selectedBranchId = tree.selectedBranchForCurrent()?.id;
 
     return SizedBox(
       height: 260,
@@ -47,6 +48,7 @@ class GameRecordNavigationView extends StatelessWidget {
                     tree: tree,
                     branchParent: branchParent,
                     branches: branches,
+                    selectedBranchId: selectedBranchId,
                     onSelectBranch: onSelectBranch,
                     onCommentChanged: onCommentChanged,
                   ),
@@ -59,35 +61,6 @@ class GameRecordNavigationView extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  List<GameNode> _pathToCurrent() {
-    final path = <GameNode>[];
-    var node = tree.currentNode;
-    while (true) {
-      path.add(node);
-      final parentId = node.parentId;
-      if (parentId == null) {
-        break;
-      }
-      node = tree.nodeById(parentId);
-    }
-    return path.reversed.toList(growable: false);
-  }
-
-  GameNode _branchParent() {
-    final current = tree.currentNode;
-    if (current.children.isNotEmpty) {
-      return current;
-    }
-
-    final parentId = current.parentId;
-    if (parentId == null) {
-      return current;
-    }
-
-    final parent = tree.nodeById(parentId);
-    return parent.children.length > 1 ? parent : current;
   }
 }
 
@@ -146,6 +119,7 @@ class _BranchAndCommentPane extends StatelessWidget {
     required this.tree,
     required this.branchParent,
     required this.branches,
+    required this.selectedBranchId,
     required this.onSelectBranch,
     required this.onCommentChanged,
   });
@@ -153,6 +127,7 @@ class _BranchAndCommentPane extends StatelessWidget {
   final GameRecordTree tree;
   final GameNode branchParent;
   final List<GameNode> branches;
+  final String? selectedBranchId;
   final ValueChanged<String> onSelectBranch;
   final ValueChanged<String> onCommentChanged;
 
@@ -176,9 +151,7 @@ class _BranchAndCommentPane extends StatelessWidget {
                   itemCount: branches.length,
                   itemBuilder: (context, index) {
                     final node = branches[index];
-                    final selected =
-                        node.id == branchParent.mainChildId ||
-                        node.id == tree.currentNode.id;
+                    final selected = node.id == selectedBranchId;
                     return _HighlightedRow(
                       selected: selected,
                       child: ListTile(

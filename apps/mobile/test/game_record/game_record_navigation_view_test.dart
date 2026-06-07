@@ -42,4 +42,56 @@ void main() {
     await tester.enterText(find.byType(TextField), '批注');
     expect(comments.last, '批注');
   });
+  testWidgets('keeps future mainline moves visible after moving previous', (
+    tester,
+  ) async {
+    var tree = GameRecordTree.initial(FenCodec.parse(startFen));
+    tree = tree.addMove('h2e2').addMove('h9g7');
+    final futureMoveLabel =
+        '${tree.currentNode.moveText} (${tree.currentNode.ply})';
+    tree = tree.goPrevious();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GameRecordNavigationView(
+            tree: tree,
+            onSelectNode: (_) {},
+            onSelectBranch: (_) {},
+            onCommentChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text(futureMoveLabel), findsOneWidget);
+  });
+
+  testWidgets('highlights only the active branch row', (tester) async {
+    var tree = GameRecordTree.initial(FenCodec.parse(startFen));
+    tree = tree.addMove('h2e2').addMove('h9g7');
+    tree = tree.goPrevious().addMove('b9c7');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GameRecordNavigationView(
+            tree: tree,
+            onSelectNode: (_) {},
+            onSelectBranch: (_) {},
+            onCommentChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    expect(_highlightedRowCount(tester), 2);
+  });
+}
+
+int _highlightedRowCount(WidgetTester tester) {
+  return tester
+      .widgetList<Material>(find.byType(Material))
+      .where((material) => material.color == const Color(0xFFE8E6FF))
+      .length;
 }

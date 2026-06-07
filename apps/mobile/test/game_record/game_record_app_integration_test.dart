@@ -125,6 +125,23 @@ void main() {
 
     expect(controller.state.historyRecords, hasLength(1));
   });
+
+  testWidgets('record branch preview draws an arrow on the board', (
+    tester,
+  ) async {
+    controller.recordMove('h2e2');
+    controller.recordMove('h9g7');
+    controller.goPrevious();
+    controller.recordMove('b9c7');
+    controller.goPrevious();
+
+    await tester.pumpWidget(PikafishApp(gameRecordController: controller));
+    final arrows = _paintedBoardArrows(tester);
+
+    expect(arrows, hasLength(1));
+    expect(arrows.single.from, const BoardSquare(7, 0));
+    expect(arrows.single.to, const BoardSquare(6, 2));
+  });
 }
 
 Future<void> _openGameRecordSubmenu(WidgetTester tester) async {
@@ -170,4 +187,17 @@ Future<void> _runActionAndWait(
   if (!reached && !condition()) {
     fail('Condition was not reached after $maxAttempts attempts');
   }
+}
+
+List<BoardArrow> _paintedBoardArrows(WidgetTester tester) {
+  final painters = tester
+      .widgetList<CustomPaint>(find.byType(CustomPaint))
+      .map((paint) => paint.painter)
+      .whereType<BoardPainter>();
+  for (final painter in painters) {
+    if (!painter.drawBoard && painter.arrows.isNotEmpty) {
+      return painter.arrows;
+    }
+  }
+  return const [];
 }

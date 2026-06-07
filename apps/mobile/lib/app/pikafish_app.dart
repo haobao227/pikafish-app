@@ -228,7 +228,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
               lastMoveSquare: _lastMoveSquare,
               onSquareTap: _handleSquareTap,
               onMoveRequested: _tryMove,
-              arrows: _analysisArrows(analysisState),
+              arrows: _boardArrows(analysisState),
             );
             final panel = _analysisPanel(analysisState, compactPanel);
 
@@ -1241,6 +1241,13 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     };
   }
 
+  List<BoardArrow> _boardArrows(AnalysisState state) {
+    return [
+      ..._analysisArrows(state),
+      if (_recordBranchPreviewArrow() case final arrow?) arrow,
+    ];
+  }
+
   List<BoardArrow> _analysisArrows(AnalysisState state) {
     final boardArrows = <BoardArrow>[];
     final bestLine = _bestEngineLine(state.lines);
@@ -1264,6 +1271,25 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       }
     }
     return boardArrows;
+  }
+
+  BoardArrow? _recordBranchPreviewArrow() {
+    final tree = _gameRecordController.state.tree;
+    final branchParent = tree.branchParentForCurrent();
+    if (branchParent.children.length < 2) {
+      return null;
+    }
+
+    final move = tree.selectedBranchForCurrent()?.parsedMove;
+    if (move == null) {
+      return null;
+    }
+
+    return BoardArrow(
+      from: move.from,
+      to: move.to,
+      color: Color(_settings.ownArrowColorValue),
+    );
   }
 
   int _arrowColorValueForPly(int plyIndex) {

@@ -53,6 +53,63 @@ class GameRecordTree {
 
   bool get canGoNext => currentNode.mainChildId != null;
 
+  List<GameNode> activeLine() {
+    final line = <GameNode>[];
+    var node = currentNode;
+    while (true) {
+      line.add(node);
+      final parentId = node.parentId;
+      if (parentId == null) {
+        break;
+      }
+      node = nodeById(parentId);
+    }
+
+    final orderedLine = line.reversed.toList(growable: true);
+    var tail = currentNode;
+    while (tail.mainChildId != null) {
+      tail = nodeById(tail.mainChildId!);
+      orderedLine.add(tail);
+    }
+    return List.unmodifiable(orderedLine);
+  }
+
+  GameNode branchParentForCurrent() {
+    final current = currentNode;
+    if (current.children.isNotEmpty) {
+      return current;
+    }
+
+    final parentId = current.parentId;
+    if (parentId == null) {
+      return current;
+    }
+
+    final parent = nodeById(parentId);
+    return parent.children.length > 1 ? parent : current;
+  }
+
+  GameNode? selectedBranchForCurrent() {
+    final branchParent = branchParentForCurrent();
+    if (branchParent.children.isEmpty) {
+      return null;
+    }
+
+    final activeBranch = _directChildBelow(
+      ancestor: branchParent,
+      descendant: currentNode,
+    );
+    if (activeBranch != null) {
+      return activeBranch;
+    }
+
+    final mainChildId = branchParent.mainChildId;
+    if (mainChildId == null) {
+      return null;
+    }
+    return nodeById(mainChildId);
+  }
+
   GameNode nodeById(String id) {
     final node = record.nodes[id];
     if (node == null) {
@@ -154,6 +211,20 @@ class GameRecordTree {
       if (child.moveUci == uci) {
         return child;
       }
+    }
+    return null;
+  }
+
+  GameNode? _directChildBelow({
+    required GameNode ancestor,
+    required GameNode descendant,
+  }) {
+    var node = descendant;
+    while (node.parentId != null) {
+      if (node.parentId == ancestor.id) {
+        return node;
+      }
+      node = nodeById(node.parentId!);
     }
     return null;
   }

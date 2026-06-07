@@ -9,7 +9,7 @@ void main() {
     tester,
   ) async {
     final opened = <String>[];
-    final record = _record(id: 'r1', title: '对战 2026-06-06 22.20.10');
+    final record = _record(id: 'r1', title: 'saved-record');
 
     await tester.pumpWidget(
       MaterialApp(
@@ -23,17 +23,18 @@ void main() {
       ),
     );
 
-    expect(find.text('已保存 (Saved)'), findsOneWidget);
-    expect(find.text('对战 2026-06-06 22.20.10.pfc'), findsOneWidget);
+    expect(find.text('saved-record.pfc'), findsOneWidget);
 
-    await tester.tap(find.text('对战 2026-06-06 22.20.10.pfc'));
+    await tester.tap(find.text('saved-record.pfc'));
 
     expect(opened, ['saved:r1']);
   });
 
-  testWidgets('operation menu supports delete', (tester) async {
+  testWidgets('operation menu supports delete and refreshes immediately', (
+    tester,
+  ) async {
     final calls = <String>[];
-    final record = _record(id: 'r1', title: '旧名字');
+    final record = _record(id: 'r1', title: 'old-name');
 
     await tester.pumpWidget(
       MaterialApp(
@@ -51,17 +52,62 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('操作>'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('删除'));
+    await _openOperationSheet(tester);
+    await tester.tap(_operationSheetTiles().at(1));
     await tester.pumpAndSettle();
 
     expect(calls, ['delete:saved:r1']);
+    expect(find.text('old-name.pfc'), findsNothing);
+  });
+
+  testWidgets('operation menu refreshes renamed record immediately', (
+    tester,
+  ) async {
+    final record = _record(id: 'r1', title: 'old-name');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameRecordLibraryScreen(
+          savedRecords: [record],
+          historyRecords: const [],
+          onOpen: (_, _) {},
+          onRename: (_, _, _) async {},
+          onDelete: (_, _) async {},
+        ),
+      ),
+    );
+
+    await _openOperationSheet(tester);
+    await tester.tap(_operationSheetTiles().first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'new-name');
+    final dialogButtons = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextButton),
+    );
+    await tester.tap(dialogButtons.last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('old-name.pfc'), findsNothing);
+    expect(find.text('new-name.pfc'), findsOneWidget);
   });
 }
 
+Future<void> _openOperationSheet(WidgetTester tester) async {
+  await tester.tap(find.byType(TextButton));
+  await tester.pumpAndSettle();
+}
+
+Finder _operationSheetTiles() {
+  return find.descendant(
+    of: find.byType(BottomSheet),
+    matching: find.byType(ListTile),
+  );
+}
+
 GameRecord _record({required String id, required String title}) {
-  const fen = 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
+  const fen =
+      'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
   final now = DateTime(2026, 6, 6, 22, 20, 10);
   const root = GameNode(
     id: 'root',
@@ -70,7 +116,7 @@ GameRecord _record({required String id, required String title}) {
     beforeFen: null,
     afterFen: fen,
     moveUci: null,
-    moveText: '开始',
+    moveText: 'start',
     comment: '',
     children: [],
     mainChildId: null,
