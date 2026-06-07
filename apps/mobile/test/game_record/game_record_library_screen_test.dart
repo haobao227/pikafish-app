@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/features/game_record/domain/game_node.dart';
 import 'package:pikafish_mobile/features/game_record/domain/game_record.dart';
-import 'package:pikafish_mobile/features/game_record/domain/record_collection.dart';
 import 'package:pikafish_mobile/features/game_record/presentation/game_record_library_screen.dart';
 
 void main() {

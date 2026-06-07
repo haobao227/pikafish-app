@@ -729,6 +729,10 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
   Future<void> _pastePositionOrGame() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) {
+      return;
+    }
+
     final text = data?.text;
     if (text == null || text.trim().isEmpty) {
       _showSnackBar('\u526a\u8d34\u677f\u4e3a\u7a7a');
@@ -821,7 +825,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     String id,
   ) async {
     await _gameRecordController.loadRecord(collection: collection, id: id);
-    if (!mounted) {
+    if (!mounted || !routeContext.mounted) {
       return;
     }
     Navigator.of(routeContext).pop();
