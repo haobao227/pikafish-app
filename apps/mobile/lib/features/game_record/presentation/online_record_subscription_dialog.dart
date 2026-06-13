@@ -1,24 +1,35 @@
 import 'package:flutter/material.dart';
 
 import '../data/online_record_repository.dart';
+import '../domain/game_record.dart';
 import '../domain/online_record.dart';
+import '../domain/online_record_download_state.dart';
 
-Future<OnlineRecordSummary?> showOnlineRecordSubscriptionDialog({
-  required BuildContext context,
+Future<OnlineRecordDownloadRequest?> showOnlineRecordSubscriptionDialog(
+  BuildContext context, {
   required OnlineRecordRepository repository,
+  List<GameRecord> savedRecords = const [],
 }) {
-  return showDialog<OnlineRecordSummary>(
+  return showDialog<OnlineRecordDownloadRequest>(
     context: context,
     builder: (context) {
-      return OnlineRecordSubscriptionDialog(repository: repository);
+      return OnlineRecordSubscriptionDialog(
+        repository: repository,
+        savedRecords: savedRecords,
+      );
     },
   );
 }
 
 class OnlineRecordSubscriptionDialog extends StatefulWidget {
-  const OnlineRecordSubscriptionDialog({super.key, required this.repository});
+  const OnlineRecordSubscriptionDialog({
+    super.key,
+    required this.repository,
+    this.savedRecords = const [],
+  });
 
   final OnlineRecordRepository repository;
+  final List<GameRecord> savedRecords;
 
   @override
   State<OnlineRecordSubscriptionDialog> createState() =>
@@ -114,6 +125,7 @@ class _OnlineRecordSubscriptionDialogState
 
         final record = _records[index - 1];
         final selected = _selectedRecord?.id == record.id;
+        final downloadState = _resolveDownloadState(record);
         return ListTile(
           selected: selected,
           selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
@@ -123,7 +135,8 @@ class _OnlineRecordSubscriptionDialogState
           ),
           title: Text(record.title),
           subtitle: Text(
-            'v${record.version} · ${_formatSize(record.sizeBytes)}',
+            'v${record.version} · ${_formatSize(record.sizeBytes)} · '
+            '${_statusDescription(downloadState, record)}',
           ),
           trailing: record.locked ? const Icon(Icons.lock_outline) : null,
           onTap: record.locked
@@ -150,7 +163,7 @@ class _OnlineRecordSubscriptionDialogState
     }
 
     return [
-      TextButton(onPressed: _downloadSelected, child: const Text('下载')),
+      TextButton(onPressed: _submitSelected, child: Text(_selectedActionLabel)),
       TextButton(onPressed: _showSelectedInfo, child: const Text('信息')),
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
@@ -199,13 +212,41 @@ class _OnlineRecordSubscriptionDialogState
     });
   }
 
-  void _downloadSelected() {
+  Future<void> _submitSelected() async {
     final record = _selectedRecord;
     if (record == null) {
       setState(() => _message = '请选择棋谱');
       return;
     }
-    Navigator.of(context).pop(record);
+
+    final downloadState = _resolveDownloadState(record);
+    switch (downloadState.kind) {
+      case OnlineRecordDownloadStateKind.downloaded:
+        setState(() => _message = '棋谱已下载');
+        return;
+      case OnlineRecordDownloadStateKind.updateAvailable:
+        final confirmed = await _confirmUpdate();
+        if (!mounted || !confirmed) {
+          return;
+        }
+        Navigator.of(context).pop(
+          OnlineRecordDownloadRequest(
+            record: record,
+            action: OnlineRecordDownloadAction.update,
+          ),
+        );
+        return;
+      case OnlineRecordDownloadStateKind.notDownloaded:
+        Navigator.of(context).pop(
+          OnlineRecordDownloadRequest(
+            record: record,
+            action: OnlineRecordDownloadAction.download,
+          ),
+        );
+        return;
+      case OnlineRecordDownloadStateKind.locked:
+        return;
+    }
   }
 
   Future<void> _showSelectedInfo() async {
@@ -235,6 +276,76 @@ class _OnlineRecordSubscriptionDialogState
         );
       },
     );
+  }
+
+  String get _selectedActionLabel {
+    final record = _selectedRecord;
+    if (record == null) {
+      return '下载';
+    }
+
+    final downloadState = _resolveDownloadState(record);
+    switch (downloadState.kind) {
+      case OnlineRecordDownloadStateKind.downloaded:
+        return '已下载';
+      case OnlineRecordDownloadStateKind.updateAvailable:
+        return '更新';
+      case OnlineRecordDownloadStateKind.locked:
+        return '已锁定';
+      case OnlineRecordDownloadStateKind.notDownloaded:
+        return '下载';
+    }
+  }
+
+  OnlineRecordDownloadState _resolveDownloadState(OnlineRecordSummary record) {
+    return resolveOnlineRecordDownloadState(
+      record: record,
+      savedRecords: widget.savedRecords,
+    );
+  }
+
+  String _statusDescription(
+    OnlineRecordDownloadState downloadState,
+    OnlineRecordSummary record,
+  ) {
+    switch (downloadState.kind) {
+      case OnlineRecordDownloadStateKind.downloaded:
+        final localVersion = downloadState.localVersion ?? record.version;
+        return '已下载 v$localVersion';
+      case OnlineRecordDownloadStateKind.updateAvailable:
+        final localVersion = downloadState.localVersion;
+        if (localVersion == null) {
+          return '可更新';
+        }
+        return '可更新 v$localVersion -> v${record.version}';
+      case OnlineRecordDownloadStateKind.locked:
+        return '已锁定';
+      case OnlineRecordDownloadStateKind.notDownloaded:
+        return '可下载';
+    }
+  }
+
+  Future<bool> _confirmUpdate() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('更新棋谱'),
+          content: const Text('更新会覆盖本地已保存的这份订阅棋谱，包括你本地修改过的招法和注释。确定要更新吗？'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('更新'),
+            ),
+          ],
+        );
+      },
+    );
+    return confirmed ?? false;
   }
 
   String _formatSize(int bytes) {

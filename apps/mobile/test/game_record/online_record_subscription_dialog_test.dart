@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/features/game_record/data/online_record_repository.dart';
+import 'package:pikafish_mobile/features/game_record/domain/game_record.dart';
 import 'package:pikafish_mobile/features/game_record/domain/online_record.dart';
+import 'package:pikafish_mobile/features/game_record/domain/online_record_download_state.dart';
 import 'package:pikafish_mobile/features/game_record/presentation/online_record_subscription_dialog.dart';
 
 void main() {
@@ -57,11 +59,11 @@ void main() {
   });
 
   testWidgets('returns selected record when downloading', (tester) async {
-    OnlineRecordSummary? selected;
+    OnlineRecordDownloadRequest? selected;
     await _pumpHost(
       tester,
-      onSelected: (record) {
-        selected = record;
+      onSelected: (request) {
+        selected = request;
       },
     );
     await tester.tap(find.text('open'));
@@ -75,13 +77,101 @@ void main() {
     await tester.tap(find.text('\u4e0b\u8f7d'));
     await tester.pumpAndSettle();
 
-    expect(selected?.id, 'rec-wuliupao-001');
+    expect(selected?.record.id, 'rec-wuliupao-001');
+    expect(selected?.action, OnlineRecordDownloadAction.download);
+  });
+
+  testWidgets('already downloaded record cannot be downloaded again', (
+    tester,
+  ) async {
+    OnlineRecordDownloadRequest? selected;
+    await _pumpHost(
+      tester,
+      savedRecords: [_savedSubscription('rec-wuliupao-001', 1)],
+      onSelected: (request) {
+        selected = request;
+      },
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text('\u4e2d\u5c40-\u4e94\u516d\u70ae\u653b\u6740\u6280\u5de7'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u4e94\u516d\u70ae\u70ae8\u8fdb4\u53d8'));
+    await tester.pump();
+
+    expect(find.textContaining('已下载 v1'), findsOneWidget);
+    expect(find.text('\u5df2\u4e0b\u8f7d'), findsOneWidget);
+
+    await tester.tap(find.text('\u5df2\u4e0b\u8f7d'));
+    await tester.pump();
+
+    expect(find.text('\u68cb\u8c31\u5df2\u4e0b\u8f7d'), findsOneWidget);
+    expect(selected, isNull);
+  });
+
+  testWidgets('update can be canceled before returning a request', (
+    tester,
+  ) async {
+    OnlineRecordDownloadRequest? selected;
+    await _pumpHost(
+      tester,
+      repository: _VersionedOnlineRecordRepository(version: 2),
+      savedRecords: [_savedSubscription('rec-wuliupao-001', 1)],
+      onSelected: (request) {
+        selected = request;
+      },
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('测试分类'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('测试棋谱'));
+    await tester.pump();
+    await tester.tap(find.text('更新'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('更新棋谱'), findsOneWidget);
+
+    await tester.tap(find.text('取消').last);
+    await tester.pumpAndSettle();
+
+    expect(selected, isNull);
+    expect(find.text('测试棋谱'), findsOneWidget);
+  });
+
+  testWidgets('update confirmation returns update request', (tester) async {
+    OnlineRecordDownloadRequest? selected;
+    await _pumpHost(
+      tester,
+      repository: _VersionedOnlineRecordRepository(version: 2),
+      savedRecords: [_savedSubscription('rec-wuliupao-001', 1)],
+      onSelected: (request) {
+        selected = request;
+      },
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('测试分类'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('测试棋谱'));
+    await tester.pump();
+    await tester.tap(find.text('更新'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('更新').last);
+    await tester.pumpAndSettle();
+
+    expect(selected?.record.id, 'rec-wuliupao-001');
+    expect(selected?.action, OnlineRecordDownloadAction.update);
   });
 }
 
 Future<void> _pumpHost(
   WidgetTester tester, {
-  ValueChanged<OnlineRecordSummary>? onSelected,
+  ValueChanged<OnlineRecordDownloadRequest>? onSelected,
+  OnlineRecordRepository? repository,
+  List<GameRecord> savedRecords = const [],
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -90,12 +180,13 @@ Future<void> _pumpHost(
           builder: (context) {
             return TextButton(
               onPressed: () async {
-                final record = await showOnlineRecordSubscriptionDialog(
-                  context: context,
-                  repository: MockOnlineRecordRepository(),
+                final request = await showOnlineRecordSubscriptionDialog(
+                  context,
+                  repository: repository ?? MockOnlineRecordRepository(),
+                  savedRecords: savedRecords,
                 );
-                if (record != null) {
-                  onSelected?.call(record);
+                if (request != null) {
+                  onSelected?.call(request);
                 }
               },
               child: const Text('open'),
@@ -105,4 +196,68 @@ Future<void> _pumpHost(
       ),
     ),
   );
+}
+
+GameRecord _savedSubscription(String remoteRecordId, int remoteVersion) {
+  return GameRecord(
+    id: 'local-$remoteRecordId',
+    title: '本地订阅棋谱',
+    createdAt: DateTime(2026),
+    updatedAt: DateTime(2026),
+    initialFen: 'startpos',
+    rootNodeId: 'root',
+    currentNodeId: 'root',
+    nodes: const {},
+    source: 'subscription',
+    remoteRecordId: remoteRecordId,
+    remoteVersion: remoteVersion,
+  );
+}
+
+class _VersionedOnlineRecordRepository implements OnlineRecordRepository {
+  _VersionedOnlineRecordRepository({required this.version});
+
+  final int version;
+
+  static final _updatedAt = DateTime.parse('2026-06-13T12:00:00+08:00');
+
+  @override
+  Future<List<OnlineRecordCategory>> loadCategories() async {
+    return [
+      OnlineRecordCategory(
+        id: 'cat-test',
+        title: '测试分类',
+        sortOrder: 1,
+        recordCount: 1,
+        accessTier: 'free',
+        entitlementKey: null,
+        locked: false,
+        updatedAt: _updatedAt,
+      ),
+    ];
+  }
+
+  @override
+  Future<List<OnlineRecordSummary>> loadRecords(String categoryId) async {
+    return [
+      OnlineRecordSummary(
+        id: 'rec-wuliupao-001',
+        categoryId: categoryId,
+        title: '测试棋谱',
+        fileName: 'test.pfc',
+        version: version,
+        checksum: 'sha256:test-v$version',
+        sizeBytes: 58320,
+        accessTier: 'free',
+        entitlementKey: null,
+        locked: false,
+        updatedAt: _updatedAt,
+      ),
+    ];
+  }
+
+  @override
+  Future<GameRecord> downloadRecord(String recordId) {
+    throw UnimplementedError();
+  }
 }
