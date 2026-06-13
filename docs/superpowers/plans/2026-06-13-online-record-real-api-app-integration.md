@@ -927,7 +927,7 @@ git commit -m "Wire online subscriptions to HTTP"
 **Files:**
 - Modify: `plan.md`
 
-- [ ] **Step 1: 构建服务端**
+- [x] **Step 1: 构建服务端**
 
 Run:
 
@@ -938,7 +938,7 @@ npm run build
 
 Expected: TypeScript build succeeds.
 
-- [ ] **Step 2: 启动服务端**
+- [x] **Step 2: 启动服务端**
 
 Run:
 
@@ -950,7 +950,7 @@ npm run dev
 
 Expected: server listens on port `8787`.
 
-- [ ] **Step 3: 验证接口**
+- [x] **Step 3: 验证接口**
 
 Run:
 
@@ -962,7 +962,7 @@ curl -H "x-access-key: local-test-key" http://127.0.0.1:8787/api/records/records
 
 Expected: first two responses contain `"ok":true`; download response contains `"format":"pikafish.pfc"`.
 
-- [ ] **Step 4: 构建 APK**
+- [x] **Step 4: 构建 APK**
 
 Run:
 
@@ -987,7 +987,7 @@ On emulator:
 7. 打开 `局面 & 棋谱 -> 打开棋谱 -> 已保存`。
 8. 看到下载的棋谱。
 
-- [ ] **Step 6: 更新计划清单**
+- [x] **Step 6: 更新计划清单**
 
 Modify `plan.md`:
 
@@ -999,7 +999,7 @@ Modify `plan.md`:
 - ❌ 线上订阅账号权限校验
 ```
 
-- [ ] **Step 7: 最终验证并提交**
+- [x] **Step 7: 最终验证并提交**
 
 Run:
 
