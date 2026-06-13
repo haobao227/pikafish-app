@@ -918,21 +918,24 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   }
 
   Future<void> _openOnlineSubscriptions() async {
-    final selected = await showOnlineRecordSubscriptionDialog(
+    final request = await showOnlineRecordSubscriptionDialog(
       context: context,
       repository: _onlineRecordRepository,
+      savedRecords: _gameRecordController.state.savedRecords,
     );
-    if (!mounted || selected == null) {
+    if (!mounted || request == null) {
       return;
     }
 
     try {
-      final record = await _onlineRecordRepository.downloadRecord(selected.id);
+      final record = await _onlineRecordRepository.downloadRecord(
+        request.record.id,
+      );
       await _gameRecordController.saveDownloadedSubscription(record);
       if (!mounted) {
         return;
       }
-      _showSnackBar('棋谱已保存');
+      _showSnackBar(request.isUpdate ? '棋谱已更新' : '棋谱已保存');
     } on OnlineRecordHttpException catch (error) {
       _showSnackBar(_onlineRecordErrorMessage(error.code));
     } on FormatException {

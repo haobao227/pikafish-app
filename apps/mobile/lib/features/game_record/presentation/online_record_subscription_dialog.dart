@@ -5,8 +5,8 @@ import '../domain/game_record.dart';
 import '../domain/online_record.dart';
 import '../domain/online_record_download_state.dart';
 
-Future<OnlineRecordDownloadRequest?> showOnlineRecordSubscriptionDialog(
-  BuildContext context, {
+Future<OnlineRecordDownloadRequest?> showOnlineRecordSubscriptionDialog({
+  required BuildContext context,
   required OnlineRecordRepository repository,
   List<GameRecord> savedRecords = const [],
 }) {
