@@ -1,51 +1,53 @@
-# Online Record Download Version Experience Implementation Plan
+# 线上订阅棋谱下载体验和版本机制实现计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **给后续执行者的说明：** 执行本计划时，推荐使用 `superpowers:subagent-driven-development`，也可以使用 `superpowers:executing-plans`。请按任务逐项执行，每个任务完成后运行对应测试并提交。
 
-**Goal:** Add App-side online record download state, duplicate prevention, update-only-when-version-is-newer behavior, update overwrite confirmation, and retry UI for subscription loading failures.
+**目标：** 给 App 端线上订阅棋谱补上下载状态、重复下载拦截、版本更新、更新覆盖提醒和加载失败重试。
 
-**Architecture:** Add a small domain helper that compares `OnlineRecordSummary` with local saved `GameRecord` subscription metadata. Keep the subscription dialog responsible for list loading, state display, update confirmation, and returning a download/update request; keep `_AnalysisHome` responsible for calling the repository and saving the downloaded `.pfc`.
+**架构：** 新增一个纯领域层状态判断模块，用线上棋谱 `OnlineRecordSummary` 和本地已保存 `GameRecord` 的订阅元数据进行比较。订阅弹窗只负责加载列表、展示状态、更新确认并返回下载/更新请求；主界面继续负责真正下载 `.pfc` 并保存到本地。
 
-**Tech Stack:** Flutter, Dart 3.12, `flutter_test`, existing `OnlineRecordRepository`, `GameRecordController`, and `.pfc` record metadata.
-
----
-
-## File Structure
-
-- Create `apps/mobile/lib/features/game_record/domain/online_record_download_state.dart`
-  - Defines `OnlineRecordDownloadAction`, `OnlineRecordDownloadStateKind`, `OnlineRecordDownloadState`, `OnlineRecordDownloadRequest`.
-  - Exposes `resolveOnlineRecordDownloadState` for pure status calculation.
-- Create `apps/mobile/test/game_record/online_record_download_state_test.dart`
-  - Covers locked, not downloaded, downloaded, and update-available rules.
-- Modify `apps/mobile/lib/features/game_record/presentation/online_record_subscription_dialog.dart`
-  - Return `OnlineRecordDownloadRequest?` instead of `OnlineRecordSummary?`.
-  - Accept local `savedRecords`.
-  - Render state labels and disable duplicate downloads.
-  - Confirm before update.
-  - Render load failures and retry buttons.
-- Modify `apps/mobile/test/game_record/online_record_subscription_dialog_test.dart`
-  - Update existing expectations for the new return type.
-  - Add downloaded/update/confirm/cancel/retry coverage.
-- Modify `apps/mobile/lib/app/pikafish_app.dart`
-  - Pass `savedRecords` into the dialog.
-  - Download by `request.record.id`.
-  - Show different success messages for download and update.
-- Modify `apps/mobile/test/game_record/game_record_app_integration_test.dart`
-  - Cover same-version duplicate prevention and higher-version overwrite.
-- Modify `plan.md`
-  - Mark this phase as completed and keep remaining expansion items visible.
+**技术栈：** Flutter、Dart 3.12、`flutter_test`、现有 `OnlineRecordRepository`、`GameRecordController` 和 `.pfc` 棋谱元数据。
 
 ---
 
-### Task 1: Add Pure Download State Model
+## 文件结构
 
-**Files:**
-- Create: `D:\js\pikafish_app\apps\mobile\lib\features\game_record\domain\online_record_download_state.dart`
-- Create: `D:\js\pikafish_app\apps\mobile\test\game_record\online_record_download_state_test.dart`
+- 新增 `apps/mobile/lib/features/game_record/domain/online_record_download_state.dart`
+  - 定义 `OnlineRecordDownloadAction`、`OnlineRecordDownloadStateKind`、`OnlineRecordDownloadState`、`OnlineRecordDownloadRequest`。
+  - 提供 `resolveOnlineRecordDownloadState`，用于纯函数判断线上棋谱在本机的下载状态。
+- 新增 `apps/mobile/test/game_record/online_record_download_state_test.dart`
+  - 覆盖“已锁定、未下载、已下载、可更新”四类规则。
+- 修改 `apps/mobile/lib/features/game_record/presentation/online_record_subscription_dialog.dart`
+  - 返回 `OnlineRecordDownloadRequest?`，不再直接返回 `OnlineRecordSummary?`。
+  - 接收本地 `savedRecords`。
+  - 展示下载状态，禁止同版本重复下载。
+  - 更新前弹窗提醒覆盖本地修改。
+  - 分类和棋谱列表加载失败时显示重试入口。
+- 修改 `apps/mobile/test/game_record/online_record_subscription_dialog_test.dart`
+  - 更新现有测试的返回类型。
+  - 增加“已下载、可更新、确认更新、取消更新、加载失败重试”测试。
+- 修改 `apps/mobile/lib/app/pikafish_app.dart`
+  - 调用订阅弹窗时传入 `savedRecords`。
+  - 根据请求类型显示“棋谱已保存”或“棋谱已更新”。
+- 修改 `apps/mobile/test/game_record/game_record_app_integration_test.dart`
+  - 覆盖同版本不重复下载。
+  - 覆盖线上高版本更新后覆盖本地同一条记录。
+- 修改 `plan.md`
+  - 标记本阶段完成项。
+  - 保留后续扩展项。
 
-- [ ] **Step 1: Write the failing state tests**
+---
 
-Create `D:\js\pikafish_app\apps\mobile\test\game_record\online_record_download_state_test.dart`:
+## 任务 1：新增下载状态模型
+
+**文件：**
+
+- 新增：`D:\js\pikafish_app\apps\mobile\lib\features\game_record\domain\online_record_download_state.dart`
+- 新增：`D:\js\pikafish_app\apps\mobile\test\game_record\online_record_download_state_test.dart`
+
+### 步骤 1：先写失败测试
+
+创建 `D:\js\pikafish_app\apps\mobile\test\game_record\online_record_download_state_test.dart`：
 
 ```dart
 import 'package:flutter_test/flutter_test.dart';
@@ -83,7 +85,9 @@ void main() {
   test('same version local copy is already downloaded', () {
     final state = resolveOnlineRecordDownloadState(
       record: _summary(id: 'remote-1', version: 2),
-      savedRecords: [_saved(remoteRecordId: 'remote-1', remoteVersion: 2, now: now)],
+      savedRecords: [
+        _saved(remoteRecordId: 'remote-1', remoteVersion: 2, now: now),
+      ],
     );
 
     expect(state.kind, OnlineRecordDownloadStateKind.downloaded);
@@ -96,7 +100,9 @@ void main() {
   test('lower online version is treated as already downloaded', () {
     final state = resolveOnlineRecordDownloadState(
       record: _summary(id: 'remote-1', version: 1),
-      savedRecords: [_saved(remoteRecordId: 'remote-1', remoteVersion: 2, now: now)],
+      savedRecords: [
+        _saved(remoteRecordId: 'remote-1', remoteVersion: 2, now: now),
+      ],
     );
 
     expect(state.kind, OnlineRecordDownloadStateKind.downloaded);
@@ -108,7 +114,9 @@ void main() {
   test('higher online version is updateable', () {
     final state = resolveOnlineRecordDownloadState(
       record: _summary(id: 'remote-1', version: 3),
-      savedRecords: [_saved(remoteRecordId: 'remote-1', remoteVersion: 2, now: now)],
+      savedRecords: [
+        _saved(remoteRecordId: 'remote-1', remoteVersion: 2, now: now),
+      ],
     );
 
     expect(state.kind, OnlineRecordDownloadStateKind.updateAvailable);
@@ -164,20 +172,18 @@ GameRecord _saved({
 }
 ```
 
-- [ ] **Step 2: Run the new test to verify it fails**
-
-Run:
+### 步骤 2：运行测试，确认当前失败
 
 ```powershell
 cd D:\js\pikafish_app\apps\mobile
 flutter test test/game_record/online_record_download_state_test.dart
 ```
 
-Expected: FAIL because `online_record_download_state.dart` does not exist.
+预期：失败，因为 `online_record_download_state.dart` 还不存在。
 
-- [ ] **Step 3: Implement the state model**
+### 步骤 3：实现状态模型
 
-Create `D:\js\pikafish_app\apps\mobile\lib\features\game_record\domain\online_record_download_state.dart`:
+创建 `D:\js\pikafish_app\apps\mobile\lib\features\game_record\domain\online_record_download_state.dart`：
 
 ```dart
 import 'game_record.dart';
@@ -211,11 +217,11 @@ class OnlineRecordDownloadState {
 
   factory OnlineRecordDownloadState.downloaded({required int localVersion}) {
     return OnlineRecordDownloadState._(
-        kind: OnlineRecordDownloadStateKind.downloaded,
-        primaryLabel: '已下载',
-        description: '已下载 v$localVersion',
-        localVersion: localVersion,
-      );
+      kind: OnlineRecordDownloadStateKind.downloaded,
+      primaryLabel: '已下载',
+      description: '已下载 v$localVersion',
+      localVersion: localVersion,
+    );
   }
 
   factory OnlineRecordDownloadState.updateAvailable({
@@ -223,12 +229,12 @@ class OnlineRecordDownloadState {
     required int onlineVersion,
   }) {
     return OnlineRecordDownloadState._(
-         kind: OnlineRecordDownloadStateKind.updateAvailable,
-         primaryLabel: '更新',
-         description: '可更新 v$localVersion -> v$onlineVersion',
-         action: OnlineRecordDownloadAction.update,
-         localVersion: localVersion,
-       );
+      kind: OnlineRecordDownloadStateKind.updateAvailable,
+      primaryLabel: '更新',
+      description: '可更新 v$localVersion -> v$onlineVersion',
+      action: OnlineRecordDownloadAction.update,
+      localVersion: localVersion,
+    );
   }
 
   const OnlineRecordDownloadState.locked()
@@ -286,38 +292,42 @@ OnlineRecordDownloadState resolveOnlineRecordDownloadState({
 }
 ```
 
-- [ ] **Step 4: Run the state tests**
-
-Run:
+### 步骤 4：再次运行测试
 
 ```powershell
 cd D:\js\pikafish_app\apps\mobile
 flutter test test/game_record/online_record_download_state_test.dart
 ```
 
-Expected: PASS.
+预期：通过。
 
-- [ ] **Step 5: Commit Task 1**
-
-Run:
+### 步骤 5：提交任务 1
 
 ```powershell
 cd D:\js\pikafish_app
 git add -- apps/mobile/lib/features/game_record/domain/online_record_download_state.dart apps/mobile/test/game_record/online_record_download_state_test.dart
-git commit -m "Add online record download state model"
+git commit -m "新增线上棋谱下载状态模型"
 ```
 
 ---
 
-### Task 2: Add Dialog Download State, Update Return Type, and Update Confirmation
+## 任务 2：订阅弹窗接入下载状态和更新确认
 
-**Files:**
-- Modify: `D:\js\pikafish_app\apps\mobile\lib\features\game_record\presentation\online_record_subscription_dialog.dart`
-- Modify: `D:\js\pikafish_app\apps\mobile\test\game_record\online_record_subscription_dialog_test.dart`
+**文件：**
 
-- [ ] **Step 1: Update dialog tests for request return type**
+- 修改：`D:\js\pikafish_app\apps\mobile\lib\features\game_record\presentation\online_record_subscription_dialog.dart`
+- 修改：`D:\js\pikafish_app\apps\mobile\test\game_record\online_record_subscription_dialog_test.dart`
 
-In `D:\js\pikafish_app\apps\mobile\test\game_record\online_record_subscription_dialog_test.dart`, change the host helper to return `OnlineRecordDownloadRequest` and accept saved records:
+### 步骤 1：更新弹窗测试的返回类型
+
+在 `online_record_subscription_dialog_test.dart` 中添加导入：
+
+```dart
+import 'package:pikafish_mobile/features/game_record/domain/game_record.dart';
+import 'package:pikafish_mobile/features/game_record/domain/online_record_download_state.dart';
+```
+
+将 `_pumpHost` 改成：
 
 ```dart
 Future<void> _pumpHost(
@@ -352,14 +362,7 @@ Future<void> _pumpHost(
 }
 ```
 
-Add imports at the top:
-
-```dart
-import 'package:pikafish_mobile/features/game_record/domain/game_record.dart';
-import 'package:pikafish_mobile/features/game_record/domain/online_record_download_state.dart';
-```
-
-Update the final existing test:
+将原来“返回选中棋谱”的测试改成：
 
 ```dart
 testWidgets('returns selected record when downloading', (tester) async {
@@ -386,9 +389,9 @@ testWidgets('returns selected record when downloading', (tester) async {
 });
 ```
 
-- [ ] **Step 2: Add dialog status and update confirmation tests**
+### 步骤 2：增加已下载和更新确认测试
 
-Append these tests to `online_record_subscription_dialog_test.dart`:
+追加以下测试：
 
 ```dart
 testWidgets('already downloaded record cannot be downloaded again', (
@@ -484,7 +487,7 @@ testWidgets('update confirmation returns update request', (tester) async {
 });
 ```
 
-Add these helpers at the bottom of the test file:
+在测试文件底部添加辅助对象：
 
 ```dart
 GameRecord _savedSubscription({
@@ -559,27 +562,25 @@ class _VersionedOnlineRecordRepository implements OnlineRecordRepository {
 }
 ```
 
-- [ ] **Step 3: Run dialog tests to verify failures**
-
-Run:
+### 步骤 3：运行测试，确认当前失败
 
 ```powershell
 cd D:\js\pikafish_app\apps\mobile
 flutter test test/game_record/online_record_subscription_dialog_test.dart
 ```
 
-Expected: FAIL because the dialog still returns `OnlineRecordSummary?`, does not accept `savedRecords`, and does not show update confirmation.
+预期：失败，因为弹窗还没有接入新返回类型和更新确认。
 
-- [ ] **Step 4: Update dialog signature and state**
+### 步骤 4：修改弹窗签名和状态判断
 
-Modify the top of `online_record_subscription_dialog.dart`:
+在 `online_record_subscription_dialog.dart` 顶部增加：
 
 ```dart
 import '../domain/game_record.dart';
 import '../domain/online_record_download_state.dart';
 ```
 
-Change the exported function and widget constructor:
+将 `showOnlineRecordSubscriptionDialog` 和 `OnlineRecordSubscriptionDialog` 改成：
 
 ```dart
 Future<OnlineRecordDownloadRequest?> showOnlineRecordSubscriptionDialog({
@@ -609,7 +610,7 @@ class OnlineRecordSubscriptionDialog extends StatefulWidget {
   final List<GameRecord> savedRecords;
 ```
 
-Add this helper inside `_OnlineRecordSubscriptionDialogState`:
+在 `_OnlineRecordSubscriptionDialogState` 内增加：
 
 ```dart
 OnlineRecordDownloadState _downloadStateFor(OnlineRecordSummary record) {
@@ -620,38 +621,25 @@ OnlineRecordDownloadState _downloadStateFor(OnlineRecordSummary record) {
 }
 ```
 
-- [ ] **Step 5: Render status labels in record rows**
+### 步骤 5：棋谱列表展示下载状态
 
-Inside the record `ListTile` builder, replace the existing subtitle/trailing block with:
+在棋谱 `ListTile` 构建处加入：
 
 ```dart
 final downloadState = _downloadStateFor(record);
-return ListTile(
-  selected: selected,
-  selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
-  leading: Icon(
-    Icons.insert_drive_file_outlined,
-    color: record.locked ? null : Colors.lightGreen,
-  ),
-  title: Text(record.title),
-  subtitle: Text(
-    'v${record.version} · ${_formatSize(record.sizeBytes)} · ${downloadState.description}',
-  ),
-  trailing: record.locked ? const Icon(Icons.lock_outline) : null,
-  onTap: record.locked
-      ? null
-      : () {
-          setState(() {
-            _selectedRecord = record;
-            _message = null;
-          });
-        },
-);
 ```
 
-- [ ] **Step 6: Make the main action label dynamic**
+并将 `subtitle` 改成：
 
-Add:
+```dart
+subtitle: Text(
+  'v${record.version} · ${_formatSize(record.sizeBytes)} · ${downloadState.description}',
+),
+```
+
+### 步骤 6：底部主按钮文案动态变化
+
+增加：
 
 ```dart
 String get _primaryActionLabel {
@@ -663,7 +651,7 @@ String get _primaryActionLabel {
 }
 ```
 
-Change the actions for the record page:
+将棋谱页 actions 改成：
 
 ```dart
 return [
@@ -676,9 +664,9 @@ return [
 ];
 ```
 
-- [ ] **Step 7: Implement duplicate prevention and update confirmation**
+### 步骤 7：实现重复下载拦截和更新确认
 
-Replace `_downloadSelected`:
+将 `_downloadSelected` 改成异步方法：
 
 ```dart
 Future<void> _downloadSelected() async {
@@ -710,7 +698,11 @@ Future<void> _downloadSelected() async {
     OnlineRecordDownloadRequest(record: record, action: action),
   );
 }
+```
 
+新增确认弹窗：
+
+```dart
 Future<bool> _confirmUpdate() async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -737,38 +729,35 @@ Future<bool> _confirmUpdate() async {
 }
 ```
 
-- [ ] **Step 8: Run dialog tests**
-
-Run:
+### 步骤 8：运行弹窗测试
 
 ```powershell
 cd D:\js\pikafish_app\apps\mobile
 flutter test test/game_record/online_record_subscription_dialog_test.dart
 ```
 
-Expected: PASS.
+预期：通过。
 
-- [ ] **Step 9: Commit Task 2**
-
-Run:
+### 步骤 9：提交任务 2
 
 ```powershell
 cd D:\js\pikafish_app
 git add -- apps/mobile/lib/features/game_record/presentation/online_record_subscription_dialog.dart apps/mobile/test/game_record/online_record_subscription_dialog_test.dart
-git commit -m "Add online record download state to dialog"
+git commit -m "订阅弹窗接入下载状态"
 ```
 
 ---
 
-### Task 3: Add Dialog Loading Failure and Retry UI
+## 任务 3：订阅弹窗增加加载失败和重试 UI
 
-**Files:**
-- Modify: `D:\js\pikafish_app\apps\mobile\lib\features\game_record\presentation\online_record_subscription_dialog.dart`
-- Modify: `D:\js\pikafish_app\apps\mobile\test\game_record\online_record_subscription_dialog_test.dart`
+**文件：**
 
-- [ ] **Step 1: Add retry tests for category and record loading**
+- 修改：`D:\js\pikafish_app\apps\mobile\lib\features\game_record\presentation\online_record_subscription_dialog.dart`
+- 修改：`D:\js\pikafish_app\apps\mobile\test\game_record\online_record_subscription_dialog_test.dart`
 
-Append to `online_record_subscription_dialog_test.dart`:
+### 步骤 1：增加分类和棋谱列表加载失败测试
+
+在 `online_record_subscription_dialog_test.dart` 追加：
 
 ```dart
 testWidgets('category loading failure can be retried', (tester) async {
@@ -809,7 +798,7 @@ testWidgets('record loading failure can be retried', (tester) async {
 });
 ```
 
-Add this helper repository:
+添加辅助仓库：
 
 ```dart
 class _FlakyOnlineRecordRepository extends _VersionedOnlineRecordRepository {
@@ -841,26 +830,24 @@ class _FlakyOnlineRecordRepository extends _VersionedOnlineRecordRepository {
 }
 ```
 
-- [ ] **Step 2: Run dialog tests to verify failure**
-
-Run:
+### 步骤 2：运行测试，确认当前失败
 
 ```powershell
 cd D:\js\pikafish_app\apps\mobile
 flutter test test/game_record/online_record_subscription_dialog_test.dart
 ```
 
-Expected: FAIL because loading errors escape instead of rendering retry UI.
+预期：失败，因为当前加载异常会直接冒出，没有失败页面。
 
-- [ ] **Step 3: Add load error state to the dialog**
+### 步骤 3：弹窗增加加载失败状态
 
-Add fields:
+在弹窗 state 中添加：
 
 ```dart
 String? _loadError;
 ```
 
-Update `_buildBody` before rendering category or record lists:
+在 `_buildBody` 中，加载中判断之后、分类/棋谱列表判断之前加入：
 
 ```dart
 if (_loadError != null) {
@@ -879,7 +866,7 @@ if (_loadError != null) {
 }
 ```
 
-Add a private widget to the bottom of the file:
+在文件底部新增失败视图：
 
 ```dart
 class _LoadFailureView extends StatelessWidget {
@@ -932,9 +919,9 @@ class _LoadFailureView extends StatelessWidget {
 }
 ```
 
-- [ ] **Step 4: Catch load exceptions**
+### 步骤 4：捕获加载异常
 
-Replace `_loadCategories` with:
+将 `_loadCategories` 改成：
 
 ```dart
 Future<void> _loadCategories() async {
@@ -965,7 +952,7 @@ Future<void> _loadCategories() async {
 }
 ```
 
-In `_openCategory`, add `_loadError = null` to the initial `setState`, then wrap `loadRecords`:
+在 `_openCategory` 的初始 `setState` 中清空 `_loadError`，然后将 `loadRecords` 包起来：
 
 ```dart
 try {
@@ -989,40 +976,37 @@ try {
 }
 ```
 
-In `_backToCategories`, clear `_loadError`.
+在 `_backToCategories` 中清空 `_loadError`。
 
-- [ ] **Step 5: Run dialog tests**
-
-Run:
+### 步骤 5：运行弹窗测试
 
 ```powershell
 cd D:\js\pikafish_app\apps\mobile
 flutter test test/game_record/online_record_subscription_dialog_test.dart
 ```
 
-Expected: PASS.
+预期：通过。
 
-- [ ] **Step 6: Commit Task 3**
-
-Run:
+### 步骤 6：提交任务 3
 
 ```powershell
 cd D:\js\pikafish_app
 git add -- apps/mobile/lib/features/game_record/presentation/online_record_subscription_dialog.dart apps/mobile/test/game_record/online_record_subscription_dialog_test.dart
-git commit -m "Add retry UI for online record dialog"
+git commit -m "订阅弹窗增加加载重试"
 ```
 
 ---
 
-### Task 4: Integrate Download Requests in the Main App
+## 任务 4：主界面接入下载/更新请求
 
-**Files:**
-- Modify: `D:\js\pikafish_app\apps\mobile\lib\app\pikafish_app.dart`
-- Modify: `D:\js\pikafish_app\apps\mobile\test\game_record\game_record_app_integration_test.dart`
+**文件：**
 
-- [ ] **Step 1: Add integration test for duplicate prevention**
+- 修改：`D:\js\pikafish_app\apps\mobile\lib\app\pikafish_app.dart`
+- 修改：`D:\js\pikafish_app\apps\mobile\test\game_record\game_record_app_integration_test.dart`
 
-Append to `game_record_app_integration_test.dart`:
+### 步骤 1：增加同版本不重复下载的集成测试
+
+在 `game_record_app_integration_test.dart` 追加：
 
 ```dart
 testWidgets('online subscription does not download same version twice', (
@@ -1066,9 +1050,9 @@ testWidgets('online subscription does not download same version twice', (
 });
 ```
 
-- [ ] **Step 2: Add integration test for higher-version update**
+### 步骤 2：增加高版本更新覆盖测试
 
-Append:
+追加：
 
 ```dart
 testWidgets('online subscription updates existing saved subscription', (
@@ -1114,13 +1098,22 @@ testWidgets('online subscription updates existing saved subscription', (
 
   expect(repository.downloadCount, 1);
   expect(memoryController.state.savedRecords, hasLength(1));
-  expect(memoryController.state.savedRecords.single.remoteRecordId, 'rec-versioned-001');
+  expect(
+    memoryController.state.savedRecords.single.remoteRecordId,
+    'rec-versioned-001',
+  );
   expect(memoryController.state.savedRecords.single.remoteVersion, 2);
   expect(find.text('棋谱已更新'), findsOneWidget);
 });
 ```
 
-Add helper record/repository:
+在文件顶部补充导入：
+
+```dart
+import 'package:pikafish_mobile/features/game_record/domain/game_record_tree.dart';
+```
+
+在文件底部添加辅助方法和仓库：
 
 ```dart
 GameRecord _subscriptionRecord({
@@ -1194,26 +1187,18 @@ class _VersionedDownloadRepository implements OnlineRecordRepository {
 }
 ```
 
-Add this import near the existing game record imports if not already present:
-
-```dart
-import 'package:pikafish_mobile/features/game_record/domain/game_record_tree.dart';
-```
-
-- [ ] **Step 3: Run integration tests to verify failures**
-
-Run:
+### 步骤 3：运行集成测试，确认当前失败
 
 ```powershell
 cd D:\js\pikafish_app\apps\mobile
 flutter test test/game_record/game_record_app_integration_test.dart
 ```
 
-Expected: FAIL because `_openOnlineSubscriptions` does not pass local saved records and still expects `OnlineRecordSummary`.
+预期：失败，因为主界面还没有传入 `savedRecords`，也没有处理 `OnlineRecordDownloadRequest`。
 
-- [ ] **Step 4: Update `_openOnlineSubscriptions`**
+### 步骤 4：修改 `_openOnlineSubscriptions`
 
-In `D:\js\pikafish_app\apps\mobile\lib\app\pikafish_app.dart`, replace `_openOnlineSubscriptions` with:
+在 `D:\js\pikafish_app\apps\mobile\lib\app\pikafish_app.dart` 中，将 `_openOnlineSubscriptions` 改成：
 
 ```dart
 Future<void> _openOnlineSubscriptions() async {
@@ -1247,37 +1232,34 @@ Future<void> _openOnlineSubscriptions() async {
 }
 ```
 
-- [ ] **Step 5: Run integration tests**
-
-Run:
+### 步骤 5：运行集成测试
 
 ```powershell
 cd D:\js\pikafish_app\apps\mobile
 flutter test test/game_record/game_record_app_integration_test.dart
 ```
 
-Expected: PASS.
+预期：通过。
 
-- [ ] **Step 6: Commit Task 4**
-
-Run:
+### 步骤 6：提交任务 4
 
 ```powershell
 cd D:\js\pikafish_app
 git add -- apps/mobile/lib/app/pikafish_app.dart apps/mobile/test/game_record/game_record_app_integration_test.dart
-git commit -m "Integrate online record versioned downloads"
+git commit -m "主界面接入订阅棋谱版本更新"
 ```
 
 ---
 
-### Task 5: Update Tracking Docs and Run Focused Verification
+## 任务 5：更新清单并做集中验证
 
-**Files:**
-- Modify: `D:\js\pikafish_app\plan.md`
+**文件：**
 
-- [ ] **Step 1: Update `plan.md`**
+- 修改：`D:\js\pikafish_app\plan.md`
 
-Open `D:\js\pikafish_app\plan.md` and update the online subscription section so these items are marked complete:
+### 步骤 1：更新 `plan.md`
+
+将线上订阅相关条目整理为：
 
 ```markdown
 - ✅ 线上订阅分类列表真实接口接入
@@ -1290,7 +1272,7 @@ Open `D:\js\pikafish_app\plan.md` and update the online subscription section so 
 - ✅ 分类/棋谱列表加载失败重试
 ```
 
-Keep these items as incomplete if they already exist, or add them under the remaining tasks:
+保留或新增以下未完成项：
 
 ```markdown
 - ❌ 服务端 cbf 上传并转换成 pfc
@@ -1302,54 +1284,46 @@ Keep these items as incomplete if they already exist, or add them under the rema
 - ❌ 订阅棋谱删除本地副本
 ```
 
-- [ ] **Step 2: Run focused tests**
-
-Run:
+### 步骤 2：运行重点测试
 
 ```powershell
 cd D:\js\pikafish_app\apps\mobile
 flutter test test/game_record/online_record_download_state_test.dart test/game_record/online_record_subscription_dialog_test.dart test/game_record/game_record_app_integration_test.dart
 ```
 
-Expected: PASS for all three test files.
+预期：全部通过。
 
-- [ ] **Step 3: Run analyzer**
-
-Run:
+### 步骤 3：运行静态检查
 
 ```powershell
 cd D:\js\pikafish_app\apps\mobile
 flutter analyze
 ```
 
-Expected: No analyzer errors. Existing warnings should be recorded in the final status if they appear.
+预期：没有分析错误。如果存在历史遗留警告，需要在最终说明中记录。
 
-- [ ] **Step 4: Run a debug build**
-
-Run:
+### 步骤 4：构建调试包
 
 ```powershell
 cd D:\js\pikafish_app\apps\mobile
 flutter build apk --debug
 ```
 
-Expected: `build\app\outputs\flutter-apk\app-debug.apk` is produced.
+预期：生成 `build\app\outputs\flutter-apk\app-debug.apk`。
 
-- [ ] **Step 5: Commit Task 5**
-
-Run:
+### 步骤 5：提交任务 5
 
 ```powershell
 cd D:\js\pikafish_app
 git add -- plan.md
-git commit -m "Update online record version plan status"
+git commit -m "更新线上棋谱版本机制清单"
 ```
 
 ---
 
-## Final Verification
+## 最终验证
 
-After all tasks are complete, run:
+所有任务完成后运行：
 
 ```powershell
 cd D:\js\pikafish_app\apps\mobile
@@ -1358,25 +1332,25 @@ flutter analyze
 flutter build apk --debug
 ```
 
-Expected:
+预期：
 
-- All focused tests pass.
-- Analyzer has no errors.
-- Debug APK builds successfully.
+- 三组重点测试全部通过。
+- `flutter analyze` 没有错误。
+- 调试 APK 构建成功。
 
-Manual emulator smoke test:
+## 模拟器手动验收
 
-1. Start the app.
-2. Open settings menu.
-3. Tap `线上订阅`.
-4. Enter a category.
-5. Download an undownloaded chess record.
-6. Reopen `线上订阅`.
-7. Verify the same record shows `已下载` and cannot download again.
-8. Change the server catalog sample version to a higher version.
-9. Reopen `线上订阅`.
-10. Verify the same record shows `更新`.
-11. Tap `更新`.
-12. Verify the overwrite reminder appears.
-13. Tap `取消` and verify no download occurs.
-14. Tap `更新` again, confirm, and verify the saved record is updated without duplicate saved entries.
+1. 启动 App。
+2. 打开设置菜单。
+3. 点击“线上订阅”。
+4. 进入一个分类。
+5. 下载一个未下载棋谱。
+6. 再次打开“线上订阅”。
+7. 确认同一棋谱显示“已下载”，并且不能重复下载。
+8. 将服务端示例 catalog 中该棋谱版本号改高。
+9. 再次打开“线上订阅”。
+10. 确认同一棋谱显示“更新”。
+11. 点击“更新”。
+12. 确认弹出覆盖提醒。
+13. 点击“取消”，确认没有下载。
+14. 再次点击“更新”，确认后检查“已保存”里只有一条记录，并且版本已更新。
