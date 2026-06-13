@@ -501,7 +501,7 @@ git commit -m "Expose online record HTTP routes"
 - Create: `server/data/online-records/pfc/rec-wuliupao-001.pfc`
 - Modify: `server/.env.example`
 
-- [ ] **Step 1: 创建示例目录**
+- [x] **Step 1: 创建示例目录**
 
 Create `server/data/online-records/catalog.json` using the exact structure from the design doc, with one category and one record.
 
@@ -517,7 +517,7 @@ Create `server/data/online-records/pfc/rec-wuliupao-001.pfc` containing a valid 
 }
 ```
 
-- [ ] **Step 2: 更新环境示例**
+- [x] **Step 2: 更新环境示例**
 
 Add to `server/.env.example`:
 
@@ -526,7 +526,7 @@ Add to `server/.env.example`:
 ONLINE_RECORD_ROOT=data/online-records
 ```
 
-- [ ] **Step 3: 本地启动验证**
+- [x] **Step 3: 本地启动验证**
 
 Run:
 
@@ -543,7 +543,7 @@ curl -H "x-access-key: local-test-key" http://127.0.0.1:8787/api/records/categor
 
 Expected: response contains `"ok":true` and category title `中局-五六炮攻杀技巧`.
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ```powershell
 git add server/data/online-records server/.env.example
