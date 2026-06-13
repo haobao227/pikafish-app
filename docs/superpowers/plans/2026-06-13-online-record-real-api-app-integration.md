@@ -321,7 +321,7 @@ git commit -m "Add online record catalog reader"
 - Modify: `server/src/config/env.ts`
 - Test: `server/tests/http/recordRoutes.test.ts`
 
-- [ ] **Step 1: 写路由测试**
+- [x] **Step 1: 写路由测试**
 
 Create `server/tests/http/recordRoutes.test.ts` with tests that start `createServer(createRecordRequestHandler(...))`, call the three endpoints, and assert:
 
@@ -342,7 +342,7 @@ expect(await response.json()).toMatchObject({
 });
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -352,7 +352,7 @@ npm test -- --run tests/http/recordRoutes.test.ts
 
 Expected: fail because `recordRoutes.ts` does not exist.
 
-- [ ] **Step 3: 创建 HTTP 响应帮助函数**
+- [x] **Step 3: 创建 HTTP 响应帮助函数**
 
 Create `server/src/http/httpResponse.ts`:
 
@@ -374,7 +374,7 @@ export function writeText(response: ServerResponse, statusCode: number, body: st
 
 Modify `server/src/http/statusRoutes.ts` to import these helpers and remove its private helper copies.
 
-- [ ] **Step 4: 创建订阅路由**
+- [x] **Step 4: 创建订阅路由**
 
 Create `server/src/http/recordRoutes.ts`:
 
@@ -447,7 +447,7 @@ export function createRecordRequestHandler(options: RecordRequestHandlerOptions)
 }
 ```
 
-- [ ] **Step 5: 组合 HTTP handler**
+- [x] **Step 5: 组合 HTTP handler**
 
 Modify `server/src/index.ts` to instantiate `OnlineRecordCatalog` and call the record handler before the status handler:
 
@@ -474,7 +474,7 @@ Modify `server/src/config/env.ts`:
 ONLINE_RECORD_ROOT: stringFromEnv('data/online-records'),
 ```
 
-- [ ] **Step 6: 运行服务端测试**
+- [x] **Step 6: 运行服务端测试**
 
 Run:
 
@@ -485,7 +485,7 @@ npm run typecheck
 
 Expected: all selected tests and typecheck pass.
 
-- [ ] **Step 7: 提交**
+- [x] **Step 7: 提交**
 
 ```powershell
 git add server/src server/tests

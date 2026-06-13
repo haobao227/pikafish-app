@@ -50,6 +50,7 @@ const envSchema = z
     ALERT_ENGINE_QUEUE_WARN: integerFromEnv(5, z.number().int().min(0)),
     ALERT_ENGINE_REJECTED_WARN: integerFromEnv(1, z.number().int().min(0)),
     ALERT_STATE_FILE: stringFromEnv('logs/alert-state.json'),
+    ONLINE_RECORD_ROOT: stringFromEnv('data/online-records'),
     SERVER_BASE_URL: optionalStringFromEnv(),
     PROBE_TIMEOUT_MS: integerFromEnv(5000)
   })

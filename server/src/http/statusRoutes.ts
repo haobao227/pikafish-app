@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { EnginePoolLike } from '../engine/enginePool.js';
 import { renderPrometheusMetrics, type MonitoringSnapshot } from '../monitoring/metrics.js';
 import type { ServerRuntimeState } from '../runtime/serverRuntimeState.js';
+import { writeJson, writeText } from './httpResponse.js';
 
 export interface StatusRequestHandlerOptions {
   accessKey: string;
@@ -62,16 +63,4 @@ function statusSnapshot(options: StatusRequestHandlerOptions, nowMs: number): Mo
     ...options.runtimeState.snapshot(nowMs),
     ...(options.enginePool?.snapshot === undefined ? {} : { engine: options.enginePool.snapshot() })
   };
-}
-
-function writeJson(response: ServerResponse, statusCode: number, body: unknown): void {
-  response.writeHead(statusCode, { 'content-type': 'application/json; charset=utf-8' });
-  response.end(JSON.stringify(body));
-}
-
-function writeText(response: ServerResponse, statusCode: number, body: string): void {
-  response.writeHead(statusCode, {
-    'content-type': 'text/plain; version=0.0.4; charset=utf-8'
-  });
-  response.end(body);
 }

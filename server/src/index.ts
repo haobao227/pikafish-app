@@ -5,7 +5,9 @@ import { createServer } from 'node:http';
 import { loadEnv } from './config/env.js';
 import { EnginePool } from './engine/enginePool.js';
 import { WebSocketGateway } from './gateway/websocketServer.js';
+import { createRecordRequestHandler } from './http/recordRoutes.js';
 import { createStatusRequestHandler } from './http/statusRoutes.js';
+import { OnlineRecordCatalog } from './records/onlineRecordCatalog.js';
 import { ServerRuntimeState } from './runtime/serverRuntimeState.js';
 import { SessionManager } from './sessions/sessionManager.js';
 import { logger } from './utils/logger.js';
@@ -13,13 +15,22 @@ import { logger } from './utils/logger.js';
 const env = loadEnv();
 const runtimeState = new ServerRuntimeState();
 const enginePool = new EnginePool(env);
-const httpServer = createServer(
-  createStatusRequestHandler({
-    accessKey: env.ACCESS_KEY,
-    runtimeState,
-    enginePool
-  })
-);
+const statusHandler = createStatusRequestHandler({
+  accessKey: env.ACCESS_KEY,
+  runtimeState,
+  enginePool
+});
+const recordHandler = createRecordRequestHandler({
+  accessKey: env.ACCESS_KEY,
+  catalog: new OnlineRecordCatalog(env.ONLINE_RECORD_ROOT)
+});
+const httpServer = createServer(async (request, response) => {
+  if (await recordHandler(request, response)) {
+    return;
+  }
+
+  statusHandler(request, response);
+});
 const sessionManager = new SessionManager(enginePool, env.ANALYSIS_UPDATE_MS);
 const gateway = new WebSocketGateway({
   accessKey: env.ACCESS_KEY,
