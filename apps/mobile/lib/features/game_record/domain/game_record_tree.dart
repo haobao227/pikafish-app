@@ -183,6 +183,15 @@ class GameRecordTree {
     return goToNode(nextId);
   }
 
+  GameRecordTree goFirst() {
+    return goToNode(record.rootNodeId);
+  }
+
+  GameRecordTree goLast() {
+    final line = activeLine();
+    return goToNode(line.last.id);
+  }
+
   GameRecordTree goToNode(String nodeId) {
     nodeById(nodeId);
     return GameRecordTree(record.copyWith(currentNodeId: nodeId));

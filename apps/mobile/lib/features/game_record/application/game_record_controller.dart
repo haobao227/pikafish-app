@@ -41,6 +41,14 @@ class GameRecordController extends ChangeNotifier {
     _setTree(_state.tree.goNext());
   }
 
+  void goFirst() {
+    _setTree(_state.tree.goFirst());
+  }
+
+  void goLast() {
+    _setTree(_state.tree.goLast());
+  }
+
   void goToNode(String nodeId) {
     _setTree(_state.tree.goToNode(nodeId));
   }

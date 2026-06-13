@@ -126,8 +126,10 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   late EnginePlaySettings _enginePlaySettings;
   late AnalysisSource _activeAnalysisSource;
   Directory? _ownedRecordRoot;
+  Timer? _recordPlaybackTimer;
   String? _lastEngineMoveFen;
   var _showLocalFallbackAction = false;
+  var _recordPlaybackActive = false;
 
   @override
   void initState() {
@@ -150,6 +152,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
   @override
   void dispose() {
+    _recordPlaybackTimer?.cancel();
     widget.settingsController?.removeListener(_handleSettingsChanged);
     _gameRecordController.removeListener(_handleGameRecordChanged);
     if (widget.gameRecordController == null) {
@@ -264,6 +267,12 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           onRecordNodeSelected: _goToRecordNode,
           onRecordBranchSelected: _goToRecordBranch,
           onRecordCommentChanged: _updateRecordComment,
+          recordPlaybackActive: _recordPlaybackActive,
+          onRecordPlaybackToggled: _toggleRecordPlayback,
+          onRecordGoFirst: _goToFirstRecordPosition,
+          onRecordGoPrevious: _goToPreviousPosition,
+          onRecordGoNext: _goToNextPosition,
+          onRecordGoLast: _goToLastRecordPosition,
         ),
       ],
     );
@@ -479,6 +488,51 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     });
   }
 
+  void _toggleRecordPlayback() {
+    if (_recordPlaybackActive) {
+      _stopRecordPlayback();
+      return;
+    }
+    _startRecordPlayback();
+  }
+
+  void _startRecordPlayback() {
+    if (!_gameRecordController.state.canGoNext) {
+      return;
+    }
+
+    _recordPlaybackTimer?.cancel();
+    setState(() => _recordPlaybackActive = true);
+    _recordPlaybackTimer = Timer.periodic(
+      const Duration(seconds: 2),
+      (_) => _advanceRecordPlayback(),
+    );
+  }
+
+  void _stopRecordPlayback({bool notify = true}) {
+    _recordPlaybackTimer?.cancel();
+    _recordPlaybackTimer = null;
+    if (!_recordPlaybackActive) {
+      return;
+    }
+    _recordPlaybackActive = false;
+    if (notify && mounted) {
+      setState(() {});
+    }
+  }
+
+  void _advanceRecordPlayback() {
+    if (!_gameRecordController.state.canGoNext) {
+      _stopRecordPlayback();
+      return;
+    }
+
+    _goToNextPosition(stopPlayback: false);
+    if (!_gameRecordController.state.canGoNext) {
+      _stopRecordPlayback();
+    }
+  }
+
   Future<void> _setBoardTheme(String themeId) async {
     final nextSettings = _settings.copyWith(boardThemeId: themeId);
     final controller = widget.settingsController;
@@ -495,6 +549,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   }
 
   Future<void> _resetPositionAsync() async {
+    _stopRecordPlayback();
     if (_analysisController.state.enabled) {
       _analysisController.stopAnalysis();
     }
@@ -770,6 +825,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       if (_analysisController.state.enabled) {
         _analysisController.stopAnalysis();
       }
+      _stopRecordPlayback();
       _gameRecordController.replaceCurrent(result.record);
       _afterRecordPositionChanged(updateAnalysis: false);
       _showSnackBar('\u5c40\u9762\u5df2\u7c98\u8d34');
@@ -828,6 +884,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     if (!mounted || !routeContext.mounted) {
       return;
     }
+    _stopRecordPlayback();
     Navigator.of(routeContext).pop();
     _afterRecordPositionChanged(updateAnalysis: false);
     _showSnackBar('\u68cb\u8c31\u5df2\u7ecf\u6253\u5f00');
@@ -876,7 +933,19 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     _recordMove(from, to);
   }
 
-  void _goToPreviousPosition() {
+  void _goToFirstRecordPosition() {
+    _stopRecordPlayback();
+    if (_gameRecordController.state.currentNode.parentId == null) {
+      return;
+    }
+    _gameRecordController.goFirst();
+    _afterRecordPositionChanged();
+  }
+
+  void _goToPreviousPosition({bool stopPlayback = true}) {
+    if (stopPlayback) {
+      _stopRecordPlayback();
+    }
     if (!_gameRecordController.state.canGoPrevious) {
       return;
     }
@@ -884,11 +953,24 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     _afterRecordPositionChanged();
   }
 
-  void _goToNextPosition() {
+  void _goToNextPosition({bool stopPlayback = true}) {
+    if (stopPlayback) {
+      _stopRecordPlayback();
+    }
     if (!_gameRecordController.state.canGoNext) {
       return;
     }
     _gameRecordController.goNext();
+    _afterRecordPositionChanged();
+  }
+
+  void _goToLastRecordPosition() {
+    _stopRecordPlayback();
+    final currentNodeId = _gameRecordController.state.currentNode.id;
+    _gameRecordController.goLast();
+    if (_gameRecordController.state.currentNode.id == currentNodeId) {
+      return;
+    }
     _afterRecordPositionChanged();
   }
 
@@ -897,6 +979,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     BoardSquare to, {
     bool updateAnalysis = true,
   }) {
+    _stopRecordPlayback();
     final uci = UciMove(from: from, to: to).toString();
     _gameRecordController.recordMove(uci);
     final nextPosition = _gameRecordController.state.currentPosition;
@@ -943,6 +1026,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     PositionState position, {
     bool updateAnalysis = true,
   }) {
+    _stopRecordPlayback();
     _gameRecordController.replaceCurrent(
       GameRecordTree.initial(position).record,
     );
@@ -965,11 +1049,13 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   }
 
   void _goToRecordNode(String nodeId) {
+    _stopRecordPlayback();
     _gameRecordController.goToNode(nodeId);
     _afterRecordPositionChanged();
   }
 
   void _goToRecordBranch(String nodeId) {
+    _stopRecordPlayback();
     _gameRecordController.goToNode(nodeId);
     _afterRecordPositionChanged();
   }

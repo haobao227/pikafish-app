@@ -77,7 +77,7 @@ void main() {
   testWidgets('save game stores current record in saved records', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(540, 900));
+    await tester.binding.setSurfaceSize(const Size(540, 1200));
     addTearDown(() async {
       await tester.binding.setSurfaceSize(null);
     });
@@ -103,7 +103,7 @@ void main() {
   testWidgets('reset after one move saves the previous game to history', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(540, 900));
+    await tester.binding.setSurfaceSize(const Size(540, 1200));
     addTearDown(() async {
       await tester.binding.setSurfaceSize(null);
     });
@@ -141,6 +141,33 @@ void main() {
     expect(arrows, hasLength(1));
     expect(arrows.single.from, const BoardSquare(7, 0));
     expect(arrows.single.to, const BoardSquare(6, 2));
+  });
+
+  testWidgets('record playback advances every two seconds and stops at end', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(540, 1200));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+    controller.recordMove('h2e2');
+    controller.recordMove('h9g7');
+    controller.goPrevious();
+    controller.goPrevious();
+
+    await tester.pumpWidget(PikafishApp(gameRecordController: controller));
+    await tester.tap(find.text('\u5bfc\u822a'));
+    await tester.pump();
+    await tester.tap(find.text('\u64ad\u653e'));
+    await tester.pump();
+
+    expect(find.text('\u6682\u505c'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(controller.state.currentNode.ply, 1);
+    await tester.pump(const Duration(seconds: 2));
+    expect(controller.state.currentNode.ply, 2);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('\u64ad\u653e'), findsOneWidget);
   });
 }
 

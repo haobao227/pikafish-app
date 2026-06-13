@@ -7,15 +7,27 @@ class GameRecordNavigationView extends StatelessWidget {
   const GameRecordNavigationView({
     super.key,
     required this.tree,
+    this.isPlaying = false,
     required this.onSelectNode,
     required this.onSelectBranch,
     required this.onCommentChanged,
+    this.onTogglePlayback,
+    this.onGoFirst,
+    this.onGoPrevious,
+    this.onGoNext,
+    this.onGoLast,
   });
 
   final GameRecordTree tree;
+  final bool isPlaying;
   final ValueChanged<String> onSelectNode;
   final ValueChanged<String> onSelectBranch;
   final ValueChanged<String> onCommentChanged;
+  final VoidCallback? onTogglePlayback;
+  final VoidCallback? onGoFirst;
+  final VoidCallback? onGoPrevious;
+  final VoidCallback? onGoNext;
+  final VoidCallback? onGoLast;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +58,6 @@ class GameRecordNavigationView extends StatelessWidget {
                 Expanded(
                   child: _BranchAndCommentPane(
                     tree: tree,
-                    branchParent: branchParent,
                     branches: branches,
                     selectedBranchId: selectedBranchId,
                     onSelectBranch: onSelectBranch,
@@ -57,7 +68,18 @@ class GameRecordNavigationView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const _RecordPlaybackBar(),
+          _RecordPlaybackBar(
+            isPlaying: isPlaying,
+            canGoFirst: tree.currentNode.parentId != null,
+            canGoPrevious: tree.canGoPrevious,
+            canGoNext: tree.canGoNext,
+            canGoLast: tree.activeLine().last.id != tree.currentNode.id,
+            onTogglePlayback: onTogglePlayback,
+            onGoFirst: onGoFirst,
+            onGoPrevious: onGoPrevious,
+            onGoNext: onGoNext,
+            onGoLast: onGoLast,
+          ),
         ],
       ),
     );
@@ -108,7 +130,7 @@ class _MovePathList extends StatelessWidget {
 
   String _nodeLabel(GameNode node) {
     if (node.ply == 0) {
-      return '开始 (0)';
+      return '\u5f00\u59cb (0)';
     }
     return '${node.moveText} (${node.ply})';
   }
@@ -117,7 +139,6 @@ class _MovePathList extends StatelessWidget {
 class _BranchAndCommentPane extends StatelessWidget {
   const _BranchAndCommentPane({
     required this.tree,
-    required this.branchParent,
     required this.branches,
     required this.selectedBranchId,
     required this.onSelectBranch,
@@ -125,7 +146,6 @@ class _BranchAndCommentPane extends StatelessWidget {
   });
 
   final GameRecordTree tree;
-  final GameNode branchParent;
   final List<GameNode> branches;
   final String? selectedBranchId;
   final ValueChanged<String> onSelectBranch;
@@ -138,14 +158,14 @@ class _BranchAndCommentPane extends StatelessWidget {
       children: [
         const Padding(
           padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
-          child: Text('分支招法:'),
+          child: Text('\u5206\u652f\u62db\u6cd5:'),
         ),
         SizedBox(
           height: 84,
           child: branches.isEmpty
               ? const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('暂无分支招法'),
+                  child: Text('\u6682\u65e0\u5206\u652f\u62db\u6cd5'),
                 )
               : ListView.builder(
                   itemCount: branches.length,
@@ -166,7 +186,7 @@ class _BranchAndCommentPane extends StatelessWidget {
         ),
         const Padding(
           padding: EdgeInsets.fromLTRB(12, 8, 12, 4),
-          child: Text('注释(可编辑)'),
+          child: Text('\u6ce8\u91ca(\u53ef\u7f16\u8f91)'),
         ),
         Expanded(
           child: Padding(
@@ -205,30 +225,67 @@ class _HighlightedRow extends StatelessWidget {
 }
 
 class _RecordPlaybackBar extends StatelessWidget {
-  const _RecordPlaybackBar();
+  const _RecordPlaybackBar({
+    required this.isPlaying,
+    required this.canGoFirst,
+    required this.canGoPrevious,
+    required this.canGoNext,
+    required this.canGoLast,
+    this.onTogglePlayback,
+    this.onGoFirst,
+    this.onGoPrevious,
+    this.onGoNext,
+    this.onGoLast,
+  });
+
+  final bool isPlaying;
+  final bool canGoFirst;
+  final bool canGoPrevious;
+  final bool canGoNext;
+  final bool canGoLast;
+  final VoidCallback? onTogglePlayback;
+  final VoidCallback? onGoFirst;
+  final VoidCallback? onGoPrevious;
+  final VoidCallback? onGoNext;
+  final VoidCallback? onGoLast;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
         Expanded(
-          child: OutlinedButton(onPressed: () {}, child: const Text('播放')),
+          child: OutlinedButton(
+            onPressed: isPlaying || canGoNext ? onTogglePlayback : null,
+            child: Text(isPlaying ? '\u6682\u505c' : '\u64ad\u653e'),
+          ),
         ),
         const SizedBox(width: 4),
         Expanded(
-          child: OutlinedButton(onPressed: () {}, child: const Text('<<')),
+          child: OutlinedButton(
+            onPressed: canGoFirst ? onGoFirst : null,
+            child: const Text('<<'),
+          ),
         ),
         const SizedBox(width: 4),
         Expanded(
-          child: OutlinedButton(onPressed: () {}, child: const Text('<')),
+          child: OutlinedButton(
+            onPressed: canGoPrevious ? onGoPrevious : null,
+            child: const Text('<'),
+          ),
         ),
         const SizedBox(width: 4),
         Expanded(
-          child: OutlinedButton(onPressed: () {}, child: const Text('>')),
+          child: OutlinedButton(
+            onPressed: canGoNext ? onGoNext : null,
+            child: const Text('>'),
+          ),
         ),
         const SizedBox(width: 4),
         Expanded(
-          child: OutlinedButton(onPressed: () {}, child: const Text('>>')),
+          child: OutlinedButton(
+            onPressed: canGoLast ? onGoLast : null,
+            child: const Text('>>'),
+          ),
         ),
       ],
     );

@@ -64,5 +64,15 @@ void main() {
         expect(tree.currentNode.id, currentId);
       },
     );
+
+    test('jumps to the first node and last node on the active line', () {
+      var tree = GameRecordTree.initial(FenCodec.parse(startFen));
+      tree = tree.addMove('h2e2').addMove('h9g7');
+      final lastNodeId = tree.currentNode.id;
+      tree = tree.goPrevious();
+
+      expect(tree.goFirst().currentNode.ply, 0);
+      expect(tree.goLast().currentNode.id, lastNodeId);
+    });
   });
 }

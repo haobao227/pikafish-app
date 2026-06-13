@@ -19,6 +19,12 @@ class AnalysisPanel extends StatefulWidget {
     this.onRecordNodeSelected,
     this.onRecordBranchSelected,
     this.onRecordCommentChanged,
+    this.recordPlaybackActive = false,
+    this.onRecordPlaybackToggled,
+    this.onRecordGoFirst,
+    this.onRecordGoPrevious,
+    this.onRecordGoNext,
+    this.onRecordGoLast,
     this.compact = false,
   });
 
@@ -27,6 +33,12 @@ class AnalysisPanel extends StatefulWidget {
   final ValueChanged<String>? onRecordNodeSelected;
   final ValueChanged<String>? onRecordBranchSelected;
   final ValueChanged<String>? onRecordCommentChanged;
+  final bool recordPlaybackActive;
+  final VoidCallback? onRecordPlaybackToggled;
+  final VoidCallback? onRecordGoFirst;
+  final VoidCallback? onRecordGoPrevious;
+  final VoidCallback? onRecordGoNext;
+  final VoidCallback? onRecordGoLast;
   final bool compact;
 
   @override
@@ -96,9 +108,15 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
     }
     return GameRecordNavigationView(
       tree: recordState.tree,
+      isPlaying: widget.recordPlaybackActive,
       onSelectNode: widget.onRecordNodeSelected ?? (_) {},
       onSelectBranch: widget.onRecordBranchSelected ?? (_) {},
       onCommentChanged: widget.onRecordCommentChanged ?? (_) {},
+      onTogglePlayback: widget.onRecordPlaybackToggled,
+      onGoFirst: widget.onRecordGoFirst,
+      onGoPrevious: widget.onRecordGoPrevious,
+      onGoNext: widget.onRecordGoNext,
+      onGoLast: widget.onRecordGoLast,
     );
   }
 }
