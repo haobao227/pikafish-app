@@ -126,9 +126,9 @@ void main() {
   });
 
   testWidgets('playback bar shows pause while playing', (tester) async {
-    final tree = GameRecordTree.initial(FenCodec.parse(startFen)).addMove(
-      'h2e2',
-    );
+    final tree = GameRecordTree.initial(
+      FenCodec.parse(startFen),
+    ).addMove('h2e2');
 
     await tester.pumpWidget(
       MaterialApp(

@@ -106,8 +106,7 @@ Finder _operationSheetTiles() {
 }
 
 GameRecord _record({required String id, required String title}) {
-  const fen =
-      'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
+  const fen = 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
   final now = DateTime(2026, 6, 6, 22, 20, 10);
   const root = GameNode(
     id: 'root',
