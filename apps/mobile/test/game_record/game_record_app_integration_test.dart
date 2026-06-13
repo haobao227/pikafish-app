@@ -15,6 +15,7 @@ import 'package:pikafish_mobile/features/game_record/data/game_record_repository
 import 'package:pikafish_mobile/features/game_record/data/http_online_record_repository.dart';
 import 'package:pikafish_mobile/features/game_record/data/online_record_repository.dart';
 import 'package:pikafish_mobile/features/game_record/domain/game_record.dart';
+import 'package:pikafish_mobile/features/game_record/domain/game_record_tree.dart';
 import 'package:pikafish_mobile/features/game_record/domain/online_record.dart';
 import 'package:pikafish_mobile/features/game_record/domain/record_collection.dart';
 
@@ -224,6 +225,107 @@ void main() {
         'rec-wuliupao-001',
       );
       expect(memoryController.state.savedRecords.single.source, 'subscription');
+    },
+  );
+
+  testWidgets(
+    'online subscription does not download already saved same version record',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(540, 1200));
+      addTearDown(() async {
+        await tester.binding.setSurfaceSize(null);
+      });
+      final repository = _MemoryGameRecordRepository();
+      await repository.saveDownloadedSubscription(
+        _subscriptionRecord(remoteRecordId: 'rec-versioned-001', version: 1),
+      );
+      final memoryController = GameRecordController(
+        repository: repository,
+        initialPosition: FenCodec.parse(pikafishStartingFen),
+      );
+      await memoryController.load();
+      addTearDown(memoryController.dispose);
+      final onlineRepository = _VersionedDownloadRepository(version: 1);
+
+      await tester.pumpWidget(
+        PikafishApp(
+          gameRecordController: memoryController,
+          onlineRecordRepository: onlineRepository,
+        ),
+      );
+      await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('\u7ebf\u4e0a\u8ba2\u9605'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('\u7248\u672c\u6d4b\u8bd5\u5206\u7c7b'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('\u7248\u672c\u6d4b\u8bd5\u68cb\u8c31'));
+      await tester.pump();
+
+      expect(find.text('\u5df2\u4e0b\u8f7d'), findsOneWidget);
+
+      await tester.tap(find.text('\u5df2\u4e0b\u8f7d'));
+      await tester.pump();
+
+      expect(onlineRepository.downloadCount, 0);
+      expect(memoryController.state.savedRecords, hasLength(1));
+      expect(memoryController.state.savedRecords.single.remoteVersion, 1);
+      expect(find.text('\u68cb\u8c31\u5df2\u4e0b\u8f7d'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'online subscription updates saved record when remote version is newer',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(540, 1200));
+      addTearDown(() async {
+        await tester.binding.setSurfaceSize(null);
+      });
+      final repository = _MemoryGameRecordRepository();
+      await repository.saveDownloadedSubscription(
+        _subscriptionRecord(remoteRecordId: 'rec-versioned-001', version: 1),
+      );
+      final memoryController = GameRecordController(
+        repository: repository,
+        initialPosition: FenCodec.parse(pikafishStartingFen),
+      );
+      await memoryController.load();
+      addTearDown(memoryController.dispose);
+      final onlineRepository = _VersionedDownloadRepository(version: 2);
+
+      await tester.pumpWidget(
+        PikafishApp(
+          gameRecordController: memoryController,
+          onlineRecordRepository: onlineRepository,
+        ),
+      );
+      await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('\u7ebf\u4e0a\u8ba2\u9605'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('\u7248\u672c\u6d4b\u8bd5\u5206\u7c7b'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('\u7248\u672c\u6d4b\u8bd5\u68cb\u8c31'));
+      await tester.pump();
+
+      expect(find.text('\u66f4\u65b0'), findsOneWidget);
+
+      await tester.tap(find.text('\u66f4\u65b0'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('online_record_update_confirm')));
+      await tester.pumpAndSettle();
+      await _waitForCondition(
+        tester,
+        () =>
+            onlineRepository.downloadCount == 1 &&
+            memoryController.state.savedRecords.single.remoteVersion == 2,
+      );
+
+      expect(onlineRepository.downloadCount, 1);
+      expect(onlineRepository.downloadedRecordIds, ['rec-versioned-001']);
+      expect(memoryController.state.savedRecords, hasLength(1));
+      expect(memoryController.state.savedRecords.single.remoteVersion, 2);
+      expect(find.text('\u68cb\u8c31\u5df2\u66f4\u65b0'), findsOneWidget);
     },
   );
 
@@ -671,4 +773,73 @@ class _ThrowingOnlineRecordRepository implements OnlineRecordRepository {
   Future<GameRecord> downloadRecord(String recordId) async {
     throw const OnlineRecordHttpException('record_locked', 'Locked');
   }
+}
+
+class _VersionedDownloadRepository implements OnlineRecordRepository {
+  _VersionedDownloadRepository({required this.version});
+
+  static final _updatedAt = DateTime.parse('2026-06-13T12:00:00+08:00');
+
+  final int version;
+  int downloadCount = 0;
+  final List<String> downloadedRecordIds = [];
+
+  @override
+  Future<List<OnlineRecordCategory>> loadCategories() async {
+    return [
+      OnlineRecordCategory(
+        id: 'cat-versioned',
+        title: '\u7248\u672c\u6d4b\u8bd5\u5206\u7c7b',
+        sortOrder: 10,
+        recordCount: 1,
+        accessTier: 'free',
+        entitlementKey: null,
+        locked: false,
+        updatedAt: _updatedAt,
+      ),
+    ];
+  }
+
+  @override
+  Future<List<OnlineRecordSummary>> loadRecords(String categoryId) async {
+    return [
+      OnlineRecordSummary(
+        id: 'rec-versioned-001',
+        categoryId: categoryId,
+        title: '\u7248\u672c\u6d4b\u8bd5\u68cb\u8c31',
+        fileName: '\u7248\u672c\u6d4b\u8bd5\u68cb\u8c31.pfc',
+        version: version,
+        checksum: 'sha256:rec-versioned-001-v$version',
+        sizeBytes: 1684,
+        accessTier: 'free',
+        entitlementKey: null,
+        locked: false,
+        updatedAt: _updatedAt,
+      ),
+    ];
+  }
+
+  @override
+  Future<GameRecord> downloadRecord(String recordId) async {
+    downloadCount += 1;
+    downloadedRecordIds.add(recordId);
+    return _subscriptionRecord(remoteRecordId: recordId, version: version);
+  }
+}
+
+GameRecord _subscriptionRecord({
+  required String remoteRecordId,
+  required int version,
+}) {
+  final tree = GameRecordTree.initial(
+    FenCodec.parse(pikafishStartingFen),
+  ).addMove('h2e2').rename('\u7248\u672c\u6d4b\u8bd5\u68cb\u8c31');
+  return tree.record.copyWith(
+    source: 'subscription',
+    remoteRecordId: remoteRecordId,
+    remoteCategoryId: 'cat-versioned',
+    remoteVersion: version,
+    remoteChecksum: 'sha256:$remoteRecordId-v$version',
+    downloadedAt: DateTime.parse('2026-06-13T12:00:00+08:00'),
+  );
 }
