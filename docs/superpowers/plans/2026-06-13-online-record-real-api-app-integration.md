@@ -59,7 +59,7 @@
 - Create: `server/src/records/onlineRecordCatalog.ts`
 - Test: `server/tests/records/onlineRecordCatalog.test.ts`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 Create `server/tests/records/onlineRecordCatalog.test.ts`:
 
@@ -149,7 +149,7 @@ async function makeCatalogRoot(options: { pfcPath?: string } = {}) {
 }
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -159,7 +159,7 @@ npm test -- --run tests/records/onlineRecordCatalog.test.ts
 
 Expected: fail because `server/src/records/onlineRecordCatalog.ts` does not exist.
 
-- [ ] **Step 3: 实现 catalog 读取器**
+- [x] **Step 3: 实现 catalog 读取器**
 
 Create `server/src/records/onlineRecordCatalog.ts`:
 
@@ -292,7 +292,7 @@ export class OnlineRecordCatalogError extends Error {
 }
 ```
 
-- [ ] **Step 4: 运行测试确认通过**
+- [x] **Step 4: 运行测试确认通过**
 
 Run:
 
@@ -302,7 +302,7 @@ npm test -- --run tests/records/onlineRecordCatalog.test.ts
 
 Expected: both catalog tests pass.
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```powershell
 git add server/src/records/onlineRecordCatalog.ts server/tests/records/onlineRecordCatalog.test.ts
