@@ -104,6 +104,23 @@ void main() {
     await server.close(force: true);
   });
 
+  test('maps websocket server URL to HTTP subscription base URL', () {
+    expect(
+      onlineRecordBaseUriFromServerUrl('ws://10.0.2.2:8787').toString(),
+      'http://10.0.2.2:8787',
+    );
+    expect(
+      onlineRecordBaseUriFromServerUrl('wss://api.example.com/ws').toString(),
+      'https://api.example.com',
+    );
+    expect(
+      onlineRecordBaseUriFromServerUrl(
+        'https://api.example.com/root',
+      ).toString(),
+      'https://api.example.com',
+    );
+  });
+
   test(
     'loads categories, records, and enriches downloaded PFC metadata',
     () async {

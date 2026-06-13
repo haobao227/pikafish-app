@@ -103,6 +103,22 @@ class HttpOnlineRecordRepository implements OnlineRecordRepository {
   }
 }
 
+Uri onlineRecordBaseUriFromServerUrl(String serverUrl) {
+  final uri = Uri.parse(serverUrl.trim());
+  if (uri.scheme == 'ws' || uri.scheme == 'wss') {
+    return uri.replace(
+      scheme: uri.scheme == 'wss' ? 'https' : 'http',
+      path: '',
+      query: null,
+      fragment: null,
+    );
+  }
+  if (uri.scheme == 'http' || uri.scheme == 'https') {
+    return uri.replace(path: '', query: null, fragment: null);
+  }
+  throw FormatException('Unsupported server URL scheme: ${uri.scheme}');
+}
+
 class OnlineRecordHttpException implements Exception {
   const OnlineRecordHttpException(this.code, this.message);
 

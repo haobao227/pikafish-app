@@ -830,7 +830,7 @@ git commit -m "Add HTTP online record repository"
 - Modify: `apps/mobile/lib/app/pikafish_app.dart`
 - Test: `apps/mobile/test/game_record/game_record_app_integration_test.dart`
 
-- [ ] **Step 1: 增加 URI 推导测试**
+- [x] **Step 1: 增加 URI 推导测试**
 
 Add tests near the App integration tests or in `http_online_record_repository_test.dart`:
 
@@ -841,7 +841,7 @@ test('maps websocket server URL to HTTP subscription base URL', () {
 });
 ```
 
-- [ ] **Step 2: 实现 URI 推导函数**
+- [x] **Step 2: 实现 URI 推导函数**
 
 Add to `http_online_record_repository.dart`:
 
@@ -852,18 +852,18 @@ Uri onlineRecordBaseUriFromServerUrl(String serverUrl) {
     return uri.replace(
       scheme: uri.scheme == 'wss' ? 'https' : 'http',
       path: '',
-      query: '',
-      fragment: '',
+      query: null,
+      fragment: null,
     );
   }
   if (uri.scheme == 'http' || uri.scheme == 'https') {
-    return uri.replace(path: '', query: '', fragment: '');
+    return uri.replace(path: '', query: null, fragment: null);
   }
   throw FormatException('Unsupported server URL scheme: ${uri.scheme}');
 }
 ```
 
-- [ ] **Step 3: 默认使用 HTTP 仓库**
+- [x] **Step 3: 默认使用 HTTP 仓库**
 
 Modify `apps/mobile/lib/app/pikafish_app.dart`:
 
@@ -878,7 +878,7 @@ _onlineRecordRepository =
 
 Keep the constructor injection. Tests can continue passing `MockOnlineRecordRepository` or a fake repository.
 
-- [ ] **Step 4: 映射错误提示**
+- [x] **Step 4: 映射错误提示**
 
 In `_openOnlineSubscriptions()`, catch `OnlineRecordHttpException`:
 
@@ -902,7 +902,7 @@ String _onlineRecordErrorMessage(String code) {
 }
 ```
 
-- [ ] **Step 5: 运行 App 测试**
+- [x] **Step 5: 运行 App 测试**
 
 Run:
 
@@ -913,7 +913,7 @@ flutter analyze
 
 Expected: tests and analyze pass.
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```powershell
 git add apps/mobile/lib/app/pikafish_app.dart apps/mobile/lib/features/game_record/data/http_online_record_repository.dart apps/mobile/test/game_record

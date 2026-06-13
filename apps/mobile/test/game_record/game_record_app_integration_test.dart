@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -10,7 +12,10 @@ import 'package:pikafish_mobile/features/board/presentation/board_painter.dart';
 import 'package:pikafish_mobile/features/board/presentation/board_view.dart';
 import 'package:pikafish_mobile/features/game_record/application/game_record_controller.dart';
 import 'package:pikafish_mobile/features/game_record/data/game_record_repository.dart';
+import 'package:pikafish_mobile/features/game_record/data/http_online_record_repository.dart';
+import 'package:pikafish_mobile/features/game_record/data/online_record_repository.dart';
 import 'package:pikafish_mobile/features/game_record/domain/game_record.dart';
+import 'package:pikafish_mobile/features/game_record/domain/online_record.dart';
 import 'package:pikafish_mobile/features/game_record/domain/record_collection.dart';
 
 void main() {
@@ -188,7 +193,10 @@ void main() {
       final initialRecordId = memoryController.state.tree.record.id;
 
       await tester.pumpWidget(
-        PikafishApp(gameRecordController: memoryController),
+        PikafishApp(
+          gameRecordController: memoryController,
+          onlineRecordRepository: MockOnlineRecordRepository(),
+        ),
       );
       await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
       await tester.pumpAndSettle();
@@ -218,6 +226,100 @@ void main() {
       expect(memoryController.state.savedRecords.single.source, 'subscription');
     },
   );
+
+  testWidgets('online subscription uses configured HTTP endpoint by default', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(540, 1200));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+    final httpClientFactory = _FakeOnlineRecordHttpClientFactory(
+      accessKey: 'secret',
+    );
+    final memoryController = GameRecordController(
+      repository: _MemoryGameRecordRepository(),
+      initialPosition: FenCodec.parse(pikafishStartingFen),
+    );
+    await memoryController.load();
+    addTearDown(memoryController.dispose);
+
+    await httpClientFactory.run(() async {
+      await tester.pumpWidget(
+        PikafishApp(
+          gameRecordController: memoryController,
+          serverUrl: 'ws://records.example.test/ws',
+          accessKey: 'secret',
+        ),
+      );
+      await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('\u7ebf\u4e0a\u8ba2\u9605'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('\u771f\u5b9e\u63a5\u53e3\u5206\u7c7b'), findsOneWidget);
+
+      await tester.tap(find.text('\u771f\u5b9e\u63a5\u53e3\u5206\u7c7b'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('\u771f\u5b9e\u63a5\u53e3\u68cb\u8c31'));
+      await tester.pump();
+      await tester.tap(find.text('\u4e0b\u8f7d'));
+      await tester.pumpAndSettle();
+      await _waitForCondition(
+        tester,
+        () => memoryController.state.savedRecords.isNotEmpty,
+      );
+    });
+
+    expect(httpClientFactory.requestedPaths, [
+      '/api/records/categories',
+      '/api/records/categories/cat-real/records',
+      '/api/records/records/rec-real-001/download',
+    ]);
+    expect(memoryController.state.savedRecords, hasLength(1));
+    expect(
+      memoryController.state.savedRecords.single.remoteRecordId,
+      'rec-real-001',
+    );
+    expect(memoryController.state.savedRecords.single.source, 'subscription');
+  });
+
+  testWidgets('online subscription maps HTTP download errors to messages', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(540, 1200));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+    final memoryController = GameRecordController(
+      repository: _MemoryGameRecordRepository(),
+      initialPosition: FenCodec.parse(pikafishStartingFen),
+    );
+    await memoryController.load();
+    addTearDown(memoryController.dispose);
+
+    await tester.pumpWidget(
+      PikafishApp(
+        gameRecordController: memoryController,
+        onlineRecordRepository: _ThrowingOnlineRecordRepository(),
+      ),
+    );
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u7ebf\u4e0a\u8ba2\u9605'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u9519\u8bef\u5206\u7c7b'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u65e0\u6743\u68cb\u8c31'));
+    await tester.pump();
+    await tester.tap(find.text('\u4e0b\u8f7d'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('\u68cb\u8c31\u65e0\u4e0b\u8f7d\u6743\u9650'),
+      findsOneWidget,
+    );
+  });
 }
 
 Future<void> _openGameRecordSubmenu(WidgetTester tester) async {
@@ -352,4 +454,221 @@ class _MemoryGameRecordRepository extends GameRecordRepository {
     required RecordCollection collection,
     required String id,
   }) async {}
+}
+
+class _FakeOnlineRecordHttpClientFactory {
+  _FakeOnlineRecordHttpClientFactory({required this.accessKey});
+
+  final String accessKey;
+  final requestedPaths = <String>[];
+
+  Future<T> run<T>(Future<T> Function() body) {
+    return HttpOverrides.runZoned(
+      body,
+      createHttpClient: (_) => _FakeOnlineRecordHttpClient(this),
+    );
+  }
+
+  _FakeHttpClientResponse responseFor(Uri uri, String? requestAccessKey) {
+    requestedPaths.add(uri.path);
+    if (requestAccessKey != accessKey) {
+      return _FakeHttpClientResponse(401, {
+        'ok': false,
+        'code': 'unauthorized',
+        'message': 'Unauthorized',
+      });
+    }
+
+    switch (uri.path) {
+      case '/api/records/categories':
+        return _FakeHttpClientResponse(200, {
+          'ok': true,
+          'categories': [
+            {
+              'id': 'cat-real',
+              'title': '\u771f\u5b9e\u63a5\u53e3\u5206\u7c7b',
+              'sortOrder': 10,
+              'recordCount': 1,
+              'accessTier': 'free',
+              'entitlementKey': null,
+              'locked': false,
+              'updatedAt': '2026-06-13T12:00:00.000+08:00',
+            },
+          ],
+        });
+      case '/api/records/categories/cat-real/records':
+        return _FakeHttpClientResponse(200, {
+          'ok': true,
+          'categoryId': 'cat-real',
+          'records': [
+            {
+              'id': 'rec-real-001',
+              'categoryId': 'cat-real',
+              'title': '\u771f\u5b9e\u63a5\u53e3\u68cb\u8c31',
+              'fileName': '\u771f\u5b9e\u63a5\u53e3\u68cb\u8c31.pfc',
+              'version': 1,
+              'checksum': 'sha256:rec-real-001-v1',
+              'sizeBytes': 1684,
+              'accessTier': 'free',
+              'entitlementKey': null,
+              'locked': false,
+              'updatedAt': '2026-06-13T12:00:00.000+08:00',
+            },
+          ],
+        });
+      case '/api/records/records/rec-real-001/download':
+        return _FakeHttpClientResponse(200, {
+          'format': 'pikafish.pfc',
+          'pfcVersion': 1,
+          'type': 'xiangqi_game',
+          'id': 'remote-rec-real-001',
+          'title': '\u771f\u5b9e\u63a5\u53e3\u68cb\u8c31',
+          'createdAt': '2026-06-13T12:00:00.000+08:00',
+          'updatedAt': '2026-06-13T12:00:00.000+08:00',
+          'initialFen':
+              'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+          'rootNodeId': 'root',
+          'currentNodeId': 'root',
+          'nodes': [
+            {
+              'id': 'root',
+              'parentId': null,
+              'ply': 0,
+              'beforeFen': null,
+              'afterFen':
+                  'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+              'moveUci': null,
+              'moveText': '\u5f00\u59cb',
+              'comment': '',
+              'children': [],
+              'mainChildId': null,
+            },
+          ],
+        });
+      default:
+        return _FakeHttpClientResponse(404, {
+          'ok': false,
+          'code': 'not_found',
+          'message': 'Not found',
+        });
+    }
+  }
+}
+
+class _FakeOnlineRecordHttpClient extends Fake implements HttpClient {
+  _FakeOnlineRecordHttpClient(this.factory);
+
+  final _FakeOnlineRecordHttpClientFactory factory;
+
+  @override
+  Duration? connectionTimeout;
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async {
+    return _FakeHttpClientRequest(factory, url);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _FakeHttpClientRequest extends Fake implements HttpClientRequest {
+  _FakeHttpClientRequest(this.factory, this.url);
+
+  final _FakeOnlineRecordHttpClientFactory factory;
+  final Uri url;
+  final _headers = _FakeHttpHeaders();
+
+  @override
+  HttpHeaders get headers => _headers;
+
+  @override
+  Future<HttpClientResponse> close() async {
+    return factory.responseFor(url, _headers.value('x-access-key'));
+  }
+}
+
+class _FakeHttpHeaders extends Fake implements HttpHeaders {
+  final _values = <String, String>{};
+
+  @override
+  void set(String name, Object value, {bool preserveHeaderCase = false}) {
+    _values[name.toLowerCase()] = value.toString();
+  }
+
+  @override
+  String? value(String name) => _values[name.toLowerCase()];
+}
+
+class _FakeHttpClientResponse extends Stream<List<int>>
+    implements HttpClientResponse {
+  _FakeHttpClientResponse(this.statusCode, Map<String, Object?> body)
+    : _bytes = utf8.encode(jsonEncode(body));
+
+  final List<int> _bytes;
+
+  @override
+  final int statusCode;
+
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int> event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) {
+    return Stream<List<int>>.value(_bytes).listen(
+      onData,
+      onError: onError,
+      onDone: onDone,
+      cancelOnError: cancelOnError,
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _ThrowingOnlineRecordRepository implements OnlineRecordRepository {
+  static final _updatedAt = DateTime.parse('2026-06-13T12:00:00+08:00');
+
+  @override
+  Future<List<OnlineRecordCategory>> loadCategories() async {
+    return [
+      OnlineRecordCategory(
+        id: 'cat-error',
+        title: '\u9519\u8bef\u5206\u7c7b',
+        sortOrder: 10,
+        recordCount: 1,
+        accessTier: 'free',
+        entitlementKey: null,
+        locked: false,
+        updatedAt: _updatedAt,
+      ),
+    ];
+  }
+
+  @override
+  Future<List<OnlineRecordSummary>> loadRecords(String categoryId) async {
+    return [
+      OnlineRecordSummary(
+        id: 'rec-locked',
+        categoryId: categoryId,
+        title: '\u65e0\u6743\u68cb\u8c31',
+        fileName: '\u65e0\u6743\u68cb\u8c31.pfc',
+        version: 1,
+        checksum: 'sha256:rec-locked-v1',
+        sizeBytes: 100,
+        accessTier: 'paid',
+        entitlementKey: 'paid-library',
+        locked: false,
+        updatedAt: _updatedAt,
+      ),
+    ];
+  }
+
+  @override
+  Future<GameRecord> downloadRecord(String recordId) async {
+    throw const OnlineRecordHttpException('record_locked', 'Locked');
+  }
 }

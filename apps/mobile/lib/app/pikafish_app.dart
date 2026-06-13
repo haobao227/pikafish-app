@@ -31,6 +31,7 @@ import '../features/engine_play/presentation/engine_settings_screen.dart';
 import '../features/game_record/application/game_record_controller.dart';
 import '../features/game_record/data/clipboard_record_codec.dart';
 import '../features/game_record/data/game_record_repository.dart';
+import '../features/game_record/data/http_online_record_repository.dart';
 import '../features/game_record/data/online_record_repository.dart';
 import '../features/game_record/domain/game_record_tree.dart';
 import '../features/game_record/domain/record_collection.dart';
@@ -123,7 +124,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   late PositionState _position;
   late final AnalysisController _analysisController;
   late final GameRecordController _gameRecordController;
-  late final OnlineRecordRepository _onlineRecordRepository;
+  late OnlineRecordRepository _onlineRecordRepository;
   late AppSettings _settings;
   BoardSquare? _selectedSquare;
   BoardSquare? _lastMoveFromSquare;
@@ -144,14 +145,15 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     super.initState();
     _gameRecordController =
         widget.gameRecordController ?? _createTemporaryGameRecordController();
+    _settings = _effectiveSettings(widget.settingsController?.settings);
     _onlineRecordRepository =
-        widget.onlineRecordRepository ?? MockOnlineRecordRepository();
+        widget.onlineRecordRepository ??
+        _createOnlineRecordRepository(_settings);
     _gameRecordController.addListener(_handleGameRecordChanged);
     if (widget.gameRecordController == null) {
       unawaited(_gameRecordController.load());
     }
     _position = _gameRecordController.state.currentPosition;
-    _settings = _effectiveSettings(widget.settingsController?.settings);
     _enginePlaySettings = _settings.enginePlaySettings;
     _activeAnalysisSource = AnalysisSource.online;
     _analysisController = AnalysisController(client: widget.analysisClient);
@@ -183,6 +185,13 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     return GameRecordController(
       repository: GameRecordRepository(root),
       initialPosition: FenCodec.parse(pikafishStartingFen),
+    );
+  }
+
+  OnlineRecordRepository _createOnlineRecordRepository(AppSettings settings) {
+    return HttpOnlineRecordRepository(
+      baseUri: onlineRecordBaseUriFromServerUrl(settings.serverUrl),
+      accessKey: settings.accessKey,
     );
   }
 
@@ -339,6 +348,11 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   void _applySettings(AppSettings settings) {
     final nextSettings = _effectiveSettings(settings);
     final nextMultipv = nextSettings.multipv;
+    if (widget.onlineRecordRepository == null &&
+        (nextSettings.serverUrl != _settings.serverUrl ||
+            nextSettings.accessKey != _settings.accessKey)) {
+      _onlineRecordRepository = _createOnlineRecordRepository(nextSettings);
+    }
     setState(() {
       _settings = nextSettings;
       _enginePlaySettings = nextSettings.enginePlaySettings;
@@ -919,6 +933,8 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         return;
       }
       _showSnackBar('棋谱已保存');
+    } on OnlineRecordHttpException catch (error) {
+      _showSnackBar(_onlineRecordErrorMessage(error.code));
     } on FormatException {
       _showSnackBar('棋谱格式错误');
     } on StateError {
@@ -926,6 +942,16 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     } catch (_) {
       _showSnackBar('棋谱下载失败');
     }
+  }
+
+  String _onlineRecordErrorMessage(String code) {
+    return switch (code) {
+      'unauthorized' => '订阅接口未授权',
+      'record_locked' => '棋谱无下载权限',
+      'category_not_found' => '分类不存在',
+      'record_not_found' => '棋谱不存在',
+      _ => '棋谱下载失败',
+    };
   }
 
   void _showSnackBar(String message) {
