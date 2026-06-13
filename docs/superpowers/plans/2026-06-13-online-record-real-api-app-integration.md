@@ -558,7 +558,7 @@ git commit -m "Add sample online record catalog"
 - Create: `apps/mobile/lib/features/game_record/data/http_online_record_repository.dart`
 - Test: `apps/mobile/test/game_record/http_online_record_repository_test.dart`
 
-- [ ] **Step 1: 写 HTTP 仓库测试**
+- [x] **Step 1: 写 HTTP 仓库测试**
 
 Create `apps/mobile/test/game_record/http_online_record_repository_test.dart`:
 
@@ -679,7 +679,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 
@@ -689,7 +689,7 @@ flutter test test/game_record/http_online_record_repository_test.dart
 
 Expected: fail because `HttpOnlineRecordRepository` does not exist.
 
-- [ ] **Step 3: 实现 HTTP 仓库**
+- [x] **Step 3: 实现 HTTP 仓库**
 
 Create `apps/mobile/lib/features/game_record/data/http_online_record_repository.dart`:
 
@@ -805,7 +805,7 @@ Map<String, dynamic> _asMap(Object? value) {
 
 Implement `_categoryFromJson()` and `_summaryFromJson()` with strict field reads matching `OnlineRecordCategory` and `OnlineRecordSummary`.
 
-- [ ] **Step 4: 运行 App HTTP 仓库测试**
+- [x] **Step 4: 运行 App HTTP 仓库测试**
 
 Run:
 
@@ -815,7 +815,7 @@ flutter test test/game_record/http_online_record_repository_test.dart
 
 Expected: all tests pass.
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```powershell
 git add apps/mobile/lib/features/game_record/data/http_online_record_repository.dart apps/mobile/test/game_record/http_online_record_repository_test.dart
