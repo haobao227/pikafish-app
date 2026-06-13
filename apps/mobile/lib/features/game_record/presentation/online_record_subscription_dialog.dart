@@ -43,6 +43,7 @@ class _OnlineRecordSubscriptionDialogState
   OnlineRecordCategory? _category;
   OnlineRecordSummary? _selectedRecord;
   String? _message;
+  String? _loadError;
   bool _loading = true;
 
   bool get _showingCategories => _category == null;
@@ -94,6 +95,10 @@ class _OnlineRecordSubscriptionDialogState
       return const Center(child: CircularProgressIndicator());
     }
 
+    if (_loadError != null) {
+      return _buildLoadError();
+    }
+
     if (_showingCategories) {
       return ListView.separated(
         itemCount: _categories.length,
@@ -126,6 +131,8 @@ class _OnlineRecordSubscriptionDialogState
         final record = _records[index - 1];
         final selected = _selectedRecord?.id == record.id;
         final downloadState = _resolveDownloadState(record);
+        final statusDescription =
+            downloadState.description ?? downloadState.primaryLabel;
         return ListTile(
           selected: selected,
           selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
@@ -136,7 +143,7 @@ class _OnlineRecordSubscriptionDialogState
           title: Text(record.title),
           subtitle: Text(
             'v${record.version} · ${_formatSize(record.sizeBytes)} · '
-            '${_statusDescription(downloadState, record)}',
+            '$statusDescription',
           ),
           trailing: record.locked ? const Icon(Icons.lock_outline) : null,
           onTap: record.locked
@@ -153,6 +160,15 @@ class _OnlineRecordSubscriptionDialogState
   }
 
   List<Widget> _buildActions(BuildContext context) {
+    if (_loadError != null) {
+      return [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+      ];
+    }
+
     if (_showingCategories) {
       return [
         TextButton(
@@ -173,14 +189,31 @@ class _OnlineRecordSubscriptionDialogState
   }
 
   Future<void> _loadCategories() async {
-    final categories = await widget.repository.loadCategories();
-    if (!mounted) {
-      return;
-    }
     setState(() {
-      _categories = categories;
-      _loading = false;
+      _loading = true;
+      _loadError = null;
+      _message = null;
     });
+
+    try {
+      final categories = await widget.repository.loadCategories();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _categories = categories;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _categories = const [];
+        _loading = false;
+        _loadError = _formatError(error);
+      });
+    }
   }
 
   Future<void> _openCategory(OnlineRecordCategory category) async {
@@ -189,17 +222,10 @@ class _OnlineRecordSubscriptionDialogState
       _records = const [];
       _selectedRecord = null;
       _message = null;
-      _loading = true;
+      _loadError = null;
     });
 
-    final records = await widget.repository.loadRecords(category.id);
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      _records = records;
-      _loading = false;
-    });
+    await _loadRecords(category);
   }
 
   void _backToCategories() {
@@ -208,8 +234,38 @@ class _OnlineRecordSubscriptionDialogState
       _records = const [];
       _selectedRecord = null;
       _message = null;
+      _loadError = null;
       _loading = false;
     });
+  }
+
+  Future<void> _loadRecords(OnlineRecordCategory category) async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+      _message = null;
+    });
+
+    try {
+      final records = await widget.repository.loadRecords(category.id);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _records = records;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _records = const [];
+        _selectedRecord = null;
+        _loading = false;
+        _loadError = _formatError(error);
+      });
+    }
   }
 
   Future<void> _submitSelected() async {
@@ -220,31 +276,36 @@ class _OnlineRecordSubscriptionDialogState
     }
 
     final downloadState = _resolveDownloadState(record);
-    switch (downloadState.kind) {
-      case OnlineRecordDownloadStateKind.downloaded:
-        setState(() => _message = '棋谱已下载');
-        return;
-      case OnlineRecordDownloadStateKind.updateAvailable:
+    if (!downloadState.canSubmit) {
+      setState(() {
+        _message =
+            downloadState.kind == OnlineRecordDownloadStateKind.downloaded
+            ? '棋谱已下载'
+            : '棋谱不可下载';
+      });
+      return;
+    }
+
+    final action = downloadState.action;
+    if (action == null) {
+      setState(() => _message = '棋谱不可下载');
+      return;
+    }
+
+    switch (action) {
+      case OnlineRecordDownloadAction.update:
         final confirmed = await _confirmUpdate();
         if (!mounted || !confirmed) {
           return;
         }
-        Navigator.of(context).pop(
-          OnlineRecordDownloadRequest(
-            record: record,
-            action: OnlineRecordDownloadAction.update,
-          ),
-        );
+        Navigator.of(
+          context,
+        ).pop(OnlineRecordDownloadRequest(record: record, action: action));
         return;
-      case OnlineRecordDownloadStateKind.notDownloaded:
-        Navigator.of(context).pop(
-          OnlineRecordDownloadRequest(
-            record: record,
-            action: OnlineRecordDownloadAction.download,
-          ),
-        );
-        return;
-      case OnlineRecordDownloadStateKind.locked:
+      case OnlineRecordDownloadAction.download:
+        Navigator.of(
+          context,
+        ).pop(OnlineRecordDownloadRequest(record: record, action: action));
         return;
     }
   }
@@ -284,17 +345,7 @@ class _OnlineRecordSubscriptionDialogState
       return '下载';
     }
 
-    final downloadState = _resolveDownloadState(record);
-    switch (downloadState.kind) {
-      case OnlineRecordDownloadStateKind.downloaded:
-        return '已下载';
-      case OnlineRecordDownloadStateKind.updateAvailable:
-        return '更新';
-      case OnlineRecordDownloadStateKind.locked:
-        return '已锁定';
-      case OnlineRecordDownloadStateKind.notDownloaded:
-        return '下载';
-    }
+    return _resolveDownloadState(record).primaryLabel;
   }
 
   OnlineRecordDownloadState _resolveDownloadState(OnlineRecordSummary record) {
@@ -302,27 +353,6 @@ class _OnlineRecordSubscriptionDialogState
       record: record,
       savedRecords: widget.savedRecords,
     );
-  }
-
-  String _statusDescription(
-    OnlineRecordDownloadState downloadState,
-    OnlineRecordSummary record,
-  ) {
-    switch (downloadState.kind) {
-      case OnlineRecordDownloadStateKind.downloaded:
-        final localVersion = downloadState.localVersion ?? record.version;
-        return '已下载 v$localVersion';
-      case OnlineRecordDownloadStateKind.updateAvailable:
-        final localVersion = downloadState.localVersion;
-        if (localVersion == null) {
-          return '可更新';
-        }
-        return '可更新 v$localVersion -> v${record.version}';
-      case OnlineRecordDownloadStateKind.locked:
-        return '已锁定';
-      case OnlineRecordDownloadStateKind.notDownloaded:
-        return '可下载';
-    }
   }
 
   Future<bool> _confirmUpdate() async {
@@ -334,10 +364,12 @@ class _OnlineRecordSubscriptionDialogState
           content: const Text('更新会覆盖本地已保存的这份订阅棋谱，包括你本地修改过的招法和注释。确定要更新吗？'),
           actions: [
             TextButton(
+              key: const Key('online_record_update_cancel'),
               onPressed: () => Navigator.of(context).pop(false),
               child: const Text('取消'),
             ),
             TextButton(
+              key: const Key('online_record_update_confirm'),
               onPressed: () => Navigator.of(context).pop(true),
               child: const Text('更新'),
             ),
@@ -346,6 +378,51 @@ class _OnlineRecordSubscriptionDialogState
       },
     );
     return confirmed ?? false;
+  }
+
+  Widget _buildLoadError() {
+    final category = _category;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.error_outline, size: 40),
+          const SizedBox(height: 12),
+          const Text('加载失败'),
+          const SizedBox(height: 8),
+          Text(_loadError ?? '未知错误', textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              if (category != null)
+                OutlinedButton(
+                  onPressed: _backToCategories,
+                  child: const Text('返回'),
+                ),
+              FilledButton(
+                onPressed: category == null
+                    ? _loadCategories
+                    : () => _loadRecords(category),
+                child: const Text('重试'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatError(Object error) {
+    final message = error.toString();
+    for (final prefix in const ['Exception: ', 'FormatException: ']) {
+      if (message.startsWith(prefix)) {
+        return message.substring(prefix.length);
+      }
+    }
+    return message.isEmpty ? '未知错误' : message;
   }
 
   String _formatSize(int bytes) {
