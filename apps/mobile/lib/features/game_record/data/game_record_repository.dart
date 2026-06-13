@@ -25,6 +25,26 @@ class GameRecordRepository {
     return _saveRecord(RecordCollection.saved, record);
   }
 
+  Future<void> saveDownloadedSubscription(GameRecord record) async {
+    final remoteRecordId = record.remoteRecordId;
+    if (remoteRecordId == null) {
+      await saveSaved(record);
+      return;
+    }
+
+    final existingRecord = (await loadSaved())
+        .where((savedRecord) => savedRecord.remoteRecordId == remoteRecordId)
+        .firstOrNull;
+    await saveSaved(
+      existingRecord == null
+          ? record
+          : record.copyWith(
+              id: existingRecord.id,
+              createdAt: existingRecord.createdAt,
+            ),
+    );
+  }
+
   Future<void> saveHistory(GameRecord record) async {
     await _saveRecord(RecordCollection.history, record);
     await _trimHistory();

@@ -10,6 +10,8 @@ import 'package:pikafish_mobile/features/board/presentation/board_painter.dart';
 import 'package:pikafish_mobile/features/board/presentation/board_view.dart';
 import 'package:pikafish_mobile/features/game_record/application/game_record_controller.dart';
 import 'package:pikafish_mobile/features/game_record/data/game_record_repository.dart';
+import 'package:pikafish_mobile/features/game_record/domain/game_record.dart';
+import 'package:pikafish_mobile/features/game_record/domain/record_collection.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -169,6 +171,53 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('\u64ad\u653e'), findsOneWidget);
   });
+
+  testWidgets(
+    'online subscription downloads selected record into saved records',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(540, 1200));
+      addTearDown(() async {
+        await tester.binding.setSurfaceSize(null);
+      });
+      final memoryController = GameRecordController(
+        repository: _MemoryGameRecordRepository(),
+        initialPosition: FenCodec.parse(pikafishStartingFen),
+      );
+      await memoryController.load();
+      addTearDown(memoryController.dispose);
+      final initialRecordId = memoryController.state.tree.record.id;
+
+      await tester.pumpWidget(
+        PikafishApp(gameRecordController: memoryController),
+      );
+      await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+      await tester.pumpAndSettle();
+      expect(find.text('\u7ebf\u4e0a\u8ba2\u9605'), findsOneWidget);
+
+      await tester.tap(find.text('\u7ebf\u4e0a\u8ba2\u9605'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.text('\u4e2d\u5c40-\u4e94\u516d\u70ae\u653b\u6740\u6280\u5de7'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('\u4e94\u516d\u70ae\u70ae8\u8fdb4\u53d8'));
+      await tester.pump();
+      await tester.tap(find.text('\u4e0b\u8f7d'));
+      await tester.pumpAndSettle();
+      await _waitForCondition(
+        tester,
+        () => memoryController.state.savedRecords.isNotEmpty,
+      );
+
+      expect(memoryController.state.tree.record.id, initialRecordId);
+      expect(memoryController.state.savedRecords, hasLength(1));
+      expect(
+        memoryController.state.savedRecords.single.remoteRecordId,
+        'rec-wuliupao-001',
+      );
+      expect(memoryController.state.savedRecords.single.source, 'subscription');
+    },
+  );
 }
 
 Future<void> _openGameRecordSubmenu(WidgetTester tester) async {
@@ -216,6 +265,27 @@ Future<void> _runActionAndWait(
   }
 }
 
+Future<void> _waitForCondition(
+  WidgetTester tester,
+  bool Function() condition, {
+  int maxAttempts = 20,
+}) async {
+  var reached = false;
+  await tester.runAsync(() async {
+    for (var index = 0; index < maxAttempts; index += 1) {
+      if (condition()) {
+        reached = true;
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+  });
+  await tester.pump();
+  if (!reached && !condition()) {
+    fail('Condition was not reached after $maxAttempts attempts');
+  }
+}
+
 List<BoardArrow> _paintedBoardArrows(WidgetTester tester) {
   final painters = tester
       .widgetList<CustomPaint>(find.byType(CustomPaint))
@@ -227,4 +297,59 @@ List<BoardArrow> _paintedBoardArrows(WidgetTester tester) {
     }
   }
   return const [];
+}
+
+class _MemoryGameRecordRepository extends GameRecordRepository {
+  _MemoryGameRecordRepository() : super(Directory.systemTemp);
+
+  final List<GameRecord> _saved = [];
+  final List<GameRecord> _history = [];
+
+  @override
+  Future<List<GameRecord>> loadSaved() async {
+    return List<GameRecord>.unmodifiable(_saved);
+  }
+
+  @override
+  Future<List<GameRecord>> loadHistory() async {
+    return List<GameRecord>.unmodifiable(_history);
+  }
+
+  @override
+  Future<void> saveSaved(GameRecord record) async {
+    _saved.add(record);
+  }
+
+  @override
+  Future<void> saveHistory(GameRecord record) async {
+    _history.add(record);
+  }
+
+  @override
+  Future<void> saveDownloadedSubscription(GameRecord record) async {
+    final index = _saved.indexWhere(
+      (saved) => saved.remoteRecordId == record.remoteRecordId,
+    );
+    if (index == -1) {
+      _saved.add(record);
+      return;
+    }
+    _saved[index] = record.copyWith(
+      id: _saved[index].id,
+      createdAt: _saved[index].createdAt,
+    );
+  }
+
+  @override
+  Future<void> rename({
+    required RecordCollection collection,
+    required String id,
+    required String title,
+  }) async {}
+
+  @override
+  Future<void> delete({
+    required RecordCollection collection,
+    required String id,
+  }) async {}
 }

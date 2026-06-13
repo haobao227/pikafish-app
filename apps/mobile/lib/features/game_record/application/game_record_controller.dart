@@ -83,6 +83,12 @@ class GameRecordController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> saveDownloadedSubscription(GameRecord record) async {
+    await _repository.saveDownloadedSubscription(record);
+    await _reloadCollections();
+    notifyListeners();
+  }
+
   Future<void> renameRecord({
     required RecordCollection collection,
     required String id,

@@ -21,6 +21,16 @@ class PfcCodec {
       'initialFen': record.initialFen,
       'rootNodeId': record.rootNodeId,
       'currentNodeId': record.currentNodeId,
+      if (record.source != null) 'source': record.source,
+      if (record.remoteRecordId != null)
+        'remoteRecordId': record.remoteRecordId,
+      if (record.remoteCategoryId != null)
+        'remoteCategoryId': record.remoteCategoryId,
+      if (record.remoteVersion != null) 'remoteVersion': record.remoteVersion,
+      if (record.remoteChecksum != null)
+        'remoteChecksum': record.remoteChecksum,
+      if (record.downloadedAt != null)
+        'downloadedAt': record.downloadedAt!.toIso8601String(),
       'nodes': record.nodes.values.map(_nodeToJson).toList(growable: false),
     });
   }
@@ -62,6 +72,12 @@ class PfcCodec {
       rootNodeId: rootNodeId,
       currentNodeId: currentNodeId,
       nodes: Map.unmodifiable(nodes),
+      source: _nullableString(decoded, 'source'),
+      remoteRecordId: _nullableString(decoded, 'remoteRecordId'),
+      remoteCategoryId: _nullableString(decoded, 'remoteCategoryId'),
+      remoteVersion: _nullableInt(decoded, 'remoteVersion'),
+      remoteChecksum: _nullableString(decoded, 'remoteChecksum'),
+      downloadedAt: _nullableDateTime(decoded, 'downloadedAt'),
     );
   }
 
@@ -154,5 +170,24 @@ class PfcCodec {
       return value;
     }
     throw FormatException('Expected int field "$key"');
+  }
+
+  static int? _nullableInt(Map<String, dynamic> json, String key) {
+    final value = json[key];
+    if (value == null || value is int) {
+      return value;
+    }
+    throw FormatException('Expected nullable int field "$key"');
+  }
+
+  static DateTime? _nullableDateTime(Map<String, dynamic> json, String key) {
+    final value = json[key];
+    if (value == null) {
+      return null;
+    }
+    if (value is String) {
+      return DateTime.parse(value);
+    }
+    throw FormatException('Expected nullable datetime string field "$key"');
   }
 }

@@ -29,6 +29,7 @@ enum AnalysisToolbarMenuAction {
   toolbarVariationMove,
   toolbarToggleBoardSide,
   resetPosition,
+  onlineSubscriptions,
 }
 
 class AnalysisToolbar extends StatelessWidget {
@@ -351,6 +352,12 @@ class _SettingsMenuButton extends StatelessWidget {
           leadingIcon: const Icon(Icons.note_add_outlined),
           onPressed: () => onSelected(AnalysisToolbarMenuAction.resetPosition),
           child: const Text('\u91cd\u65b0\u5f00\u59cb'),
+        ),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.cloud_download_outlined),
+          onPressed: () =>
+              onSelected(AnalysisToolbarMenuAction.onlineSubscriptions),
+          child: const Text('线上订阅'),
         ),
         _disabledItem(
           Icons.lightbulb_outline,

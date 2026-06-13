@@ -25,6 +25,31 @@ void main() {
     expect(jsonDecode(encoded)['pfcVersion'], 1);
   });
 
+  test('preserves subscription source metadata', () {
+    final downloadedAt = DateTime.parse('2026-06-13T12:30:00+08:00');
+    final record = GameRecordTree.initial(FenCodec.parse(startFen))
+        .addMove('h2e2')
+        .rename('online sample')
+        .record
+        .copyWith(
+          source: 'subscription',
+          remoteRecordId: 'rec-001',
+          remoteCategoryId: 'cat-001',
+          remoteVersion: 3,
+          remoteChecksum: 'sha256:abc123',
+          downloadedAt: downloadedAt,
+        );
+
+    final decoded = PfcCodec.decode(PfcCodec.encode(record));
+
+    expect(decoded.source, 'subscription');
+    expect(decoded.remoteRecordId, 'rec-001');
+    expect(decoded.remoteCategoryId, 'cat-001');
+    expect(decoded.remoteVersion, 3);
+    expect(decoded.remoteChecksum, 'sha256:abc123');
+    expect(decoded.downloadedAt, downloadedAt);
+  });
+
   test('rejects non-PFC json', () {
     expect(() => PfcCodec.decode('{"format":"other"}'), throwsFormatException);
   });

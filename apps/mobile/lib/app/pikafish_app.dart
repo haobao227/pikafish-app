@@ -31,9 +31,11 @@ import '../features/engine_play/presentation/engine_settings_screen.dart';
 import '../features/game_record/application/game_record_controller.dart';
 import '../features/game_record/data/clipboard_record_codec.dart';
 import '../features/game_record/data/game_record_repository.dart';
+import '../features/game_record/data/online_record_repository.dart';
 import '../features/game_record/domain/game_record_tree.dart';
 import '../features/game_record/domain/record_collection.dart';
 import '../features/game_record/presentation/game_record_library_screen.dart';
+import '../features/game_record/presentation/online_record_subscription_dialog.dart';
 import '../features/settings/application/settings_controller.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/presentation/analysis_settings_screen.dart';
@@ -54,6 +56,7 @@ class PikafishApp extends StatelessWidget {
     this.localAnalysisClientFactory,
     this.settingsController,
     this.gameRecordController,
+    this.onlineRecordRepository,
     this.serverUrl = const String.fromEnvironment(
       'PIKAFISH_SERVER_URL',
       defaultValue: 'ws://10.0.2.2:8787',
@@ -68,6 +71,7 @@ class PikafishApp extends StatelessWidget {
   final LocalAnalysisClientFactory? localAnalysisClientFactory;
   final SettingsController? settingsController;
   final GameRecordController? gameRecordController;
+  final OnlineRecordRepository? onlineRecordRepository;
   final String serverUrl;
   final String accessKey;
 
@@ -84,6 +88,7 @@ class PikafishApp extends StatelessWidget {
         localAnalysisClientFactory: localAnalysisClientFactory,
         settingsController: settingsController,
         gameRecordController: gameRecordController,
+        onlineRecordRepository: onlineRecordRepository,
         serverUrl: serverUrl,
         accessKey: accessKey,
       ),
@@ -97,6 +102,7 @@ class _AnalysisHome extends StatefulWidget {
     required this.localAnalysisClientFactory,
     required this.settingsController,
     required this.gameRecordController,
+    required this.onlineRecordRepository,
     required this.serverUrl,
     required this.accessKey,
   });
@@ -105,6 +111,7 @@ class _AnalysisHome extends StatefulWidget {
   final LocalAnalysisClientFactory? localAnalysisClientFactory;
   final SettingsController? settingsController;
   final GameRecordController? gameRecordController;
+  final OnlineRecordRepository? onlineRecordRepository;
   final String serverUrl;
   final String accessKey;
 
@@ -116,6 +123,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   late PositionState _position;
   late final AnalysisController _analysisController;
   late final GameRecordController _gameRecordController;
+  late final OnlineRecordRepository _onlineRecordRepository;
   late AppSettings _settings;
   BoardSquare? _selectedSquare;
   BoardSquare? _lastMoveFromSquare;
@@ -136,6 +144,8 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     super.initState();
     _gameRecordController =
         widget.gameRecordController ?? _createTemporaryGameRecordController();
+    _onlineRecordRepository =
+        widget.onlineRecordRepository ?? MockOnlineRecordRepository();
     _gameRecordController.addListener(_handleGameRecordChanged);
     if (widget.gameRecordController == null) {
       unawaited(_gameRecordController.load());
@@ -411,6 +421,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         break;
       case AnalysisToolbarMenuAction.resetPosition:
         _resetPosition();
+        break;
+      case AnalysisToolbarMenuAction.onlineSubscriptions:
+        unawaited(_openOnlineSubscriptions());
         break;
     }
   }
@@ -888,6 +901,31 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     Navigator.of(routeContext).pop();
     _afterRecordPositionChanged(updateAnalysis: false);
     _showSnackBar('\u68cb\u8c31\u5df2\u7ecf\u6253\u5f00');
+  }
+
+  Future<void> _openOnlineSubscriptions() async {
+    final selected = await showOnlineRecordSubscriptionDialog(
+      context: context,
+      repository: _onlineRecordRepository,
+    );
+    if (!mounted || selected == null) {
+      return;
+    }
+
+    try {
+      final record = await _onlineRecordRepository.downloadRecord(selected.id);
+      await _gameRecordController.saveDownloadedSubscription(record);
+      if (!mounted) {
+        return;
+      }
+      _showSnackBar('棋谱已保存');
+    } on FormatException {
+      _showSnackBar('棋谱格式错误');
+    } on StateError {
+      _showSnackBar('棋谱下载失败');
+    } catch (_) {
+      _showSnackBar('棋谱下载失败');
+    }
   }
 
   void _showSnackBar(String message) {

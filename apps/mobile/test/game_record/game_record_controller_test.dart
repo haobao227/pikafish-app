@@ -75,4 +75,27 @@ void main() {
     expect(controller.state.savedRecords, isEmpty);
     expect(controller.state.historyRecords.single.title, '重命名历史');
   });
+  test('saves downloaded subscription records into saved records', () async {
+    final first = controller.state.tree.record.copyWith(
+      title: 'remote v1',
+      source: 'subscription',
+      remoteRecordId: 'rec-001',
+      remoteCategoryId: 'cat-001',
+      remoteVersion: 1,
+    );
+    final second = controller.state.tree.record.copyWith(
+      title: 'remote v2',
+      source: 'subscription',
+      remoteRecordId: 'rec-001',
+      remoteCategoryId: 'cat-001',
+      remoteVersion: 2,
+    );
+
+    await controller.saveDownloadedSubscription(first);
+    await controller.saveDownloadedSubscription(second);
+
+    expect(controller.state.savedRecords, hasLength(1));
+    expect(controller.state.savedRecords.single.title, 'remote v2');
+    expect(controller.state.savedRecords.single.remoteVersion, 2);
+  });
 }

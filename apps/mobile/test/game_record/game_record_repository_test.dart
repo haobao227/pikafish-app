@@ -70,4 +70,40 @@ void main() {
 
     expect(await repository.loadSaved(), isEmpty);
   });
+
+  test('overwrites saved record with the same remote record id', () async {
+    final repository = GameRecordRepository(root);
+    final first = GameRecordTree.initial(FenCodec.parse(startFen))
+        .addMove('h2e2')
+        .rename('remote v1')
+        .record
+        .copyWith(
+          source: 'subscription',
+          remoteRecordId: 'rec-001',
+          remoteCategoryId: 'cat-001',
+          remoteVersion: 1,
+          remoteChecksum: 'sha256:v1',
+        );
+    final second = GameRecordTree.initial(FenCodec.parse(startFen))
+        .addMove('h2e2')
+        .rename('remote v2')
+        .record
+        .copyWith(
+          source: 'subscription',
+          remoteRecordId: 'rec-001',
+          remoteCategoryId: 'cat-001',
+          remoteVersion: 2,
+          remoteChecksum: 'sha256:v2',
+        );
+
+    await repository.saveDownloadedSubscription(first);
+    await repository.saveDownloadedSubscription(second);
+
+    final saved = await repository.loadSaved();
+    expect(saved, hasLength(1));
+    expect(saved.single.id, first.id);
+    expect(saved.single.title, 'remote v2');
+    expect(saved.single.remoteVersion, 2);
+    expect(saved.single.remoteChecksum, 'sha256:v2');
+  });
 }
