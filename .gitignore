@@ -26,6 +26,8 @@ server/node_modules/
 server/dist/
 server/coverage/
 server/logs/
+apps/admin/node_modules/
+apps/admin/dist/
 
 # Flutter
 apps/mobile/.dart_tool/
