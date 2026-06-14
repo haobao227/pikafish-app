@@ -1,23 +1,19 @@
+import {
+  applyUciMove,
+  parseFenPosition,
+  parseUciMove,
+  pieceAt,
+  type FenPosition,
+  type PieceSymbol,
+  type Square
+} from '../xiangqi/xiangqiPosition.js';
+
 type PieceColor = 'red' | 'black';
 type PieceRole = 'king' | 'advisor' | 'bishop' | 'knight' | 'rook' | 'cannon' | 'pawn';
 
 interface Piece {
   color: PieceColor;
   role: PieceRole;
-}
-
-interface Square {
-  file: number;
-  rank: number;
-}
-
-interface UciMove {
-  from: Square;
-  to: Square;
-}
-
-interface Position {
-  board: Array<Array<Piece | null>>;
 }
 
 const rankCount = 10;
@@ -55,23 +51,29 @@ const fenRoles: Record<string, PieceRole> = {
 };
 
 export function uciToChineseMove(fen: string, move: string): string {
-  const position = parseFen(fen);
-  if (position === null) {
+  try {
+    const position = parseFenPosition(fen);
+    return moveToChinese(position, move) ?? move;
+  } catch {
     return move;
   }
-
-  return moveToChinese(position, move) ?? move;
 }
 
 export function pvToChineseMoves(fen: string, pv: string[]): string[] {
-  const position = parseFen(fen);
-  if (position === null) {
+  let position: FenPosition;
+  try {
+    position = parseFenPosition(fen);
+  } catch {
     return [...pv];
   }
 
   return pv.map((move) => {
     const notation = moveToChinese(position, move) ?? move;
-    applyUciMove(position, move);
+    try {
+      position = applyUciMove(position, move);
+    } catch {
+      // Keep converting later PV moves from the last valid position.
+    }
     return notation;
   });
 }
@@ -84,13 +86,15 @@ export function pvToChineseFallback(pv: string[]): string[] {
   return pv.map(uciToChineseFallback);
 }
 
-function moveToChinese(position: Position, moveText: string): string | null {
-  const move = parseUciMove(moveText);
-  if (move === null) {
+function moveToChinese(position: FenPosition, moveText: string): string | null {
+  let move;
+  try {
+    move = parseUciMove(moveText);
+  } catch {
     return null;
   }
 
-  const piece = pieceAt(position, move.from);
+  const piece = pieceFromSymbol(pieceAt(position, move.from));
   if (piece === null) {
     return null;
   }
@@ -102,7 +106,7 @@ function moveToChinese(position: Position, moveText: string): string | null {
   return `${prefix}${action}${suffix}`;
 }
 
-function movePrefix(position: Position, piece: Piece, from: Square): string {
+function movePrefix(position: FenPosition, piece: Piece, from: Square): string {
   const sameFilePieces = sameRolePiecesOnFile(position, piece, from.file);
   if (sameFilePieces.length >= 2) {
     const ordered = sameFilePieces.sort((left, right) =>
@@ -166,10 +170,10 @@ function disambiguationPrefix(index: number, length: number): string | null {
   return null;
 }
 
-function sameRolePiecesOnFile(position: Position, piece: Piece, file: number): Square[] {
+function sameRolePiecesOnFile(position: FenPosition, piece: Piece, file: number): Square[] {
   const squares: Square[] = [];
   for (let rank = 0; rank < rankCount; rank += 1) {
-    const candidate = position.board[rank]?.[file];
+    const candidate = pieceFromSymbol(position.board[rank]?.[file] ?? null);
     if (candidate?.color === piece.color && candidate.role === piece.role) {
       squares.push({ file, rank });
     }
@@ -177,68 +181,10 @@ function sameRolePiecesOnFile(position: Position, piece: Piece, file: number): S
   return squares;
 }
 
-function applyUciMove(position: Position, moveText: string): void {
-  const move = parseUciMove(moveText);
-  if (move === null) {
-    return;
-  }
-
-  const piece = pieceAt(position, move.from);
-  if (piece === null) {
-    return;
-  }
-
-  position.board[move.from.rank]![move.from.file] = null;
-  position.board[move.to.rank]![move.to.file] = piece;
-}
-
-function pieceAt(position: Position, square: Square): Piece | null {
-  return position.board[square.rank]?.[square.file] ?? null;
-}
-
-function parseFen(fen: string): Position | null {
-  const boardField = fen.trim().split(/\s+/)[0];
-  if (boardField === undefined) {
+function pieceFromSymbol(symbol: PieceSymbol | null): Piece | null {
+  if (symbol === null) {
     return null;
   }
-
-  const ranks = boardField.split('/');
-  if (ranks.length !== rankCount) {
-    return null;
-  }
-
-  const board: Array<Array<Piece | null>> = [];
-  for (const rankText of ranks) {
-    const rank = parseFenRank(rankText);
-    if (rank === null) {
-      return null;
-    }
-    board.push(rank);
-  }
-
-  return { board };
-}
-
-function parseFenRank(rankText: string): Array<Piece | null> | null {
-  const rank: Array<Piece | null> = [];
-  for (const char of rankText) {
-    const emptyCount = Number.parseInt(char, 10);
-    if (Number.isInteger(emptyCount) && emptyCount >= 1 && emptyCount <= fileCount) {
-      rank.push(...Array<Piece | null>(emptyCount).fill(null));
-      continue;
-    }
-
-    const piece = pieceFromFenSymbol(char);
-    if (piece === null) {
-      return null;
-    }
-    rank.push(piece);
-  }
-
-  return rank.length === fileCount ? rank : null;
-}
-
-function pieceFromFenSymbol(symbol: string): Piece | null {
   const role = fenRoles[symbol.toLowerCase()];
   if (role === undefined) {
     return null;
@@ -247,23 +193,5 @@ function pieceFromFenSymbol(symbol: string): Piece | null {
   return {
     color: symbol === symbol.toUpperCase() ? 'red' : 'black',
     role
-  };
-}
-
-function parseUciMove(move: string): UciMove | null {
-  if (!/^[a-i][0-9][a-i][0-9]$/.test(move)) {
-    return null;
-  }
-
-  return {
-    from: parseUciSquare(move.slice(0, 2)),
-    to: parseUciSquare(move.slice(2, 4))
-  };
-}
-
-function parseUciSquare(square: string): Square {
-  return {
-    file: square.charCodeAt(0) - 97,
-    rank: rankCount - 1 - Number.parseInt(square[1]!, 10)
   };
 }
