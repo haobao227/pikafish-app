@@ -1,18 +1,10 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-
 import { describe, expect, test } from 'vitest';
 
 import { parseCbf } from '../../../src/records/import/cbfParser.js';
 
 describe('parseCbf', () => {
-  test('parses CBF head, moves, branch flags, and comments', async () => {
-    const raw = await readFile(
-      join('data', 'online-record-import', 'sources', '中局-五六炮攻杀技巧', '五六炮8进4变.cbf'),
-      'utf8'
-    );
-
-    const record = parseCbf(raw, '五六炮8进4变.cbf');
+  test('parses CBF head, moves, branch flags, and comments', () => {
+    const record = parseCbf(shortCbfFixture, '五六炮8进4变.cbf');
 
     expect(record.name).toBe('五六炮8进4变');
     expect(record.initialFen).toContain('RNBAKABNR w');
@@ -59,3 +51,19 @@ describe('parseCbf', () => {
     expect(() => parseCbf(raw, 'bad.cbf')).toThrow('bad.cbf: CBF missing Head/FEN');
   });
 });
+
+const shortCbfFixture = `<?xml version="1.0" encoding="UTF-8"?>
+<ChineseChessRecord Version="1.0">
+  <Head>
+    <Name>五六炮8进4变</Name>
+    <FEN>rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1</FEN>
+    <DateCreated>2026-06-13 12:00:00</DateCreated>
+    <DateModified>2026-06-13 12:00:00</DateModified>
+    <ECCO>A51</ECCO>
+  </Head>
+  <MoveList>
+    <Move value="00-00" />
+    <Move value="77-47"><![CDATA[红方架中炮。]]></Move>
+    <Move value="19-27" />
+  </MoveList>
+</ChineseChessRecord>`;

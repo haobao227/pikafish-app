@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/features/board/domain/fen_codec.dart';
+import 'package:pikafish_mobile/features/game_record/domain/game_node.dart';
+import 'package:pikafish_mobile/features/game_record/domain/game_record.dart';
 import 'package:pikafish_mobile/features/game_record/domain/game_record_tree.dart';
 import 'package:pikafish_mobile/features/game_record/presentation/game_record_navigation_view.dart';
 
@@ -66,6 +68,65 @@ void main() {
     );
 
     expect(find.text(futureMoveLabel), findsOneWidget);
+  });
+
+  testWidgets('refreshes comment box when current node changes', (
+    tester,
+  ) async {
+    var tree = GameRecordTree.initial(FenCodec.parse(startFen));
+    tree = tree.addMove('h2e2').updateComment('第一步注释');
+    tree = tree.addMove('h9g7').updateComment('第二步注释');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GameRecordNavigationView(
+            tree: tree.goPrevious(),
+            onSelectNode: (_) {},
+            onSelectBranch: (_) {},
+            onCommentChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(_commentText(tester), '第一步注释');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GameRecordNavigationView(
+            tree: tree,
+            onSelectNode: (_) {},
+            onSelectBranch: (_) {},
+            onCommentChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    expect(_commentText(tester), '第二步注释');
+  });
+
+  testWidgets('scrolls the mainline list to keep current move visible', (
+    tester,
+  ) async {
+    final tree = _linearTree(currentPly: 24, totalPly: 28);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GameRecordNavigationView(
+            tree: tree,
+            onSelectNode: (_) {},
+            onSelectBranch: (_) {},
+            onCommentChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('第24步 (24)'), findsOneWidget);
   });
 
   testWidgets('highlights only the active branch row', (tester) async {
@@ -158,4 +219,56 @@ int _highlightedRowCount(WidgetTester tester) {
       .widgetList<Material>(find.byType(Material))
       .where((material) => material.color == const Color(0xFFE8E6FF))
       .length;
+}
+
+String _commentText(WidgetTester tester) {
+  return tester.widget<TextField>(find.byType(TextField)).controller?.text ?? '';
+}
+
+GameRecordTree _linearTree({required int currentPly, required int totalPly}) {
+  const fen =
+      'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
+  final now = DateTime(2026, 6, 14, 12);
+  final nodes = <String, GameNode>{};
+  nodes['root'] = const GameNode(
+    id: 'root',
+    parentId: null,
+    ply: 0,
+    beforeFen: null,
+    afterFen: fen,
+    moveUci: null,
+    moveText: '开始',
+    comment: '',
+    children: ['n1'],
+    mainChildId: 'n1',
+  );
+  for (var ply = 1; ply <= totalPly; ply += 1) {
+    final id = 'n$ply';
+    final nextId = ply == totalPly ? null : 'n${ply + 1}';
+    nodes[id] = GameNode(
+      id: id,
+      parentId: ply == 1 ? 'root' : 'n${ply - 1}',
+      ply: ply,
+      beforeFen: fen,
+      afterFen: fen,
+      moveUci: 'h2e2',
+      moveText: '第$ply步',
+      comment: '',
+      children: nextId == null ? const [] : [nextId],
+      mainChildId: nextId,
+    );
+  }
+
+  return GameRecordTree(
+    GameRecord(
+      id: 'test-record',
+      title: '测试棋谱',
+      createdAt: now,
+      updatedAt: now,
+      initialFen: fen,
+      rootNodeId: 'root',
+      currentNodeId: 'n$currentPly',
+      nodes: Map.unmodifiable(nodes),
+    ),
+  );
 }

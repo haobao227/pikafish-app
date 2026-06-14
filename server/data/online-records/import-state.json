@@ -1,12 +1,19 @@
 {
   "version": 1,
   "records": {
-    "rec-midgame-wuliupao-8118e9ab": {
-      "sourceChecksum": "sha256:fecda806425651527502eef284ae5a3fea009edf57d40a4e86ba3ef989012a35",
-      "publishedChecksum": "sha256:5a8f1a789baa380ad1d27fb1a817611c63217f4d10d1fe4a22aa94cc77830a04",
-      "publishedVersion": 1,
-      "sourceRelativePath": "中局-五六炮攻杀技巧/五六炮8进4变.cbf",
-      "updatedAt": "2026-06-14T04:25:18.045Z"
+    "rec-midgame-wuliupao-f45c0e88": {
+      "sourceChecksum": "sha256:7cb33eaabce4ffa86ce859f46238afb22733398a9b337914b001fda4ba43ae68",
+      "publishedChecksum": "sha256:8dec09e3bda13a4ad6cdccacc4c848d9e337c2c4fd12a5d6f1bc01b522096251",
+      "publishedVersion": 2,
+      "sourceRelativePath": "中局-五六炮攻杀技巧/五六炮之车八进五车一进二(1).cbf",
+      "updatedAt": "2026-06-14T06:18:33.744Z"
+    },
+    "rec-midgame-wuliupao-c2537138": {
+      "sourceChecksum": "sha256:594e253cf7df6180768c9c2a2358d11a6b18f67627b8bdbdc21b427982fced39",
+      "publishedChecksum": "sha256:884809406a79f40b4d38c7b6e232bcd3e44eb746bf9cbfcc82173c40c4e6c90c",
+      "publishedVersion": 2,
+      "sourceRelativePath": "中局-五六炮攻杀技巧/五六炮之车八进五车一进二(2).cbf",
+      "updatedAt": "2026-06-14T06:18:33.744Z"
     }
   }
 }

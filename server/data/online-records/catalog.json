@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-06-14T04:28:31.497Z",
+  "updatedAt": "2026-06-14T06:18:33.744Z",
   "categories": [
     {
       "id": "cat-midgame-wuliupao",
@@ -9,24 +9,39 @@
       "accessTier": "free",
       "entitlementKey": null,
       "locked": false,
-      "updatedAt": "2026-06-14T04:28:31.497Z"
+      "updatedAt": "2026-06-14T06:18:33.744Z"
     }
   ],
   "records": [
     {
-      "id": "rec-midgame-wuliupao-8118e9ab",
+      "id": "rec-midgame-wuliupao-f45c0e88",
       "categoryId": "cat-midgame-wuliupao",
-      "title": "五六炮8进4变",
-      "fileName": "五六炮8进4变.pfc",
-      "pfcPath": "pfc/rec-midgame-wuliupao-8118e9ab.pfc",
-      "version": 1,
-      "checksum": "sha256:fecda806425651527502eef284ae5a3fea009edf57d40a4e86ba3ef989012a35",
-      "sizeBytes": 1729,
+      "title": "五六炮之车八进五车一进二(1)",
+      "fileName": "五六炮之车八进五车一进二(1).pfc",
+      "pfcPath": "pfc/五六炮之车八进五车一进二(1).pfc",
+      "version": 2,
+      "checksum": "sha256:7cb33eaabce4ffa86ce859f46238afb22733398a9b337914b001fda4ba43ae68",
+      "sizeBytes": 75550,
       "accessTier": "free",
       "entitlementKey": null,
       "locked": false,
       "sortOrder": 10,
-      "updatedAt": "2026-06-14T04:25:18.045Z"
+      "updatedAt": "2026-06-14T06:18:33.744Z"
+    },
+    {
+      "id": "rec-midgame-wuliupao-c2537138",
+      "categoryId": "cat-midgame-wuliupao",
+      "title": "五六炮之车八进五车一进二(2)",
+      "fileName": "五六炮之车八进五车一进二(2).pfc",
+      "pfcPath": "pfc/五六炮之车八进五车一进二(2).pfc",
+      "version": 2,
+      "checksum": "sha256:594e253cf7df6180768c9c2a2358d11a6b18f67627b8bdbdc21b427982fced39",
+      "sizeBytes": 154981,
+      "accessTier": "free",
+      "entitlementKey": null,
+      "locked": false,
+      "sortOrder": 20,
+      "updatedAt": "2026-06-14T06:18:33.744Z"
     }
   ]
 }

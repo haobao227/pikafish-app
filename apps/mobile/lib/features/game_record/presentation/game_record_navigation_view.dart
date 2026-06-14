@@ -86,7 +86,7 @@ class GameRecordNavigationView extends StatelessWidget {
   }
 }
 
-class _MovePathList extends StatelessWidget {
+class _MovePathList extends StatefulWidget {
   const _MovePathList({
     required this.path,
     required this.tree,
@@ -98,12 +98,47 @@ class _MovePathList extends StatelessWidget {
   final ValueChanged<String> onSelectNode;
 
   @override
+  State<_MovePathList> createState() => _MovePathListState();
+}
+
+class _MovePathListState extends State<_MovePathList> {
+  static const _rowExtent = 40.0;
+
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController(
+      initialScrollOffset: _targetOffsetFor(widget),
+    );
+    _scheduleSelectedRowScroll();
+  }
+
+  @override
+  void didUpdateWidget(_MovePathList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tree.currentNode.id != widget.tree.currentNode.id ||
+        oldWidget.path.length != widget.path.length) {
+      _scheduleSelectedRowScroll();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListView.builder(
-      itemCount: path.length,
+      controller: _scrollController,
+      itemExtent: _rowExtent,
+      itemCount: widget.path.length,
       itemBuilder: (context, index) {
-        final node = path[index];
-        final selected = node.id == tree.currentNode.id;
+        final node = widget.path[index];
+        final selected = node.id == widget.tree.currentNode.id;
         return _HighlightedRow(
           selected: selected,
           child: ListTile(
@@ -111,11 +146,38 @@ class _MovePathList extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             leading: SizedBox(width: 28, child: Text(_roundLabel(node))),
             title: Text(_nodeLabel(node)),
-            onTap: () => onSelectNode(node.id),
+            onTap: () => widget.onSelectNode(node.id),
           ),
         );
       },
     );
+  }
+
+  void _scheduleSelectedRowScroll() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) {
+        return;
+      }
+      final target = _targetOffsetFor(widget).clamp(
+        0.0,
+        _scrollController.position.maxScrollExtent,
+      );
+      _scrollController.animateTo(
+        target,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  double _targetOffsetFor(_MovePathList widget) {
+    final selectedIndex = widget.path.indexWhere(
+      (node) => node.id == widget.tree.currentNode.id,
+    );
+    if (selectedIndex <= 0) {
+      return 0;
+    }
+    return (selectedIndex - 2) * _rowExtent;
   }
 
   String _roundLabel(GameNode node) {
@@ -136,7 +198,7 @@ class _MovePathList extends StatelessWidget {
   }
 }
 
-class _BranchAndCommentPane extends StatelessWidget {
+class _BranchAndCommentPane extends StatefulWidget {
   const _BranchAndCommentPane({
     required this.tree,
     required this.branches,
@@ -152,6 +214,40 @@ class _BranchAndCommentPane extends StatelessWidget {
   final ValueChanged<String> onCommentChanged;
 
   @override
+  State<_BranchAndCommentPane> createState() => _BranchAndCommentPaneState();
+}
+
+class _BranchAndCommentPaneState extends State<_BranchAndCommentPane> {
+  late final TextEditingController _commentController;
+
+  @override
+  void initState() {
+    super.initState();
+    _commentController = TextEditingController(
+      text: widget.tree.currentNode.comment,
+    );
+  }
+
+  @override
+  void didUpdateWidget(_BranchAndCommentPane oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextComment = widget.tree.currentNode.comment;
+    if (oldWidget.tree.currentNode.id != widget.tree.currentNode.id ||
+        _commentController.text != nextComment) {
+      _commentController.value = TextEditingValue(
+        text: nextComment,
+        selection: TextSelection.collapsed(offset: nextComment.length),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -162,23 +258,23 @@ class _BranchAndCommentPane extends StatelessWidget {
         ),
         SizedBox(
           height: 84,
-          child: branches.isEmpty
+          child: widget.branches.isEmpty
               ? const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12),
                   child: Text('\u6682\u65e0\u5206\u652f\u62db\u6cd5'),
                 )
               : ListView.builder(
-                  itemCount: branches.length,
+                  itemCount: widget.branches.length,
                   itemBuilder: (context, index) {
-                    final node = branches[index];
-                    final selected = node.id == selectedBranchId;
+                    final node = widget.branches[index];
+                    final selected = node.id == widget.selectedBranchId;
                     return _HighlightedRow(
                       selected: selected,
                       child: ListTile(
                         dense: true,
                         visualDensity: VisualDensity.compact,
                         title: Text(node.moveText),
-                        onTap: () => onSelectBranch(node.id),
+                        onTap: () => widget.onSelectBranch(node.id),
                       ),
                     );
                   },
@@ -192,11 +288,11 @@ class _BranchAndCommentPane extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: TextFormField(
+              controller: _commentController,
               minLines: 3,
               maxLines: 4,
-              initialValue: tree.currentNode.comment,
               textAlignVertical: TextAlignVertical.top,
-              onChanged: onCommentChanged,
+              onChanged: widget.onCommentChanged,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
                 contentPadding: EdgeInsets.all(8),

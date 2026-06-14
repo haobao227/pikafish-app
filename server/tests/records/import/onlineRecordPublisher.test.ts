@@ -129,6 +129,8 @@ describe('publishOnlineRecords', () => {
     expect(catalog.records[0]).toMatchObject({
       categoryId: 'cat-midgame-wuliupao',
       title: '五六炮8进4变',
+      fileName: '五六炮8进4变.pfc',
+      pfcPath: 'pfc/五六炮8进4变.pfc',
       version: 1,
       accessTier: 'free',
       locked: false
@@ -141,7 +143,7 @@ describe('publishOnlineRecords', () => {
       remoteCategoryId: 'cat-midgame-wuliupao',
       remoteVersion: 1
     });
-    expect(await readFile(join(outputRoot, 'original', `${catalog.records[0].id}.cbf`), 'utf8'))
+    expect(await readFile(join(outputRoot, 'original', '五六炮8进4变.cbf'), 'utf8'))
       .toContain('<Name>五六炮8进4变</Name>');
 
     const state = JSON.parse(await readFile(join(outputRoot, 'import-state.json'), 'utf8'));
@@ -149,6 +151,44 @@ describe('publishOnlineRecords', () => {
       publishedVersion: 1,
       sourceRelativePath: '中局-五六炮攻杀技巧/五六炮8进4变.cbf'
     });
+  });
+
+  test('falls back to readable source file title and keeps CBF comments', async () => {
+    const { importRoot, outputRoot, sourceDir } = await writePublisherFixture();
+    await writeCbf(sourceDir, '五六炮之车八进五车一进二(1).cbf', {
+      name: '无标题',
+      moves:
+        '<Move value="00-00" /><Move value="77-47"><![CDATA[这个是个思路 但是不太好]]></Move>'
+    });
+
+    const result = await publishOnlineRecords({
+      importRoot,
+      outputRoot,
+      now: new Date('2026-06-13T12:00:00.000+08:00')
+    });
+
+    expect(result.failureCount).toBe(0);
+
+    const catalog = JSON.parse(await readFile(join(outputRoot, 'catalog.json'), 'utf8'));
+    expect(catalog.records[0]).toMatchObject({
+      title: '五六炮之车八进五车一进二(1)',
+      fileName: '五六炮之车八进五车一进二(1).pfc',
+      pfcPath: 'pfc/五六炮之车八进五车一进二(1).pfc'
+    });
+
+    const pfc = JSON.parse(await readFile(join(outputRoot, catalog.records[0].pfcPath), 'utf8'));
+    expect(pfc.title).toBe('五六炮之车八进五车一进二(1)');
+    expect(pfc.nodes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          moveText: '炮二平五',
+          comment: '这个是个思路 但是不太好'
+        })
+      ])
+    );
+    expect(
+      await readFile(join(outputRoot, 'original', '五六炮之车八进五车一进二(1).cbf'), 'utf8')
+    ).toContain('<Name>无标题</Name>');
   });
 
   test('keeps version for unchanged source and increments for changed source', async () => {

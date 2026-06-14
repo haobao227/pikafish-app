@@ -1,0 +1,2615 @@
+{
+  "format": "pikafish.pfc",
+  "pfcVersion": 1,
+  "type": "xiangqi_game",
+  "id": "remote-rec-midgame-wuliupao-f45c0e88",
+  "title": "五六炮之车八进五车一进二(1)",
+  "createdAt": "2026-06-14T06:18:33.744Z",
+  "updatedAt": "2026-06-14T06:18:33.744Z",
+  "initialFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w",
+  "rootNodeId": "root",
+  "currentNodeId": "root",
+  "source": "subscription",
+  "remoteRecordId": "rec-midgame-wuliupao-f45c0e88",
+  "remoteCategoryId": "cat-midgame-wuliupao",
+  "remoteVersion": 2,
+  "remoteChecksum": "sha256:7cb33eaabce4ffa86ce859f46238afb22733398a9b337914b001fda4ba43ae68",
+  "nodes": [
+    {
+      "id": "root",
+      "parentId": null,
+      "ply": 0,
+      "beforeFen": null,
+      "afterFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w",
+      "moveUci": null,
+      "moveText": "开始",
+      "comment": "",
+      "children": [
+        "n1"
+      ],
+      "mainChildId": "n1"
+    },
+    {
+      "id": "n1",
+      "parentId": "root",
+      "ply": 1,
+      "beforeFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w",
+      "afterFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b",
+      "moveUci": "h2e2",
+      "moveText": "炮二平五",
+      "comment": "",
+      "children": [
+        "n2"
+      ],
+      "mainChildId": "n2"
+    },
+    {
+      "id": "n2",
+      "parentId": "n1",
+      "ply": 2,
+      "beforeFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b",
+      "afterFen": "rnbakab1r/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w",
+      "moveUci": "h9g7",
+      "moveText": "马8进7",
+      "comment": "",
+      "children": [
+        "n3"
+      ],
+      "mainChildId": "n3"
+    },
+    {
+      "id": "n3",
+      "parentId": "n2",
+      "ply": 3,
+      "beforeFen": "rnbakab1r/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w",
+      "afterFen": "rnbakab1r/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C1N2/9/RNBAKAB1R b",
+      "moveUci": "h0g2",
+      "moveText": "马二进三",
+      "comment": "",
+      "children": [
+        "n4"
+      ],
+      "mainChildId": "n4"
+    },
+    {
+      "id": "n4",
+      "parentId": "n3",
+      "ply": 4,
+      "beforeFen": "rnbakab1r/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C1N2/9/RNBAKAB1R b",
+      "afterFen": "rnbakab1r/9/1c4nc1/p1p1p3p/6p2/9/P1P1P1P1P/1C2C1N2/9/RNBAKAB1R w",
+      "moveUci": "g6g5",
+      "moveText": "卒7进1",
+      "comment": "",
+      "children": [
+        "n5"
+      ],
+      "mainChildId": "n5"
+    },
+    {
+      "id": "n5",
+      "parentId": "n4",
+      "ply": 5,
+      "beforeFen": "rnbakab1r/9/1c4nc1/p1p1p3p/6p2/9/P1P1P1P1P/1C2C1N2/9/RNBAKAB1R w",
+      "afterFen": "rnbakab1r/9/1c4nc1/p1p1p3p/6p2/9/P1P1P1P1P/1C2C1N2/9/RNBAKABR1 b",
+      "moveUci": "i0h0",
+      "moveText": "车一平二",
+      "comment": "",
+      "children": [
+        "n6"
+      ],
+      "mainChildId": "n6"
+    },
+    {
+      "id": "n6",
+      "parentId": "n5",
+      "ply": 6,
+      "beforeFen": "rnbakab1r/9/1c4nc1/p1p1p3p/6p2/9/P1P1P1P1P/1C2C1N2/9/RNBAKABR1 b",
+      "afterFen": "rnbakabr1/9/1c4nc1/p1p1p3p/6p2/9/P1P1P1P1P/1C2C1N2/9/RNBAKABR1 w",
+      "moveUci": "i9h9",
+      "moveText": "车9平8",
+      "comment": "",
+      "children": [
+        "n7"
+      ],
+      "mainChildId": "n7"
+    },
+    {
+      "id": "n7",
+      "parentId": "n6",
+      "ply": 7,
+      "beforeFen": "rnbakabr1/9/1c4nc1/p1p1p3p/6p2/9/P1P1P1P1P/1C2C1N2/9/RNBAKABR1 w",
+      "afterFen": "rnbakabr1/9/1c4nc1/p1p1p2Rp/6p2/9/P1P1P1P1P/1C2C1N2/9/RNBAKAB2 b",
+      "moveUci": "h0h6",
+      "moveText": "车二进六",
+      "comment": "",
+      "children": [
+        "n8"
+      ],
+      "mainChildId": "n8"
+    },
+    {
+      "id": "n8",
+      "parentId": "n7",
+      "ply": 8,
+      "beforeFen": "rnbakabr1/9/1c4nc1/p1p1p2Rp/6p2/9/P1P1P1P1P/1C2C1N2/9/RNBAKAB2 b",
+      "afterFen": "r1bakabr1/9/1cn3nc1/p1p1p2Rp/6p2/9/P1P1P1P1P/1C2C1N2/9/RNBAKAB2 w",
+      "moveUci": "b9c7",
+      "moveText": "马2进3",
+      "comment": "",
+      "children": [
+        "n9"
+      ],
+      "mainChildId": "n9"
+    },
+    {
+      "id": "n9",
+      "parentId": "n8",
+      "ply": 9,
+      "beforeFen": "r1bakabr1/9/1cn3nc1/p1p1p2Rp/6p2/9/P1P1P1P1P/1C2C1N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakabr1/9/1cn3nc1/p1p1p2Rp/6p2/2P6/P3P1P1P/1C2C1N2/9/RNBAKAB2 b",
+      "moveUci": "c3c4",
+      "moveText": "兵七进一",
+      "comment": "",
+      "children": [
+        "n10"
+      ],
+      "mainChildId": "n10"
+    },
+    {
+      "id": "n10",
+      "parentId": "n9",
+      "ply": 10,
+      "beforeFen": "r1bakabr1/9/1cn3nc1/p1p1p2Rp/6p2/2P6/P3P1P1P/1C2C1N2/9/RNBAKAB2 b",
+      "afterFen": "r1bakabr1/9/1cn3n1c/p1p1p2Rp/6p2/2P6/P3P1P1P/1C2C1N2/9/RNBAKAB2 w",
+      "moveUci": "h7i7",
+      "moveText": "炮8平9",
+      "comment": "",
+      "children": [
+        "n11"
+      ],
+      "mainChildId": "n11"
+    },
+    {
+      "id": "n11",
+      "parentId": "n10",
+      "ply": 11,
+      "beforeFen": "r1bakabr1/9/1cn3n1c/p1p1p2Rp/6p2/2P6/P3P1P1P/1C2C1N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakabr1/9/1cn3n1c/p1p1p1R1p/6p2/2P6/P3P1P1P/1C2C1N2/9/RNBAKAB2 b",
+      "moveUci": "h6g6",
+      "moveText": "车二平三",
+      "comment": "",
+      "children": [
+        "n12"
+      ],
+      "mainChildId": "n12"
+    },
+    {
+      "id": "n12",
+      "parentId": "n11",
+      "ply": 12,
+      "beforeFen": "r1bakabr1/9/1cn3n1c/p1p1p1R1p/6p2/2P6/P3P1P1P/1C2C1N2/9/RNBAKAB2 b",
+      "afterFen": "r1bakabr1/8c/1cn3n2/p1p1p1R1p/6p2/2P6/P3P1P1P/1C2C1N2/9/RNBAKAB2 w",
+      "moveUci": "i7i8",
+      "moveText": "炮9退1",
+      "comment": "",
+      "children": [
+        "n13"
+      ],
+      "mainChildId": "n13"
+    },
+    {
+      "id": "n13",
+      "parentId": "n12",
+      "ply": 13,
+      "beforeFen": "r1bakabr1/8c/1cn3n2/p1p1p1R1p/6p2/2P6/P3P1P1P/1C2C1N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakabr1/8c/1cn3n2/p1p1p1R1p/6p2/2P6/P3P1P1P/3CC1N2/9/RNBAKAB2 b",
+      "moveUci": "b2d2",
+      "moveText": "炮八平六",
+      "comment": "",
+      "children": [
+        "n14"
+      ],
+      "mainChildId": "n14"
+    },
+    {
+      "id": "n14",
+      "parentId": "n13",
+      "ply": 14,
+      "beforeFen": "r1bakabr1/8c/1cn3n2/p1p1p1R1p/6p2/2P6/P3P1P1P/3CC1N2/9/RNBAKAB2 b",
+      "afterFen": "r1bakab2/8c/1cn3n2/p1p1p1R1p/6p2/2P4r1/P3P1P1P/3CC1N2/9/RNBAKAB2 w",
+      "moveUci": "h9h4",
+      "moveText": "车8进5",
+      "comment": "",
+      "children": [
+        "n15",
+        "n71"
+      ],
+      "mainChildId": "n15"
+    },
+    {
+      "id": "n15",
+      "parentId": "n14",
+      "ply": 15,
+      "beforeFen": "r1bakab2/8c/1cn3n2/p1p1p1R1p/6p2/2P4r1/P3P1P1P/3CC1N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/8c/1cn3n2/p1p1p1R1p/6p2/2P1P2r1/P5P1P/3CC1N2/9/RNBAKAB2 b",
+      "moveUci": "e3e4",
+      "moveText": "兵五进一",
+      "comment": "这个是个思路 但是不太好",
+      "children": [
+        "n16"
+      ],
+      "mainChildId": "n16"
+    },
+    {
+      "id": "n16",
+      "parentId": "n15",
+      "ply": 16,
+      "beforeFen": "r1bakab2/8c/1cn3n2/p1p1p1R1p/6p2/2P1P2r1/P5P1P/3CC1N2/9/RNBAKAB2 b",
+      "afterFen": "r1bakab2/4n3c/1c4n2/p1p1p1R1p/6p2/2P1P2r1/P5P1P/3CC1N2/9/RNBAKAB2 w",
+      "moveUci": "c7e8",
+      "moveText": "马3退5",
+      "comment": "",
+      "children": [
+        "n17",
+        "n31",
+        "n51",
+        "n67"
+      ],
+      "mainChildId": "n17"
+    },
+    {
+      "id": "n17",
+      "parentId": "n16",
+      "ply": 17,
+      "beforeFen": "r1bakab2/4n3c/1c4n2/p1p1p1R1p/6p2/2P1P2r1/P5P1P/3CC1N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/4n3c/1c4n2/p1p1C1R1p/6p2/2P1P2r1/P5P1P/3C2N2/9/RNBAKAB2 b",
+      "moveUci": "e2e6",
+      "moveText": "炮五进四",
+      "comment": "",
+      "children": [
+        "n18"
+      ],
+      "mainChildId": "n18"
+    },
+    {
+      "id": "n18",
+      "parentId": "n17",
+      "ply": 18,
+      "beforeFen": "r1bakab2/4n3c/1c4n2/p1p1C1R1p/6p2/2P1P2r1/P5P1P/3C2N2/9/RNBAKAB2 b",
+      "afterFen": "r1bakab2/4n3c/1c7/p1p1n1R1p/6p2/2P1P2r1/P5P1P/3C2N2/9/RNBAKAB2 w",
+      "moveUci": "g7e6",
+      "moveText": "马7进5",
+      "comment": "",
+      "children": [
+        "n19"
+      ],
+      "mainChildId": "n19"
+    },
+    {
+      "id": "n19",
+      "parentId": "n18",
+      "ply": 19,
+      "beforeFen": "r1bakab2/4n3c/1c7/p1p1n1R1p/6p2/2P1P2r1/P5P1P/3C2N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/4n3c/1c7/p1p1R3p/6p2/2P1P2r1/P5P1P/3C2N2/9/RNBAKAB2 b",
+      "moveUci": "g6e6",
+      "moveText": "车三平五",
+      "comment": "",
+      "children": [
+        "n20"
+      ],
+      "mainChildId": "n20"
+    },
+    {
+      "id": "n20",
+      "parentId": "n19",
+      "ply": 20,
+      "beforeFen": "r1bakab2/4n3c/1c7/p1p1R3p/6p2/2P1P2r1/P5P1P/3C2N2/9/RNBAKAB2 b",
+      "afterFen": "r1bakab2/4n3c/4c4/p1p1R3p/6p2/2P1P2r1/P5P1P/3C2N2/9/RNBAKAB2 w",
+      "moveUci": "b7e7",
+      "moveText": "炮2平5",
+      "comment": "",
+      "children": [
+        "n21"
+      ],
+      "mainChildId": "n21"
+    },
+    {
+      "id": "n21",
+      "parentId": "n20",
+      "ply": 21,
+      "beforeFen": "r1bakab2/4n3c/4c4/p1p1R3p/6p2/2P1P2r1/P5P1P/3C2N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/4n3c/4c4/p1p1R3p/6p2/2P1P2r1/P5P1P/3CB1N2/9/RN1AKAB2 b",
+      "moveUci": "c0e2",
+      "moveText": "相七进五",
+      "comment": "",
+      "children": [
+        "n22"
+      ],
+      "mainChildId": "n22"
+    },
+    {
+      "id": "n22",
+      "parentId": "n21",
+      "ply": 22,
+      "beforeFen": "r1bakab2/4n3c/4c4/p1p1R3p/6p2/2P1P2r1/P5P1P/3CB1N2/9/RN1AKAB2 b",
+      "afterFen": "r1bakab2/8c/4c1n2/p1p1R3p/6p2/2P1P2r1/P5P1P/3CB1N2/9/RN1AKAB2 w",
+      "moveUci": "e8g7",
+      "moveText": "马5进7",
+      "comment": "",
+      "children": [
+        "n23"
+      ],
+      "mainChildId": "n23"
+    },
+    {
+      "id": "n23",
+      "parentId": "n22",
+      "ply": 23,
+      "beforeFen": "r1bakab2/8c/4c1n2/p1p1R3p/6p2/2P1P2r1/P5P1P/3CB1N2/9/RN1AKAB2 w",
+      "afterFen": "r1bakab2/8c/4c1n2/p1p3R1p/6p2/2P1P2r1/P5P1P/3CB1N2/9/RN1AKAB2 b",
+      "moveUci": "e6g6",
+      "moveText": "车五平三",
+      "comment": "败招",
+      "children": [
+        "n24"
+      ],
+      "mainChildId": "n24"
+    },
+    {
+      "id": "n24",
+      "parentId": "n23",
+      "ply": 24,
+      "beforeFen": "r1bakab2/8c/4c1n2/p1p3R1p/6p2/2P1P2r1/P5P1P/3CB1N2/9/RN1AKAB2 b",
+      "afterFen": "r1bakab2/8c/4c1n2/p1p3R1p/6p2/2P1r4/P5P1P/3CB1N2/9/RN1AKAB2 w",
+      "moveUci": "h4e4",
+      "moveText": "车8平5",
+      "comment": "",
+      "children": [
+        "n25"
+      ],
+      "mainChildId": "n25"
+    },
+    {
+      "id": "n25",
+      "parentId": "n24",
+      "ply": 25,
+      "beforeFen": "r1bakab2/8c/4c1n2/p1p3R1p/6p2/2P1r4/P5P1P/3CB1N2/9/RN1AKAB2 w",
+      "afterFen": "r1bakab2/8c/4c1n2/p1p3R1p/6p2/2P1r4/P5P1P/3CB1N2/4A4/RN2KAB2 b",
+      "moveUci": "d0e1",
+      "moveText": "仕六进五",
+      "comment": "",
+      "children": [
+        "n26"
+      ],
+      "mainChildId": "n26"
+    },
+    {
+      "id": "n26",
+      "parentId": "n25",
+      "ply": 26,
+      "beforeFen": "r1bakab2/8c/4c1n2/p1p3R1p/6p2/2P1r4/P5P1P/3CB1N2/4A4/RN2KAB2 b",
+      "afterFen": "2bakab2/8c/r3c1n2/p1p3R1p/6p2/2P1r4/P5P1P/3CB1N2/4A4/RN2KAB2 w",
+      "moveUci": "a9a7",
+      "moveText": "车1进2",
+      "comment": "暗保马",
+      "children": [
+        "n27"
+      ],
+      "mainChildId": "n27"
+    },
+    {
+      "id": "n27",
+      "parentId": "n26",
+      "ply": 27,
+      "beforeFen": "2bakab2/8c/r3c1n2/p1p3R1p/6p2/2P1r4/P5P1P/3CB1N2/4A4/RN2KAB2 w",
+      "afterFen": "2bakab2/8c/r3c1n2/p1p3R1p/6p2/2P1r4/P5P1P/2NCB1N2/4A4/R3KAB2 b",
+      "moveUci": "b0c2",
+      "moveText": "马八进七",
+      "comment": "",
+      "children": [
+        "n28"
+      ],
+      "mainChildId": "n28"
+    },
+    {
+      "id": "n28",
+      "parentId": "n27",
+      "ply": 28,
+      "beforeFen": "2bakab2/8c/r3c1n2/p1p3R1p/6p2/2P1r4/P5P1P/2NCB1N2/4A4/R3KAB2 b",
+      "afterFen": "2bakab2/8c/r5n2/p1p3R1p/6p2/2P1r4/P5P1P/2NCc1N2/4A4/R3KAB2 w",
+      "moveUci": "e7e2",
+      "moveText": "炮5进5",
+      "comment": "",
+      "children": [
+        "n29"
+      ],
+      "mainChildId": "n29"
+    },
+    {
+      "id": "n29",
+      "parentId": "n28",
+      "ply": 29,
+      "beforeFen": "2bakab2/8c/r5n2/p1p3R1p/6p2/2P1r4/P5P1P/2NCc1N2/4A4/R3KAB2 w",
+      "afterFen": "2bakab2/8c/r5n2/p1p3R1p/6p2/2P1r4/P5P1P/2NCB1N2/4A4/R3KA3 b",
+      "moveUci": "g0e2",
+      "moveText": "相三进五",
+      "comment": "",
+      "children": [
+        "n30"
+      ],
+      "mainChildId": "n30"
+    },
+    {
+      "id": "n30",
+      "parentId": "n29",
+      "ply": 30,
+      "beforeFen": "2bakab2/8c/r5n2/p1p3R1p/6p2/2P1r4/P5P1P/2NCB1N2/4A4/R3KA3 b",
+      "afterFen": "2bakab2/8c/r5n2/p1p3R1p/6p2/2P6/P5P1P/2NCr1N2/4A4/R3KA3 w",
+      "moveUci": "e4e2",
+      "moveText": "车5进2",
+      "comment": "红阵型崩溃直接",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n31",
+      "parentId": "n16",
+      "ply": 17,
+      "beforeFen": "r1bakab2/4n3c/1c4n2/p1p1p1R1p/6p2/2P1P2r1/P5P1P/3CC1N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/4n3c/1c4n2/p1p1p1R1p/6p2/2P1P2r1/P5P1P/2NCC1N2/9/R1BAKAB2 b",
+      "moveUci": "b0c2",
+      "moveText": "马八进七",
+      "comment": "败招了",
+      "children": [
+        "n32"
+      ],
+      "mainChildId": "n32"
+    },
+    {
+      "id": "n32",
+      "parentId": "n31",
+      "ply": 18,
+      "beforeFen": "r1bakab2/4n3c/1c4n2/p1p1p1R1p/6p2/2P1P2r1/P5P1P/2NCC1N2/9/R1BAKAB2 b",
+      "afterFen": "r1bakab2/4n1c2/1c4n2/p1p1p1R1p/6p2/2P1P2r1/P5P1P/2NCC1N2/9/R1BAKAB2 w",
+      "moveUci": "i8g8",
+      "moveText": "炮9平7",
+      "comment": "",
+      "children": [
+        "n33"
+      ],
+      "mainChildId": "n33"
+    },
+    {
+      "id": "n33",
+      "parentId": "n32",
+      "ply": 19,
+      "beforeFen": "r1bakab2/4n1c2/1c4n2/p1p1p1R1p/6p2/2P1P2r1/P5P1P/2NCC1N2/9/R1BAKAB2 w",
+      "afterFen": "r1bakab2/4n1c2/1c4n2/p1p1C1R1p/6p2/2P1P2r1/P5P1P/2NC2N2/9/R1BAKAB2 b",
+      "moveUci": "e2e6",
+      "moveText": "炮五进四",
+      "comment": "",
+      "children": [
+        "n34"
+      ],
+      "mainChildId": "n34"
+    },
+    {
+      "id": "n34",
+      "parentId": "n33",
+      "ply": 20,
+      "beforeFen": "r1bakab2/4n1c2/1c4n2/p1p1C1R1p/6p2/2P1P2r1/P5P1P/2NC2N2/9/R1BAKAB2 b",
+      "afterFen": "r1bakab2/6c2/1cn3n2/p1p1C1R1p/6p2/2P1P2r1/P5P1P/2NC2N2/9/R1BAKAB2 w",
+      "moveUci": "e8c7",
+      "moveText": "马5进3",
+      "comment": "",
+      "children": [
+        "n35",
+        "n47"
+      ],
+      "mainChildId": "n35"
+    },
+    {
+      "id": "n35",
+      "parentId": "n34",
+      "ply": 21,
+      "beforeFen": "r1bakab2/6c2/1cn3n2/p1p1C1R1p/6p2/2P1P2r1/P5P1P/2NC2N2/9/R1BAKAB2 w",
+      "afterFen": "r1bakab2/6c2/1cn3n2/p1p1C1R1p/6p2/2P1P1Pr1/P7P/2NC2N2/9/R1BAKAB2 b",
+      "moveUci": "g3g4",
+      "moveText": "兵三进一",
+      "comment": "",
+      "children": [
+        "n36"
+      ],
+      "mainChildId": "n36"
+    },
+    {
+      "id": "n36",
+      "parentId": "n35",
+      "ply": 22,
+      "beforeFen": "r1bakab2/6c2/1cn3n2/p1p1C1R1p/6p2/2P1P1Pr1/P7P/2NC2N2/9/R1BAKAB2 b",
+      "afterFen": "r1bakab2/6c2/1cn3n2/p1p1C1R1p/6p2/2P1P1r2/P7P/2NC2N2/9/R1BAKAB2 w",
+      "moveUci": "h4g4",
+      "moveText": "车8平7",
+      "comment": "",
+      "children": [
+        "n37"
+      ],
+      "mainChildId": "n37"
+    },
+    {
+      "id": "n37",
+      "parentId": "n36",
+      "ply": 23,
+      "beforeFen": "r1bakab2/6c2/1cn3n2/p1p1C1R1p/6p2/2P1P1r2/P7P/2NC2N2/9/R1BAKAB2 w",
+      "afterFen": "r1bakab2/6c2/1cn3n2/p1p1CR2p/6p2/2P1P1r2/P7P/2NC2N2/9/R1BAKAB2 b",
+      "moveUci": "g6f6",
+      "moveText": "车三平四",
+      "comment": "",
+      "children": [
+        "n38"
+      ],
+      "mainChildId": "n38"
+    },
+    {
+      "id": "n38",
+      "parentId": "n37",
+      "ply": 24,
+      "beforeFen": "r1bakab2/6c2/1cn3n2/p1p1CR2p/6p2/2P1P1r2/P7P/2NC2N2/9/R1BAKAB2 b",
+      "afterFen": "r1bakab2/6c2/1cn6/p1p1nR2p/6p2/2P1P1r2/P7P/2NC2N2/9/R1BAKAB2 w",
+      "moveUci": "g7e6",
+      "moveText": "马7进5",
+      "comment": "",
+      "children": [
+        "n39"
+      ],
+      "mainChildId": "n39"
+    },
+    {
+      "id": "n39",
+      "parentId": "n38",
+      "ply": 25,
+      "beforeFen": "r1bakab2/6c2/1cn6/p1p1nR2p/6p2/2P1P1r2/P7P/2NC2N2/9/R1BAKAB2 w",
+      "afterFen": "r1bakab2/6c2/1cn6/p1p1nR2p/4P1p2/2P3r2/P7P/2NC2N2/9/R1BAKAB2 b",
+      "moveUci": "e4e5",
+      "moveText": "兵五进一",
+      "comment": "",
+      "children": [
+        "n40"
+      ],
+      "mainChildId": "n40"
+    },
+    {
+      "id": "n40",
+      "parentId": "n39",
+      "ply": 26,
+      "beforeFen": "r1bakab2/6c2/1cn6/p1p1nR2p/4P1p2/2P3r2/P7P/2NC2N2/9/R1BAKAB2 b",
+      "afterFen": "r1bakab2/6c2/1cn6/p1p1nR2p/4P1p2/2P6/P7P/2NC2r2/9/R1BAKAB2 w",
+      "moveUci": "g4g2",
+      "moveText": "车7进2",
+      "comment": "",
+      "children": [
+        "n41"
+      ],
+      "mainChildId": "n41"
+    },
+    {
+      "id": "n41",
+      "parentId": "n40",
+      "ply": 27,
+      "beforeFen": "r1bakab2/6c2/1cn6/p1p1nR2p/4P1p2/2P6/P7P/2NC2r2/9/R1BAKAB2 w",
+      "afterFen": "r1bakab2/6c2/1cn6/p1p1nR2p/4P1p2/2P6/P7P/2NCB1r2/9/R2AKAB2 b",
+      "moveUci": "c0e2",
+      "moveText": "相七进五",
+      "comment": "",
+      "children": [
+        "n42"
+      ],
+      "mainChildId": "n42"
+    },
+    {
+      "id": "n42",
+      "parentId": "n41",
+      "ply": 28,
+      "beforeFen": "r1bakab2/6c2/1cn6/p1p1nR2p/4P1p2/2P6/P7P/2NCB1r2/9/R2AKAB2 b",
+      "afterFen": "r1bakab2/6c2/1cn6/p1p1nR2p/4P1p2/2P6/P5r1P/2NCB4/9/R2AKAB2 w",
+      "moveUci": "g2g3",
+      "moveText": "车7退1",
+      "comment": "",
+      "children": [
+        "n43"
+      ],
+      "mainChildId": "n43"
+    },
+    {
+      "id": "n43",
+      "parentId": "n42",
+      "ply": 29,
+      "beforeFen": "r1bakab2/6c2/1cn6/p1p1nR2p/4P1p2/2P6/P5r1P/2NCB4/9/R2AKAB2 w",
+      "afterFen": "r1bakab2/6c2/1cn6/p1p1PR2p/6p2/2P6/P5r1P/2NCB4/9/R2AKAB2 b",
+      "moveUci": "e5e6",
+      "moveText": "兵五进一",
+      "comment": "",
+      "children": [
+        "n44"
+      ],
+      "mainChildId": "n44"
+    },
+    {
+      "id": "n44",
+      "parentId": "n43",
+      "ply": 30,
+      "beforeFen": "r1bakab2/6c2/1cn6/p1p1PR2p/6p2/2P6/P5r1P/2NCB4/9/R2AKAB2 b",
+      "afterFen": "r1bakab2/6c2/2n6/pcp1PR2p/6p2/2P6/P5r1P/2NCB4/9/R2AKAB2 w",
+      "moveUci": "b7b6",
+      "moveText": "炮2进1",
+      "comment": "",
+      "children": [
+        "n45"
+      ],
+      "mainChildId": "n45"
+    },
+    {
+      "id": "n45",
+      "parentId": "n44",
+      "ply": 31,
+      "beforeFen": "r1bakab2/6c2/2n6/pcp1PR2p/6p2/2P6/P5r1P/2NCB4/9/R2AKAB2 w",
+      "afterFen": "r1bakab2/6c2/2n6/pcpP1R2p/6p2/2P6/P5r1P/2NCB4/9/R2AKAB2 b",
+      "moveUci": "e6d6",
+      "moveText": "兵五平六",
+      "comment": "",
+      "children": [
+        "n46"
+      ],
+      "mainChildId": "n46"
+    },
+    {
+      "id": "n46",
+      "parentId": "n45",
+      "ply": 32,
+      "beforeFen": "r1bakab2/6c2/2n6/pcpP1R2p/6p2/2P6/P5r1P/2NCB4/9/R2AKAB2 b",
+      "afterFen": "r1bakab2/6c2/2n6/pcpP1R2p/6p2/2P6/P2r4P/2NCB4/9/R2AKAB2 w",
+      "moveUci": "g3d3",
+      "moveText": "车7平4",
+      "comment": "黑多子必胜了",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n47",
+      "parentId": "n34",
+      "ply": 21,
+      "beforeFen": "r1bakab2/6c2/1cn3n2/p1p1C1R1p/6p2/2P1P2r1/P5P1P/2NC2N2/9/R1BAKAB2 w",
+      "afterFen": "r1bakab2/6c2/1cn3n2/p1p1CR2p/6p2/2P1P2r1/P5P1P/2NC2N2/9/R1BAKAB2 b",
+      "moveUci": "g6f6",
+      "moveText": "车三平四",
+      "comment": "",
+      "children": [
+        "n48"
+      ],
+      "mainChildId": "n48"
+    },
+    {
+      "id": "n48",
+      "parentId": "n47",
+      "ply": 22,
+      "beforeFen": "r1bakab2/6c2/1cn3n2/p1p1CR2p/6p2/2P1P2r1/P5P1P/2NC2N2/9/R1BAKAB2 b",
+      "afterFen": "r1bakab2/6c2/1cn6/p1p1nR2p/6p2/2P1P2r1/P5P1P/2NC2N2/9/R1BAKAB2 w",
+      "moveUci": "g7e6",
+      "moveText": "马7进5",
+      "comment": "",
+      "children": [
+        "n49"
+      ],
+      "mainChildId": "n49"
+    },
+    {
+      "id": "n49",
+      "parentId": "n48",
+      "ply": 23,
+      "beforeFen": "r1bakab2/6c2/1cn6/p1p1nR2p/6p2/2P1P2r1/P5P1P/2NC2N2/9/R1BAKAB2 w",
+      "afterFen": "r1bakab2/6c2/1cn6/p1p1nR2p/4P1p2/2P4r1/P5P1P/2NC2N2/9/R1BAKAB2 b",
+      "moveUci": "e4e5",
+      "moveText": "兵五进一",
+      "comment": "",
+      "children": [
+        "n50"
+      ],
+      "mainChildId": "n50"
+    },
+    {
+      "id": "n50",
+      "parentId": "n49",
+      "ply": 24,
+      "beforeFen": "r1bakab2/6c2/1cn6/p1p1nR2p/4P1p2/2P4r1/P5P1P/2NC2N2/9/R1BAKAB2 b",
+      "afterFen": "r1bakab2/4c4/1cn6/p1p1nR2p/4P1p2/2P4r1/P5P1P/2NC2N2/9/R1BAKAB2 w",
+      "moveUci": "g8e8",
+      "moveText": "炮7平5",
+      "comment": "",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n51",
+      "parentId": "n16",
+      "ply": 17,
+      "beforeFen": "r1bakab2/4n3c/1c4n2/p1p1p1R1p/6p2/2P1P2r1/P5P1P/3CC1N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/4n3c/1c4n2/p1p1p1R1p/4P1p2/2P4r1/P5P1P/3CC1N2/9/RNBAKAB2 b",
+      "moveUci": "e4e5",
+      "moveText": "兵五进一",
+      "comment": "败招了",
+      "children": [
+        "n52"
+      ],
+      "mainChildId": "n52"
+    },
+    {
+      "id": "n52",
+      "parentId": "n51",
+      "ply": 18,
+      "beforeFen": "r1bakab2/4n3c/1c4n2/p1p1p1R1p/4P1p2/2P4r1/P5P1P/3CC1N2/9/RNBAKAB2 b",
+      "afterFen": "r1bakab2/4n3c/4c1n2/p1p1p1R1p/4P1p2/2P4r1/P5P1P/3CC1N2/9/RNBAKAB2 w",
+      "moveUci": "b7e7",
+      "moveText": "炮2平5",
+      "comment": "红的还不敢拱",
+      "children": [
+        "n53",
+        "n63"
+      ],
+      "mainChildId": "n53"
+    },
+    {
+      "id": "n53",
+      "parentId": "n52",
+      "ply": 19,
+      "beforeFen": "r1bakab2/4n3c/4c1n2/p1p1p1R1p/4P1p2/2P4r1/P5P1P/3CC1N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/4n3c/4c1n2/p1p1p1R1p/4P1p2/2P4r1/P3N1P1P/3CC4/9/RNBAKAB2 b",
+      "moveUci": "g2e3",
+      "moveText": "马三进五",
+      "comment": "",
+      "children": [
+        "n54"
+      ],
+      "mainChildId": "n54"
+    },
+    {
+      "id": "n54",
+      "parentId": "n53",
+      "ply": 20,
+      "beforeFen": "r1bakab2/4n3c/4c1n2/p1p1p1R1p/4P1p2/2P4r1/P3N1P1P/3CC4/9/RNBAKAB2 b",
+      "afterFen": "r1bakab2/4n1c2/4c1n2/p1p1p1R1p/4P1p2/2P4r1/P3N1P1P/3CC4/9/RNBAKAB2 w",
+      "moveUci": "i8g8",
+      "moveText": "炮9平7",
+      "comment": "",
+      "children": [
+        "n55"
+      ],
+      "mainChildId": "n55"
+    },
+    {
+      "id": "n55",
+      "parentId": "n54",
+      "ply": 21,
+      "beforeFen": "r1bakab2/4n1c2/4c1n2/p1p1p1R1p/4P1p2/2P4r1/P3N1P1P/3CC4/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/4n1c2/4c1n2/p1p1pR2p/4P1p2/2P4r1/P3N1P1P/3CC4/9/RNBAKAB2 b",
+      "moveUci": "g6f6",
+      "moveText": "车三平四",
+      "comment": "",
+      "children": [
+        "n56"
+      ],
+      "mainChildId": "n56"
+    },
+    {
+      "id": "n56",
+      "parentId": "n55",
+      "ply": 22,
+      "beforeFen": "r1bakab2/4n1c2/4c1n2/p1p1pR2p/4P1p2/2P4r1/P3N1P1P/3CC4/9/RNBAKAB2 b",
+      "afterFen": "r1bakab2/4n1c2/4c1n2/p1p2R2p/4p1p2/2P4r1/P3N1P1P/3CC4/9/RNBAKAB2 w",
+      "moveUci": "e6e5",
+      "moveText": "卒5进1",
+      "comment": "",
+      "children": [
+        "n57"
+      ],
+      "mainChildId": "n57"
+    },
+    {
+      "id": "n57",
+      "parentId": "n56",
+      "ply": 23,
+      "beforeFen": "r1bakab2/4n1c2/4c1n2/p1p2R2p/4p1p2/2P4r1/P3N1P1P/3CC4/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/4n1c2/4c1n2/p1p5p/4p1p2/2P4r1/P3NRP1P/3CC4/9/RNBAKAB2 b",
+      "moveUci": "f6f3",
+      "moveText": "车四退三",
+      "comment": "",
+      "children": [
+        "n58"
+      ],
+      "mainChildId": "n58"
+    },
+    {
+      "id": "n58",
+      "parentId": "n57",
+      "ply": 24,
+      "beforeFen": "r1bakab2/4n1c2/4c1n2/p1p5p/4p1p2/2P4r1/P3NRP1P/3CC4/9/RNBAKAB2 b",
+      "afterFen": "r1bakab2/4n1c2/4c1n2/p1p5p/6p2/2P1p2r1/P3NRP1P/3CC4/9/RNBAKAB2 w",
+      "moveUci": "e5e4",
+      "moveText": "卒5进1",
+      "comment": "",
+      "children": [
+        "n59"
+      ],
+      "mainChildId": "n59"
+    },
+    {
+      "id": "n59",
+      "parentId": "n58",
+      "ply": 25,
+      "beforeFen": "r1bakab2/4n1c2/4c1n2/p1p5p/6p2/2P1p2r1/P3NRP1P/3CC4/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/4n1c2/4c1n2/p1p5p/6p2/2P1p2r1/P4RP1P/2NCC4/9/RNBAKAB2 b",
+      "moveUci": "e3c2",
+      "moveText": "马五退七",
+      "comment": "",
+      "children": [
+        "n60"
+      ],
+      "mainChildId": "n60"
+    },
+    {
+      "id": "n60",
+      "parentId": "n59",
+      "ply": 26,
+      "beforeFen": "r1bakab2/4n1c2/4c1n2/p1p5p/6p2/2P1p2r1/P4RP1P/2NCC4/9/RNBAKAB2 b",
+      "afterFen": "r1bakab2/6c2/2n1c1n2/p1p5p/6p2/2P1p2r1/P4RP1P/2NCC4/9/RNBAKAB2 w",
+      "moveUci": "e8c7",
+      "moveText": "马5进3",
+      "comment": "",
+      "children": [
+        "n61"
+      ],
+      "mainChildId": "n61"
+    },
+    {
+      "id": "n61",
+      "parentId": "n60",
+      "ply": 27,
+      "beforeFen": "r1bakab2/6c2/2n1c1n2/p1p5p/6p2/2P1p2r1/P4RP1P/2NCC4/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/6c2/2n1C1n2/p1p5p/6p2/2P1p2r1/P4RP1P/2NC5/9/RNBAKAB2 b",
+      "moveUci": "e2e7",
+      "moveText": "炮五进五",
+      "comment": "",
+      "children": [
+        "n62"
+      ],
+      "mainChildId": "n62"
+    },
+    {
+      "id": "n62",
+      "parentId": "n61",
+      "ply": 28,
+      "beforeFen": "r1bakab2/6c2/2n1C1n2/p1p5p/6p2/2P1p2r1/P4RP1P/2NC5/9/RNBAKAB2 b",
+      "afterFen": "r2akab2/6c2/2n1b1n2/p1p5p/6p2/2P1p2r1/P4RP1P/2NC5/9/RNBAKAB2 w",
+      "moveUci": "c9e7",
+      "moveText": "象3进5",
+      "comment": "黑出车以后大优",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n63",
+      "parentId": "n52",
+      "ply": 19,
+      "beforeFen": "r1bakab2/4n3c/4c1n2/p1p1p1R1p/4P1p2/2P4r1/P5P1P/3CC1N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/4n3c/4c1n2/p1p1P1R1p/6p2/2P4r1/P5P1P/3CC1N2/9/RNBAKAB2 b",
+      "moveUci": "e5e6",
+      "moveText": "兵五进一",
+      "comment": "",
+      "children": [
+        "n64"
+      ],
+      "mainChildId": "n64"
+    },
+    {
+      "id": "n64",
+      "parentId": "n63",
+      "ply": 20,
+      "beforeFen": "r1bakab2/4n3c/4c1n2/p1p1P1R1p/6p2/2P4r1/P5P1P/3CC1N2/9/RNBAKAB2 b",
+      "afterFen": "r1bakab2/4n3c/6n2/p1p1P1R1p/6p2/2P4r1/P5P1P/3Cc1N2/9/RNBAKAB2 w",
+      "moveUci": "e7e2",
+      "moveText": "炮5进5",
+      "comment": "",
+      "children": [
+        "n65"
+      ],
+      "mainChildId": "n65"
+    },
+    {
+      "id": "n65",
+      "parentId": "n64",
+      "ply": 21,
+      "beforeFen": "r1bakab2/4n3c/6n2/p1p1P1R1p/6p2/2P4r1/P5P1P/3Cc1N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/4n3c/6n2/p1p1P1R1p/6p2/2P4r1/P5P1P/3CB1N2/9/RN1AKAB2 b",
+      "moveUci": "c0e2",
+      "moveText": "相七进五",
+      "comment": "",
+      "children": [
+        "n66"
+      ],
+      "mainChildId": "n66"
+    },
+    {
+      "id": "n66",
+      "parentId": "n65",
+      "ply": 22,
+      "beforeFen": "r1bakab2/4n3c/6n2/p1p1P1R1p/6p2/2P4r1/P5P1P/3CB1N2/9/RN1AKAB2 b",
+      "afterFen": "r1bakab2/4n1c2/6n2/p1p1P1R1p/6p2/2P4r1/P5P1P/3CB1N2/9/RN1AKAB2 w",
+      "moveUci": "i8g8",
+      "moveText": "炮9平7",
+      "comment": "速败",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n67",
+      "parentId": "n16",
+      "ply": 17,
+      "beforeFen": "r1bakab2/4n3c/1c4n2/p1p1p1R1p/6p2/2P1P2r1/P5P1P/3CC1N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/4n3c/1c4n2/p1p1p3p/6R2/2P1P2r1/P5P1P/3CC1N2/9/RNBAKAB2 b",
+      "moveUci": "g6g5",
+      "moveText": "车三退一",
+      "comment": "这个也行",
+      "children": [
+        "n68"
+      ],
+      "mainChildId": "n68"
+    },
+    {
+      "id": "n68",
+      "parentId": "n67",
+      "ply": 18,
+      "beforeFen": "r1bakab2/4n3c/1c4n2/p1p1p3p/6R2/2P1P2r1/P5P1P/3CC1N2/9/RNBAKAB2 b",
+      "afterFen": "r1bakab2/4n3c/4c1n2/p1p1p3p/6R2/2P1P2r1/P5P1P/3CC1N2/9/RNBAKAB2 w",
+      "moveUci": "b7e7",
+      "moveText": "炮2平5",
+      "comment": "这个可以",
+      "children": [
+        "n69"
+      ],
+      "mainChildId": "n69"
+    },
+    {
+      "id": "n69",
+      "parentId": "n68",
+      "ply": 19,
+      "beforeFen": "r1bakab2/4n3c/4c1n2/p1p1p3p/6R2/2P1P2r1/P5P1P/3CC1N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/4n3c/4c1n2/p1p1p3p/6R2/2P1P2r1/P5P1P/2NCC1N2/9/R1BAKAB2 b",
+      "moveUci": "b0c2",
+      "moveText": "马八进七",
+      "comment": "",
+      "children": [
+        "n70"
+      ],
+      "mainChildId": "n70"
+    },
+    {
+      "id": "n70",
+      "parentId": "n69",
+      "ply": 20,
+      "beforeFen": "r1bakab2/4n3c/4c1n2/p1p1p3p/6R2/2P1P2r1/P5P1P/2NCC1N2/9/R1BAKAB2 b",
+      "afterFen": "1rbakab2/4n3c/4c1n2/p1p1p3p/6R2/2P1P2r1/P5P1P/2NCC1N2/9/R1BAKAB2 w",
+      "moveUci": "a9b9",
+      "moveText": "车1平2",
+      "comment": "也行",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n71",
+      "parentId": "n14",
+      "ply": 15,
+      "beforeFen": "r1bakab2/8c/1cn3n2/p1p1p1R1p/6p2/2P4r1/P3P1P1P/3CC1N2/9/RNBAKAB2 w",
+      "afterFen": "r1bakab2/8c/1cn3n2/p1p1p1R1p/6p2/2P4r1/P3P1P1P/2NCC1N2/9/R1BAKAB2 b",
+      "moveUci": "b0c2",
+      "moveText": "马八进七",
+      "comment": "",
+      "children": [
+        "n72"
+      ],
+      "mainChildId": "n72"
+    },
+    {
+      "id": "n72",
+      "parentId": "n71",
+      "ply": 16,
+      "beforeFen": "r1bakab2/8c/1cn3n2/p1p1p1R1p/6p2/2P4r1/P3P1P1P/2NCC1N2/9/R1BAKAB2 b",
+      "afterFen": "r1bakab2/8c/1cn3n2/p1p1p1R1p/6p2/2r6/P3P1P1P/2NCC1N2/9/R1BAKAB2 w",
+      "moveUci": "h4c4",
+      "moveText": "车8平3",
+      "comment": "",
+      "children": [
+        "n73"
+      ],
+      "mainChildId": "n73"
+    },
+    {
+      "id": "n73",
+      "parentId": "n72",
+      "ply": 17,
+      "beforeFen": "r1bakab2/8c/1cn3n2/p1p1p1R1p/6p2/2r6/P3P1P1P/2NCC1N2/9/R1BAKAB2 w",
+      "afterFen": "r1bakab2/8c/1cn3n2/p1p1p1R1p/6p2/2r6/P3P1P1P/2NCC1N2/9/1RBAKAB2 b",
+      "moveUci": "a0b0",
+      "moveText": "车九平八",
+      "comment": "",
+      "children": [
+        "n74"
+      ],
+      "mainChildId": "n74"
+    },
+    {
+      "id": "n74",
+      "parentId": "n73",
+      "ply": 18,
+      "beforeFen": "r1bakab2/8c/1cn3n2/p1p1p1R1p/6p2/2r6/P3P1P1P/2NCC1N2/9/1RBAKAB2 b",
+      "afterFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/6p2/2r6/P3P1P1P/2NCC1N2/9/1RBAKAB2 w",
+      "moveUci": "a9a7",
+      "moveText": "车1进2",
+      "comment": "正招",
+      "children": [
+        "n75",
+        "n158",
+        "n185"
+      ],
+      "mainChildId": "n75"
+    },
+    {
+      "id": "n75",
+      "parentId": "n74",
+      "ply": 19,
+      "beforeFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/6p2/2r6/P3P1P1P/2NCC1N2/9/1RBAKAB2 w",
+      "afterFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "b0b3",
+      "moveText": "车八进三",
+      "comment": "正招",
+      "children": [
+        "n76",
+        "n96",
+        "n97"
+      ],
+      "mainChildId": "n76"
+    },
+    {
+      "id": "n76",
+      "parentId": "n75",
+      "ply": 20,
+      "beforeFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/2r3p2/9/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "c4c5",
+      "moveText": "车3退1",
+      "comment": "这步不太好 黑车退了之后红立马冲兵",
+      "children": [
+        "n77"
+      ],
+      "mainChildId": "n77"
+    },
+    {
+      "id": "n77",
+      "parentId": "n76",
+      "ply": 21,
+      "beforeFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/2r3p2/9/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/2r3p2/4P4/PR4P1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "e3e4",
+      "moveText": "兵五进一",
+      "comment": "",
+      "children": [
+        "n78",
+        "n80",
+        "n84"
+      ],
+      "mainChildId": "n78"
+    },
+    {
+      "id": "n78",
+      "parentId": "n77",
+      "ply": 22,
+      "beforeFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/2r3p2/4P4/PR4P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2bakab2/1c7/rcn3n2/p1p1p1R1p/2r3p2/4P4/PR4P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "i8b8",
+      "moveText": "炮9平2",
+      "comment": "必须走这个",
+      "children": [
+        "n79"
+      ],
+      "mainChildId": "n79"
+    },
+    {
+      "id": "n79",
+      "parentId": "n78",
+      "ply": 23,
+      "beforeFen": "2bakab2/1c7/rcn3n2/p1p1p1R1p/2r3p2/4P4/PR4P1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2bakab2/1c7/rcn3n2/p1p1p1R1p/2r3p2/4P4/P4RP1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "b3f3",
+      "moveText": "车八平四",
+      "comment": "",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n80",
+      "parentId": "n77",
+      "ply": 22,
+      "beforeFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/2r3p2/4P4/PR4P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2bak1b2/4a3c/rcn3n2/p1p1p1R1p/2r3p2/4P4/PR4P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "f9e8",
+      "moveText": "士6进5",
+      "comment": "败招 这时候补士不行",
+      "children": [
+        "n81"
+      ],
+      "mainChildId": "n81"
+    },
+    {
+      "id": "n81",
+      "parentId": "n80",
+      "ply": 23,
+      "beforeFen": "2bak1b2/4a3c/rcn3n2/p1p1p1R1p/2r3p2/4P4/PR4P1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2bak1b2/4a3c/rcn3n2/p1p1p1R1p/2r1P1p2/9/PR4P1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "e4e5",
+      "moveText": "兵五进一",
+      "comment": "",
+      "children": [
+        "n82"
+      ],
+      "mainChildId": "n82"
+    },
+    {
+      "id": "n82",
+      "parentId": "n81",
+      "ply": 24,
+      "beforeFen": "2bak1b2/4a3c/rcn3n2/p1p1p1R1p/2r1P1p2/9/PR4P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2bak1b2/4a3c/rcn3n2/p1p3R1p/2r1p1p2/9/PR4P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "e6e5",
+      "moveText": "卒5进1",
+      "comment": "",
+      "children": [
+        "n83"
+      ],
+      "mainChildId": "n83"
+    },
+    {
+      "id": "n83",
+      "parentId": "n82",
+      "ply": 25,
+      "beforeFen": "2bak1b2/4a3c/rcn3n2/p1p3R1p/2r1p1p2/9/PR4P1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2bak1b2/4a3c/rcn3n2/p1p3R1p/2r1p1p2/3N5/PR4P1P/3CC1N2/9/2BAKAB2 b",
+      "moveUci": "c2d4",
+      "moveText": "马七进六",
+      "comment": "准备马6进7 黑速败",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n84",
+      "parentId": "n77",
+      "ply": 22,
+      "beforeFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/2r3p2/4P4/PR4P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2b1kab2/4a3c/rcn3n2/p1p1p1R1p/2r3p2/4P4/PR4P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "d9e8",
+      "moveText": "士4进5",
+      "comment": "这个也不行",
+      "children": [
+        "n85"
+      ],
+      "mainChildId": "n85"
+    },
+    {
+      "id": "n85",
+      "parentId": "n84",
+      "ply": 23,
+      "beforeFen": "2b1kab2/4a3c/rcn3n2/p1p1p1R1p/2r3p2/4P4/PR4P1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2b1kab2/4a3c/rcn3n2/p1p1p1R1p/2r1P1p2/9/PR4P1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "e4e5",
+      "moveText": "兵五进一",
+      "comment": "打通兵行线之后有马7进6的棋 所以补两边的士都不好",
+      "children": [
+        "n86"
+      ],
+      "mainChildId": "n86"
+    },
+    {
+      "id": "n86",
+      "parentId": "n85",
+      "ply": 24,
+      "beforeFen": "2b1kab2/4a3c/rcn3n2/p1p1p1R1p/2r1P1p2/9/PR4P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2b1kab2/4a3c/rcn3n2/p1p3R1p/2r1p1p2/9/PR4P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "e6e5",
+      "moveText": "卒5进1",
+      "comment": "",
+      "children": [
+        "n87"
+      ],
+      "mainChildId": "n87"
+    },
+    {
+      "id": "n87",
+      "parentId": "n86",
+      "ply": 25,
+      "beforeFen": "2b1kab2/4a3c/rcn3n2/p1p3R1p/2r1p1p2/9/PR4P1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2b1kab2/4a3c/rcn3n2/p1p3R1p/2r1p1p2/3N5/PR4P1P/3CC1N2/9/2BAKAB2 b",
+      "moveUci": "c2d4",
+      "moveText": "马七进六",
+      "comment": "",
+      "children": [
+        "n88"
+      ],
+      "mainChildId": "n88"
+    },
+    {
+      "id": "n88",
+      "parentId": "n87",
+      "ply": 26,
+      "beforeFen": "2b1kab2/4a3c/rcn3n2/p1p3R1p/2r1p1p2/3N5/PR4P1P/3CC1N2/9/2BAKAB2 b",
+      "afterFen": "2b1kab2/4a3c/rcn3n2/2p3R1p/p1r1p1p2/3N5/PR4P1P/3CC1N2/9/2BAKAB2 w",
+      "moveUci": "a6a5",
+      "moveText": "卒1进1",
+      "comment": "只能走这个",
+      "children": [
+        "n89"
+      ],
+      "mainChildId": "n89"
+    },
+    {
+      "id": "n89",
+      "parentId": "n88",
+      "ply": 27,
+      "beforeFen": "2b1kab2/4a3c/rcn3n2/2p3R1p/p1r1p1p2/3N5/PR4P1P/3CC1N2/9/2BAKAB2 w",
+      "afterFen": "2b1kab2/4a3c/rcn3n2/2N3R1p/p1r1p1p2/9/PR4P1P/3CC1N2/9/2BAKAB2 b",
+      "moveUci": "d4c6",
+      "moveText": "马六进七",
+      "comment": "",
+      "children": [
+        "n90"
+      ],
+      "mainChildId": "n90"
+    },
+    {
+      "id": "n90",
+      "parentId": "n89",
+      "ply": 28,
+      "beforeFen": "2b1kab2/4a3c/rcn3n2/2N3R1p/p1r1p1p2/9/PR4P1P/3CC1N2/9/2BAKAB2 b",
+      "afterFen": "2b1kab2/4a1c2/rcn3n2/2N3R1p/p1r1p1p2/9/PR4P1P/3CC1N2/9/2BAKAB2 w",
+      "moveUci": "i8g8",
+      "moveText": "炮9平7",
+      "comment": "",
+      "children": [
+        "n91"
+      ],
+      "mainChildId": "n91"
+    },
+    {
+      "id": "n91",
+      "parentId": "n90",
+      "ply": 29,
+      "beforeFen": "2b1kab2/4a1c2/rcn3n2/2N3R1p/p1r1p1p2/9/PR4P1P/3CC1N2/9/2BAKAB2 w",
+      "afterFen": "2b1kab2/4a1c2/rcn3n2/2N4Rp/p1r1p1p2/9/PR4P1P/3CC1N2/9/2BAKAB2 b",
+      "moveUci": "g6h6",
+      "moveText": "车三平二",
+      "comment": "",
+      "children": [
+        "n92"
+      ],
+      "mainChildId": "n92"
+    },
+    {
+      "id": "n92",
+      "parentId": "n91",
+      "ply": 30,
+      "beforeFen": "2b1kab2/4a1c2/rcn3n2/2N4Rp/p1r1p1p2/9/PR4P1P/3CC1N2/9/2BAKAB2 b",
+      "afterFen": "2b1kab2/4a1c2/1cn3n2/r1N4Rp/p1r1p1p2/9/PR4P1P/3CC1N2/9/2BAKAB2 w",
+      "moveUci": "a7a6",
+      "moveText": "车1进1",
+      "comment": "",
+      "children": [
+        "n93"
+      ],
+      "mainChildId": "n93"
+    },
+    {
+      "id": "n93",
+      "parentId": "n92",
+      "ply": 31,
+      "beforeFen": "2b1kab2/4a1c2/1cn3n2/r1N4Rp/p1r1p1p2/9/PR4P1P/3CC1N2/9/2BAKAB2 w",
+      "afterFen": "2b1kab2/4a1c2/1Rn3n2/r1N4Rp/p1r1p1p2/9/P5P1P/3CC1N2/9/2BAKAB2 b",
+      "moveUci": "b3b7",
+      "moveText": "车八进四",
+      "comment": "",
+      "children": [
+        "n94"
+      ],
+      "mainChildId": "n94"
+    },
+    {
+      "id": "n94",
+      "parentId": "n93",
+      "ply": 32,
+      "beforeFen": "2b1kab2/4a1c2/1Rn3n2/r1N4Rp/p1r1p1p2/9/P5P1P/3CC1N2/9/2BAKAB2 b",
+      "afterFen": "2b1kab2/4a1c2/1Rn3n2/2r4Rp/p1r1p1p2/9/P5P1P/3CC1N2/9/2BAKAB2 w",
+      "moveUci": "a6c6",
+      "moveText": "车1平3",
+      "comment": "",
+      "children": [
+        "n95"
+      ],
+      "mainChildId": "n95"
+    },
+    {
+      "id": "n95",
+      "parentId": "n94",
+      "ply": 33,
+      "beforeFen": "2b1kab2/4a1c2/1Rn3n2/2r4Rp/p1r1p1p2/9/P5P1P/3CC1N2/9/2BAKAB2 w",
+      "afterFen": "2b1kab2/4a1cR1/1Rn3n2/2r5p/p1r1p1p2/9/P5P1P/3CC1N2/9/2BAKAB2 b",
+      "moveUci": "h6h8",
+      "moveText": "车二进二",
+      "comment": "丢子速败",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n96",
+      "parentId": "n75",
+      "ply": 20,
+      "beforeFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2bakab2/8c/rcn3n2/p3p1R1p/2p3p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "c6c5",
+      "moveText": "卒3进1",
+      "comment": "正招 下一节讲述",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n97",
+      "parentId": "n75",
+      "ply": 20,
+      "beforeFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2bakab2/6c2/rcn3n2/p1p1p1R1p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "i8g8",
+      "moveText": "炮9平7",
+      "comment": "这个没有进卒好 本节重点 讲解车3平4",
+      "children": [
+        "n98"
+      ],
+      "mainChildId": "n98"
+    },
+    {
+      "id": "n98",
+      "parentId": "n97",
+      "ply": 21,
+      "beforeFen": "2bakab2/6c2/rcn3n2/p1p1p1R1p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2bakab2/6c2/rcn3n2/p1p1pR2p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "g6f6",
+      "moveText": "车三平四",
+      "comment": "准备进车抓炮",
+      "children": [
+        "n99",
+        "n132",
+        "n136",
+        "n138"
+      ],
+      "mainChildId": "n99"
+    },
+    {
+      "id": "n99",
+      "parentId": "n98",
+      "ply": 22,
+      "beforeFen": "2bakab2/6c2/rcn3n2/p1p1pR2p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "g8e8",
+      "moveText": "炮7平5",
+      "comment": "唯一正招",
+      "children": [
+        "n100"
+      ],
+      "mainChildId": "n100"
+    },
+    {
+      "id": "n100",
+      "parentId": "n99",
+      "ply": 23,
+      "beforeFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/6p2/2r6/PR2P1P1P/B1NCC1N2/9/3AKAB2 b",
+      "moveUci": "c0a2",
+      "moveText": "相七进九",
+      "comment": "",
+      "children": [
+        "n101"
+      ],
+      "mainChildId": "n101"
+    },
+    {
+      "id": "n101",
+      "parentId": "n100",
+      "ply": 24,
+      "beforeFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/6p2/2r6/PR2P1P1P/B1NCC1N2/9/3AKAB2 b",
+      "afterFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/2r3p2/9/PR2P1P1P/B1NCC1N2/9/3AKAB2 w",
+      "moveUci": "c4c5",
+      "moveText": "车3退1",
+      "comment": "",
+      "children": [
+        "n102",
+        "n120",
+        "n122"
+      ],
+      "mainChildId": "n102"
+    },
+    {
+      "id": "n102",
+      "parentId": "n101",
+      "ply": 25,
+      "beforeFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/2r3p2/9/PR2P1P1P/B1NCC1N2/9/3AKAB2 w",
+      "afterFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/2r3p2/3N5/PR2P1P1P/B2CC1N2/9/3AKAB2 b",
+      "moveUci": "c2d4",
+      "moveText": "马七进六",
+      "comment": "红的不能上马   败招",
+      "children": [
+        "n103"
+      ],
+      "mainChildId": "n103"
+    },
+    {
+      "id": "n103",
+      "parentId": "n102",
+      "ply": 26,
+      "beforeFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/2r3p2/3N5/PR2P1P1P/B2CC1N2/9/3AKAB2 b",
+      "afterFen": "2bakab2/1c7/rcn3n2/p1p1pR2p/2r3p2/3N5/PR2P1P1P/B2CC1N2/9/3AKAB2 w",
+      "moveUci": "e8b8",
+      "moveText": "炮5平2",
+      "comment": "",
+      "children": [
+        "n104"
+      ],
+      "mainChildId": "n104"
+    },
+    {
+      "id": "n104",
+      "parentId": "n103",
+      "ply": 27,
+      "beforeFen": "2bakab2/1c7/rcn3n2/p1p1pR2p/2r3p2/3N5/PR2P1P1P/B2CC1N2/9/3AKAB2 w",
+      "afterFen": "2bakab2/1c7/rcn3n2/p1p1pR2p/2r3p2/3N5/P2RP1P1P/B2CC1N2/9/3AKAB2 b",
+      "moveUci": "b3d3",
+      "moveText": "车八平六",
+      "comment": "",
+      "children": [
+        "n105"
+      ],
+      "mainChildId": "n105"
+    },
+    {
+      "id": "n105",
+      "parentId": "n104",
+      "ply": 28,
+      "beforeFen": "2bakab2/1c7/rcn3n2/p1p1pR2p/2r3p2/3N5/P2RP1P1P/B2CC1N2/9/3AKAB2 b",
+      "afterFen": "2bakab2/1c7/r1n3n2/p1p1pR2p/2r3p2/3N5/P2RP1P1P/B2CC1N2/9/1c1AKAB2 w",
+      "moveUci": "b7b0",
+      "moveText": "前炮进7",
+      "comment": "",
+      "children": [
+        "n106"
+      ],
+      "mainChildId": "n106"
+    },
+    {
+      "id": "n106",
+      "parentId": "n105",
+      "ply": 29,
+      "beforeFen": "2bakab2/1c7/r1n3n2/p1p1pR2p/2r3p2/3N5/P2RP1P1P/B2CC1N2/9/1c1AKAB2 w",
+      "afterFen": "2bakab2/1c7/r1n3n2/p1p1pR2p/2r3p2/3N5/P2RP1P1P/3CC1N2/9/1cBAKAB2 b",
+      "moveUci": "a2c0",
+      "moveText": "相九退七",
+      "comment": "",
+      "children": [
+        "n107"
+      ],
+      "mainChildId": "n107"
+    },
+    {
+      "id": "n107",
+      "parentId": "n106",
+      "ply": 30,
+      "beforeFen": "2bakab2/1c7/r1n3n2/p1p1pR2p/2r3p2/3N5/P2RP1P1P/3CC1N2/9/1cBAKAB2 b",
+      "afterFen": "2bakab2/1c7/r1n3n2/p1p1pR2p/6p2/3N5/P2RP1P1P/3CC1N2/9/1crAKAB2 w",
+      "moveUci": "c5c0",
+      "moveText": "车3进5",
+      "comment": "",
+      "children": [
+        "n108"
+      ],
+      "mainChildId": "n108"
+    },
+    {
+      "id": "n108",
+      "parentId": "n107",
+      "ply": 31,
+      "beforeFen": "2bakab2/1c7/r1n3n2/p1p1pR2p/6p2/3N5/P2RP1P1P/3CC1N2/9/1crAKAB2 w",
+      "afterFen": "2bakab2/1c7/r1n3n2/p1p1pR2p/6p2/3N5/PR2P1P1P/3CC1N2/9/1crAKAB2 b",
+      "moveUci": "d3b3",
+      "moveText": "车六平八",
+      "comment": "",
+      "children": [
+        "n109"
+      ],
+      "mainChildId": "n109"
+    },
+    {
+      "id": "n109",
+      "parentId": "n108",
+      "ply": 32,
+      "beforeFen": "2bakab2/1c7/r1n3n2/p1p1pR2p/6p2/3N5/PR2P1P1P/3CC1N2/9/1crAKAB2 b",
+      "afterFen": "2bakab2/1c7/r1n3n2/p1p1pR2p/6p2/3N5/PR2P1P1P/3CC1N2/9/2rcKAB2 w",
+      "moveUci": "b0d0",
+      "moveText": "前炮平4",
+      "comment": "",
+      "children": [
+        "n110",
+        "n116"
+      ],
+      "mainChildId": "n110"
+    },
+    {
+      "id": "n110",
+      "parentId": "n109",
+      "ply": 33,
+      "beforeFen": "2bakab2/1c7/r1n3n2/p1p1pR2p/6p2/3N5/PR2P1P1P/3CC1N2/9/2rcKAB2 w",
+      "afterFen": "2bakab2/1c7/r1n3n2/p1p1NR2p/6p2/9/PR2P1P1P/3CC1N2/9/2rcKAB2 b",
+      "moveUci": "d4e6",
+      "moveText": "马六进五",
+      "comment": "对攻是没用的",
+      "children": [
+        "n111"
+      ],
+      "mainChildId": "n111"
+    },
+    {
+      "id": "n111",
+      "parentId": "n110",
+      "ply": 34,
+      "beforeFen": "2bakab2/1c7/r1n3n2/p1p1NR2p/6p2/9/PR2P1P1P/3CC1N2/9/2rcKAB2 b",
+      "afterFen": "2bakab2/4c4/r1n3n2/p1p1NR2p/6p2/9/PR2P1P1P/3CC1N2/9/2rcKAB2 w",
+      "moveUci": "b8e8",
+      "moveText": "炮2平5",
+      "comment": "",
+      "children": [
+        "n112"
+      ],
+      "mainChildId": "n112"
+    },
+    {
+      "id": "n112",
+      "parentId": "n111",
+      "ply": 35,
+      "beforeFen": "2bakab2/4c4/r1n3n2/p1p1NR2p/6p2/9/PR2P1P1P/3CC1N2/9/2rcKAB2 w",
+      "afterFen": "2bakab2/4c4/r1N3n2/p1p2R2p/6p2/9/PR2P1P1P/3CC1N2/9/2rcKAB2 b",
+      "moveUci": "e6c7",
+      "moveText": "马五进七",
+      "comment": "",
+      "children": [
+        "n113"
+      ],
+      "mainChildId": "n113"
+    },
+    {
+      "id": "n113",
+      "parentId": "n112",
+      "ply": 36,
+      "beforeFen": "2bakab2/4c4/r1N3n2/p1p2R2p/6p2/9/PR2P1P1P/3CC1N2/9/2rcKAB2 b",
+      "afterFen": "2bakab2/4c4/2r3n2/p1p2R2p/6p2/9/PR2P1P1P/3CC1N2/9/2rcKAB2 w",
+      "moveUci": "a7c7",
+      "moveText": "车1平3",
+      "comment": "黑棋打完士之后退到河口即可",
+      "children": [
+        "n114"
+      ],
+      "mainChildId": "n114"
+    },
+    {
+      "id": "n114",
+      "parentId": "n113",
+      "ply": 37,
+      "beforeFen": "2bakab2/4c4/2r3n2/p1p2R2p/6p2/9/PR2P1P1P/3CC1N2/9/2rcKAB2 w",
+      "afterFen": "2bakab2/4c4/2r3n2/p1p2R2p/6p2/9/P3P1P1P/1R1CC1N2/9/2rcKAB2 b",
+      "moveUci": "b3b2",
+      "moveText": "车八退一",
+      "comment": "",
+      "children": [
+        "n115"
+      ],
+      "mainChildId": "n115"
+    },
+    {
+      "id": "n115",
+      "parentId": "n114",
+      "ply": 38,
+      "beforeFen": "2bakab2/4c4/2r3n2/p1p2R2p/6p2/9/P3P1P1P/1R1CC1N2/9/2rcKAB2 b",
+      "afterFen": "2bakab2/4c4/3r2n2/p1p2R2p/6p2/9/P3P1P1P/1R1CC1N2/9/2rcKAB2 w",
+      "moveUci": "c7d7",
+      "moveText": "后车平4",
+      "comment": "黑棋打完士之后退到河口即可",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n116",
+      "parentId": "n109",
+      "ply": 33,
+      "beforeFen": "2bakab2/1c7/r1n3n2/p1p1pR2p/6p2/3N5/PR2P1P1P/3CC1N2/9/2rcKAB2 w",
+      "afterFen": "2bakab2/1R7/r1n3n2/p1p1pR2p/6p2/3N5/P3P1P1P/3CC1N2/9/2rcKAB2 b",
+      "moveUci": "b3b8",
+      "moveText": "车八进五",
+      "comment": "",
+      "children": [
+        "n117"
+      ],
+      "mainChildId": "n117"
+    },
+    {
+      "id": "n117",
+      "parentId": "n116",
+      "ply": 34,
+      "beforeFen": "2bakab2/1R7/r1n3n2/p1p1pR2p/6p2/3N5/P3P1P1P/3CC1N2/9/2rcKAB2 b",
+      "afterFen": "2bakab2/1R7/r1n3n2/p1p1pR2p/6p2/3c5/P3P1P1P/3CC1N2/9/2r1KAB2 w",
+      "moveUci": "d0d4",
+      "moveText": "炮4退4",
+      "comment": "",
+      "children": [
+        "n118"
+      ],
+      "mainChildId": "n118"
+    },
+    {
+      "id": "n118",
+      "parentId": "n117",
+      "ply": 35,
+      "beforeFen": "2bakab2/1R7/r1n3n2/p1p1pR2p/6p2/3c5/P3P1P1P/3CC1N2/9/2r1KAB2 w",
+      "afterFen": "2bakab2/1R7/r1n3n2/p1p1pR2p/6p2/3c5/P3P1P1P/3CC1N2/4K4/2r2AB2 b",
+      "moveUci": "e0e1",
+      "moveText": "帅五进一",
+      "comment": "",
+      "children": [
+        "n119"
+      ],
+      "mainChildId": "n119"
+    },
+    {
+      "id": "n119",
+      "parentId": "n118",
+      "ply": 36,
+      "beforeFen": "2bakab2/1R7/r1n3n2/p1p1pR2p/6p2/3c5/P3P1P1P/3CC1N2/4K4/2r2AB2 b",
+      "afterFen": "2bakab2/1R7/r1nc2n2/p1p1pR2p/6p2/9/P3P1P1P/3CC1N2/4K4/2r2AB2 w",
+      "moveUci": "d4d7",
+      "moveText": "炮4退3",
+      "comment": "准备兑车 稳固阵型",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n120",
+      "parentId": "n101",
+      "ply": 25,
+      "beforeFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/2r3p2/9/PR2P1P1P/B1NCC1N2/9/3AKAB2 w",
+      "afterFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/2r3p2/9/PR2P1P1P/B1NCC1N2/4A4/4KAB2 b",
+      "moveUci": "d0e1",
+      "moveText": "仕六进五",
+      "comment": "这个也行",
+      "children": [
+        "n121"
+      ],
+      "mainChildId": "n121"
+    },
+    {
+      "id": "n121",
+      "parentId": "n120",
+      "ply": 26,
+      "beforeFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/2r3p2/9/PR2P1P1P/B1NCC1N2/4A4/4KAB2 b",
+      "afterFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/3r2p2/9/PR2P1P1P/B1NCC1N2/4A4/4KAB2 w",
+      "moveUci": "c5d5",
+      "moveText": "车3平4",
+      "comment": "准备冲3卒 砍炮踩双",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n122",
+      "parentId": "n101",
+      "ply": 25,
+      "beforeFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/2r3p2/9/PR2P1P1P/B1NCC1N2/9/3AKAB2 w",
+      "afterFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/2r3p2/9/PR2P1P1P/B1NCC1N2/4A4/3AK1B2 b",
+      "moveUci": "f0e1",
+      "moveText": "仕四进五",
+      "comment": "正招",
+      "children": [
+        "n123"
+      ],
+      "mainChildId": "n123"
+    },
+    {
+      "id": "n123",
+      "parentId": "n122",
+      "ply": 26,
+      "beforeFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/2r3p2/9/PR2P1P1P/B1NCC1N2/4A4/3AK1B2 b",
+      "afterFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/5rp2/9/PR2P1P1P/B1NCC1N2/4A4/3AK1B2 w",
+      "moveUci": "c5f5",
+      "moveText": "车3平6",
+      "comment": "",
+      "children": [
+        "n124"
+      ],
+      "mainChildId": "n124"
+    },
+    {
+      "id": "n124",
+      "parentId": "n123",
+      "ply": 27,
+      "beforeFen": "2bakab2/4c4/rcn3n2/p1p1pR2p/5rp2/9/PR2P1P1P/B1NCC1N2/4A4/3AK1B2 w",
+      "afterFen": "2bakab2/4c4/rcn3n2/p1p1p1R1p/5rp2/9/PR2P1P1P/B1NCC1N2/4A4/3AK1B2 b",
+      "moveUci": "f6g6",
+      "moveText": "车四平三",
+      "comment": "",
+      "children": [
+        "n125"
+      ],
+      "mainChildId": "n125"
+    },
+    {
+      "id": "n125",
+      "parentId": "n124",
+      "ply": 28,
+      "beforeFen": "2bakab2/4c4/rcn3n2/p1p1p1R1p/5rp2/9/PR2P1P1P/B1NCC1N2/4A4/3AK1B2 b",
+      "afterFen": "2bakab2/1c7/rcn3n2/p1p1p1R1p/5rp2/9/PR2P1P1P/B1NCC1N2/4A4/3AK1B2 w",
+      "moveUci": "e8b8",
+      "moveText": "炮5平2",
+      "comment": "",
+      "children": [
+        "n126"
+      ],
+      "mainChildId": "n126"
+    },
+    {
+      "id": "n126",
+      "parentId": "n125",
+      "ply": 29,
+      "beforeFen": "2bakab2/1c7/rcn3n2/p1p1p1R1p/5rp2/9/PR2P1P1P/B1NCC1N2/4A4/3AK1B2 w",
+      "afterFen": "2bakab2/1c7/rcn3n2/p1p1p1R1p/5rp2/9/P2RP1P1P/B1NCC1N2/4A4/3AK1B2 b",
+      "moveUci": "b3d3",
+      "moveText": "车八平六",
+      "comment": "",
+      "children": [
+        "n127"
+      ],
+      "mainChildId": "n127"
+    },
+    {
+      "id": "n127",
+      "parentId": "n126",
+      "ply": 30,
+      "beforeFen": "2bakab2/1c7/rcn3n2/p1p1p1R1p/5rp2/9/P2RP1P1P/B1NCC1N2/4A4/3AK1B2 b",
+      "afterFen": "2bakab2/6c2/rcn3n2/p1p1p1R1p/5rp2/9/P2RP1P1P/B1NCC1N2/4A4/3AK1B2 w",
+      "moveUci": "b8g8",
+      "moveText": "后炮平7",
+      "comment": "",
+      "children": [
+        "n128"
+      ],
+      "mainChildId": "n128"
+    },
+    {
+      "id": "n128",
+      "parentId": "n127",
+      "ply": 31,
+      "beforeFen": "2bakab2/6c2/rcn3n2/p1p1p1R1p/5rp2/9/P2RP1P1P/B1NCC1N2/4A4/3AK1B2 w",
+      "afterFen": "2bakab2/6c2/rcn3n2/p1p1p2Rp/5rp2/9/P2RP1P1P/B1NCC1N2/4A4/3AK1B2 b",
+      "moveUci": "g6h6",
+      "moveText": "车三平二",
+      "comment": "",
+      "children": [
+        "n129"
+      ],
+      "mainChildId": "n129"
+    },
+    {
+      "id": "n129",
+      "parentId": "n128",
+      "ply": 32,
+      "beforeFen": "2bakab2/6c2/rcn3n2/p1p1p2Rp/5rp2/9/P2RP1P1P/B1NCC1N2/4A4/3AK1B2 b",
+      "afterFen": "2bakab2/6c2/rcn3n2/p3p2Rp/2p2rp2/9/P2RP1P1P/B1NCC1N2/4A4/3AK1B2 w",
+      "moveUci": "c6c5",
+      "moveText": "卒3进1",
+      "comment": "均势",
+      "children": [
+        "n130"
+      ],
+      "mainChildId": "n130"
+    },
+    {
+      "id": "n130",
+      "parentId": "n129",
+      "ply": 33,
+      "beforeFen": "2bakab2/6c2/rcn3n2/p3p2Rp/2p2rp2/9/P2RP1P1P/B1NCC1N2/4A4/3AK1B2 w",
+      "afterFen": "2bakab2/6cR1/rcn3n2/p3p3p/2p2rp2/9/P2RP1P1P/B1NCC1N2/4A4/3AK1B2 b",
+      "moveUci": "h6h8",
+      "moveText": "车二进二",
+      "comment": "",
+      "children": [
+        "n131"
+      ],
+      "mainChildId": "n131"
+    },
+    {
+      "id": "n131",
+      "parentId": "n130",
+      "ply": 34,
+      "beforeFen": "2bakab2/6cR1/rcn3n2/p3p3p/2p2rp2/9/P2RP1P1P/B1NCC1N2/4A4/3AK1B2 b",
+      "afterFen": "2bakab2/4c2R1/rcn3n2/p3p3p/2p2rp2/9/P2RP1P1P/B1NCC1N2/4A4/3AK1B2 w",
+      "moveUci": "g8e8",
+      "moveText": "炮7平5",
+      "comment": "",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n132",
+      "parentId": "n98",
+      "ply": 22,
+      "beforeFen": "2bakab2/6c2/rcn3n2/p1p1pR2p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2b1kab2/4a1c2/rcn3n2/p1p1pR2p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "d9e8",
+      "moveText": "士4进5",
+      "comment": "",
+      "children": [
+        "n133"
+      ],
+      "mainChildId": "n133"
+    },
+    {
+      "id": "n133",
+      "parentId": "n132",
+      "ply": 23,
+      "beforeFen": "2b1kab2/4a1c2/rcn3n2/p1p1pR2p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2b1kab2/4aRc2/rcn3n2/p1p1p3p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "f6f8",
+      "moveText": "车四进二",
+      "comment": "",
+      "children": [
+        "n134"
+      ],
+      "mainChildId": "n134"
+    },
+    {
+      "id": "n134",
+      "parentId": "n133",
+      "ply": 24,
+      "beforeFen": "2b1kab2/4aRc2/rcn3n2/p1p1p3p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2b1kab2/4aR2c/rcn3n2/p1p1p3p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "g8i8",
+      "moveText": "炮7平9",
+      "comment": "",
+      "children": [
+        "n135"
+      ],
+      "mainChildId": "n135"
+    },
+    {
+      "id": "n135",
+      "parentId": "n134",
+      "ply": 25,
+      "beforeFen": "2b1kab2/4aR2c/rcn3n2/p1p1p3p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2b1kab2/4a1R1c/rcn3n2/p1p1p3p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "f8g8",
+      "moveText": "车四平三",
+      "comment": "准备杀象 后续手段就是冲中兵从中路进攻",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n136",
+      "parentId": "n98",
+      "ply": 22,
+      "beforeFen": "2bakab2/6c2/rcn3n2/p1p1pR2p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2bakab2/1c7/rcn3n2/p1p1pR2p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "g8b8",
+      "moveText": "炮7平2",
+      "comment": "这个也不行",
+      "children": [
+        "n137"
+      ],
+      "mainChildId": "n137"
+    },
+    {
+      "id": "n137",
+      "parentId": "n136",
+      "ply": 23,
+      "beforeFen": "2bakab2/1c7/rcn3n2/p1p1pR2p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2bakab2/1c7/rcn3n2/p1p1pR2p/6p2/2r6/P2RP1P1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "b3d3",
+      "moveText": "车八平六",
+      "comment": "准备进车抓炮",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n138",
+      "parentId": "n98",
+      "ply": 22,
+      "beforeFen": "2bakab2/6c2/rcn3n2/p1p1pR2p/6p2/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2bakab2/6c2/rcn6/p1p1pR2p/6pn1/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "g7h5",
+      "moveText": "马7进8",
+      "comment": "也算败招了     看起来要冲卒打兵打象踩车 实际红的能化解    这个并不好 a",
+      "children": [
+        "n139"
+      ],
+      "mainChildId": "n139"
+    },
+    {
+      "id": "n139",
+      "parentId": "n138",
+      "ply": 23,
+      "beforeFen": "2bakab2/6c2/rcn6/p1p1pR2p/6pn1/2r6/PR2P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2bakab2/6c2/rcn6/p1p1pR2p/6pn1/2r1P4/PR4P1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "e3e4",
+      "moveText": "兵五进一",
+      "comment": "",
+      "children": [
+        "n140"
+      ],
+      "mainChildId": "n140"
+    },
+    {
+      "id": "n140",
+      "parentId": "n139",
+      "ply": 24,
+      "beforeFen": "2bakab2/6c2/rcn6/p1p1pR2p/6pn1/2r1P4/PR4P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2bakab2/6c2/rcn6/p1p1pR2p/7n1/2r1P1p2/PR4P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "g5g4",
+      "moveText": "卒7进1",
+      "comment": "",
+      "children": [
+        "n141"
+      ],
+      "mainChildId": "n141"
+    },
+    {
+      "id": "n141",
+      "parentId": "n140",
+      "ply": 25,
+      "beforeFen": "2bakab2/6c2/rcn6/p1p1pR2p/7n1/2r1P1p2/PR4P1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2bakab2/6c2/rcn6/p1p1p3p/5R1n1/2r1P1p2/PR4P1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "f6f5",
+      "moveText": "车四退一",
+      "comment": "",
+      "children": [
+        "n142",
+        "n150"
+      ],
+      "mainChildId": "n142"
+    },
+    {
+      "id": "n142",
+      "parentId": "n141",
+      "ply": 26,
+      "beforeFen": "2bakab2/6c2/rcn6/p1p1p3p/5R1n1/2r1P1p2/PR4P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2bakab2/6c2/rcn6/p1p1p3p/5R3/2r1P1p2/PR4n1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "h5g3",
+      "moveText": "马8进7",
+      "comment": "",
+      "children": [
+        "n143"
+      ],
+      "mainChildId": "n143"
+    },
+    {
+      "id": "n143",
+      "parentId": "n142",
+      "ply": 27,
+      "beforeFen": "2bakab2/6c2/rcn6/p1p1p3p/5R3/2r1P1p2/PR4n1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2bakab2/6c2/rcn6/p1p1p3p/5R3/2r1P1p2/P4Rn1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "b3f3",
+      "moveText": "车八平四",
+      "comment": "",
+      "children": [
+        "n144"
+      ],
+      "mainChildId": "n144"
+    },
+    {
+      "id": "n144",
+      "parentId": "n143",
+      "ply": 28,
+      "beforeFen": "2bakab2/6c2/rcn6/p1p1p3p/5R3/2r1P1p2/P4Rn1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2b1kab2/4a1c2/rcn6/p1p1p3p/5R3/2r1P1p2/P4Rn1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "d9e8",
+      "moveText": "士4进5",
+      "comment": "",
+      "children": [
+        "n145"
+      ],
+      "mainChildId": "n145"
+    },
+    {
+      "id": "n145",
+      "parentId": "n144",
+      "ply": 29,
+      "beforeFen": "2b1kab2/4a1c2/rcn6/p1p1p3p/5R3/2r1P1p2/P4Rn1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2b1kab2/4a1c2/rcn6/p1p1p3p/4PR3/2r3p2/P4Rn1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "e4e5",
+      "moveText": "兵五进一",
+      "comment": "",
+      "children": [
+        "n146"
+      ],
+      "mainChildId": "n146"
+    },
+    {
+      "id": "n146",
+      "parentId": "n145",
+      "ply": 30,
+      "beforeFen": "2b1kab2/4a1c2/rcn6/p1p1p3p/4PR3/2r3p2/P4Rn1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2b1ka3/4a1c2/rcn1b4/p1p1p3p/4PR3/2r3p2/P4Rn1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "g9e7",
+      "moveText": "象7进5",
+      "comment": "",
+      "children": [
+        "n147"
+      ],
+      "mainChildId": "n147"
+    },
+    {
+      "id": "n147",
+      "parentId": "n146",
+      "ply": 31,
+      "beforeFen": "2b1ka3/4a1c2/rcn1b4/p1p1p3p/4PR3/2r3p2/P4Rn1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2b1ka3/4a1c2/rcn1b4/p1p1P3p/5R3/2r3p2/P4Rn1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "e5e6",
+      "moveText": "兵五进一",
+      "comment": "",
+      "children": [
+        "n148"
+      ],
+      "mainChildId": "n148"
+    },
+    {
+      "id": "n148",
+      "parentId": "n147",
+      "ply": 32,
+      "beforeFen": "2b1ka3/4a1c2/rcn1b4/p1p1P3p/5R3/2r3p2/P4Rn1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2b1ka3/4a1c2/rc2b4/p1p1n3p/5R3/2r3p2/P4Rn1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "c7e6",
+      "moveText": "马3进5",
+      "comment": "",
+      "children": [
+        "n149"
+      ],
+      "mainChildId": "n149"
+    },
+    {
+      "id": "n149",
+      "parentId": "n148",
+      "ply": 33,
+      "beforeFen": "2b1ka3/4a1c2/rc2b4/p1p1n3p/5R3/2r3p2/P4Rn1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2b1ka3/4a1c2/rc2b4/p1p1n3p/5R3/2r3p2/P3NRn1P/2NCC4/9/2BAKAB2 b",
+      "moveUci": "g2e3",
+      "moveText": "马三进五",
+      "comment": "黑速败",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n150",
+      "parentId": "n141",
+      "ply": 26,
+      "beforeFen": "2bakab2/6c2/rcn6/p1p1p3p/5R1n1/2r1P1p2/PR4P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2bakab2/6c2/rcn6/p1p1p3p/5R1n1/2r1P4/PR4p1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "g4g3",
+      "moveText": "卒7进1",
+      "comment": "",
+      "children": [
+        "n151"
+      ],
+      "mainChildId": "n151"
+    },
+    {
+      "id": "n151",
+      "parentId": "n150",
+      "ply": 27,
+      "beforeFen": "2bakab2/6c2/rcn6/p1p1p3p/5R1n1/2r1P4/PR4p1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2bakab2/6c2/rcn6/p1p1p3p/5R1n1/2r1P4/PR2N1p1P/2NCC4/9/2BAKAB2 b",
+      "moveUci": "g2e3",
+      "moveText": "马三进五",
+      "comment": "",
+      "children": [
+        "n152"
+      ],
+      "mainChildId": "n152"
+    },
+    {
+      "id": "n152",
+      "parentId": "n151",
+      "ply": 28,
+      "beforeFen": "2bakab2/6c2/rcn6/p1p1p3p/5R1n1/2r1P4/PR2N1p1P/2NCC4/9/2BAKAB2 b",
+      "afterFen": "2bakab2/9/rcn6/p1p1p3p/5R1n1/2r1P4/PR2N1p1P/2NCC4/9/2BAKAc2 w",
+      "moveUci": "g8g0",
+      "moveText": "炮7进8",
+      "comment": "",
+      "children": [
+        "n153"
+      ],
+      "mainChildId": "n153"
+    },
+    {
+      "id": "n153",
+      "parentId": "n152",
+      "ply": 29,
+      "beforeFen": "2bakab2/9/rcn6/p1p1p3p/5R1n1/2r1P4/PR2N1p1P/2NCC4/9/2BAKAc2 w",
+      "afterFen": "2bakab2/9/rcn6/p1p1p3p/5R1n1/2r1P4/PR2N1p1P/2NCC4/4A4/2BAK1c2 b",
+      "moveUci": "f0e1",
+      "moveText": "仕四进五",
+      "comment": "",
+      "children": [
+        "n154"
+      ],
+      "mainChildId": "n154"
+    },
+    {
+      "id": "n154",
+      "parentId": "n153",
+      "ply": 30,
+      "beforeFen": "2bakab2/9/rcn6/p1p1p3p/5R1n1/2r1P4/PR2N1p1P/2NCC4/4A4/2BAK1c2 b",
+      "afterFen": "2bakab2/9/rcn6/p1p1p3p/2r2R1n1/4P4/PR2N1p1P/2NCC4/4A4/2BAK1c2 w",
+      "moveUci": "c4c5",
+      "moveText": "车3退1",
+      "comment": "",
+      "children": [
+        "n155"
+      ],
+      "mainChildId": "n155"
+    },
+    {
+      "id": "n155",
+      "parentId": "n154",
+      "ply": 31,
+      "beforeFen": "2bakab2/9/rcn6/p1p1p3p/2r2R1n1/4P4/PR2N1p1P/2NCC4/4A4/2BAK1c2 w",
+      "afterFen": "2bakab2/9/rcn6/p1p1p3p/2r1PR1n1/9/PR2N1p1P/2NCC4/4A4/2BAK1c2 b",
+      "moveUci": "e4e5",
+      "moveText": "兵五进一",
+      "comment": "",
+      "children": [
+        "n156"
+      ],
+      "mainChildId": "n156"
+    },
+    {
+      "id": "n156",
+      "parentId": "n155",
+      "ply": 32,
+      "beforeFen": "2bakab2/9/rcn6/p1p1p3p/2r1PR1n1/9/PR2N1p1P/2NCC4/4A4/2BAK1c2 b",
+      "afterFen": "2bakab2/9/rcn6/p1p5p/2r1pR1n1/9/PR2N1p1P/2NCC4/4A4/2BAK1c2 w",
+      "moveUci": "e6e5",
+      "moveText": "卒5进1",
+      "comment": "",
+      "children": [
+        "n157"
+      ],
+      "mainChildId": "n157"
+    },
+    {
+      "id": "n157",
+      "parentId": "n156",
+      "ply": 33,
+      "beforeFen": "2bakab2/9/rcn6/p1p5p/2r1pR1n1/9/PR2N1p1P/2NCC4/4A4/2BAK1c2 w",
+      "afterFen": "2bakab2/9/rcn6/p1p5p/2r1p2R1/9/PR2N1p1P/2NCC4/4A4/2BAK1c2 b",
+      "moveUci": "f5h5",
+      "moveText": "车四平二",
+      "comment": "黑丢子",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n158",
+      "parentId": "n74",
+      "ply": 19,
+      "beforeFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/6p2/2r6/P3P1P1P/2NCC1N2/9/1RBAKAB2 w",
+      "afterFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/6p2/1Rr6/P3P1P1P/2NCC1N2/9/2BAKAB2 b",
+      "moveUci": "b0b4",
+      "moveText": "车八进四",
+      "comment": "这个不好",
+      "children": [
+        "n159"
+      ],
+      "mainChildId": "n159"
+    },
+    {
+      "id": "n159",
+      "parentId": "n158",
+      "ply": 20,
+      "beforeFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/6p2/1Rr6/P3P1P1P/2NCC1N2/9/2BAKAB2 b",
+      "afterFen": "2bakab2/8c/rcn3n2/p3p1R1p/2p3p2/1Rr6/P3P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "moveUci": "c6c5",
+      "moveText": "卒3进1",
+      "comment": "",
+      "children": [
+        "n160"
+      ],
+      "mainChildId": "n160"
+    },
+    {
+      "id": "n160",
+      "parentId": "n159",
+      "ply": 21,
+      "beforeFen": "2bakab2/8c/rcn3n2/p3p1R1p/2p3p2/1Rr6/P3P1P1P/2NCC1N2/9/2BAKAB2 w",
+      "afterFen": "2bakab2/8c/rcn3n2/p3p1R1p/2p3p2/1Rr6/P3P1P1P/B1NCC1N2/9/3AKAB2 b",
+      "moveUci": "c0a2",
+      "moveText": "相七进九",
+      "comment": "",
+      "children": [
+        "n161",
+        "n162"
+      ],
+      "mainChildId": "n161"
+    },
+    {
+      "id": "n161",
+      "parentId": "n160",
+      "ply": 22,
+      "beforeFen": "2bakab2/8c/rcn3n2/p3p1R1p/2p3p2/1Rr6/P3P1P1P/B1NCC1N2/9/3AKAB2 b",
+      "afterFen": "2bakab2/8c/rcn3n2/p3p1R1p/2p3p2/1R7/P1r1P1P1P/B1NCC1N2/9/3AKAB2 w",
+      "moveUci": "c4c3",
+      "moveText": "车3进1",
+      "comment": "",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n162",
+      "parentId": "n160",
+      "ply": 22,
+      "beforeFen": "2bakab2/8c/rcn3n2/p3p1R1p/2p3p2/1Rr6/P3P1P1P/B1NCC1N2/9/3AKAB2 b",
+      "afterFen": "2bakab2/8c/rcn3n2/p3p1R1p/2p3p2/1r7/P3P1P1P/B1NCC1N2/9/3AKAB2 w",
+      "moveUci": "c4b4",
+      "moveText": "车3平2",
+      "comment": "",
+      "children": [
+        "n163"
+      ],
+      "mainChildId": "n163"
+    },
+    {
+      "id": "n163",
+      "parentId": "n162",
+      "ply": 23,
+      "beforeFen": "2bakab2/8c/rcn3n2/p3p1R1p/2p3p2/1r7/P3P1P1P/B1NCC1N2/9/3AKAB2 w",
+      "afterFen": "2bakab2/8c/rcn3n2/p3p1R1p/2p3p2/1N7/P3P1P1P/B2CC1N2/9/3AKAB2 b",
+      "moveUci": "c2b4",
+      "moveText": "马七进八",
+      "comment": "",
+      "children": [
+        "n164"
+      ],
+      "mainChildId": "n164"
+    },
+    {
+      "id": "n164",
+      "parentId": "n163",
+      "ply": 24,
+      "beforeFen": "2bakab2/8c/rcn3n2/p3p1R1p/2p3p2/1N7/P3P1P1P/B2CC1N2/9/3AKAB2 b",
+      "afterFen": "2bakab2/6c2/rcn3n2/p3p1R1p/2p3p2/1N7/P3P1P1P/B2CC1N2/9/3AKAB2 w",
+      "moveUci": "i8g8",
+      "moveText": "炮9平7",
+      "comment": "",
+      "children": [
+        "n165"
+      ],
+      "mainChildId": "n165"
+    },
+    {
+      "id": "n165",
+      "parentId": "n164",
+      "ply": 25,
+      "beforeFen": "2bakab2/6c2/rcn3n2/p3p1R1p/2p3p2/1N7/P3P1P1P/B2CC1N2/9/3AKAB2 w",
+      "afterFen": "2bakab2/6c2/rcn3n2/p3pR2p/2p3p2/1N7/P3P1P1P/B2CC1N2/9/3AKAB2 b",
+      "moveUci": "g6f6",
+      "moveText": "车三平四",
+      "comment": "",
+      "children": [
+        "n166"
+      ],
+      "mainChildId": "n166"
+    },
+    {
+      "id": "n166",
+      "parentId": "n165",
+      "ply": 26,
+      "beforeFen": "2bakab2/6c2/rcn3n2/p3pR2p/2p3p2/1N7/P3P1P1P/B2CC1N2/9/3AKAB2 b",
+      "afterFen": "2b1kab2/4a1c2/rcn3n2/p3pR2p/2p3p2/1N7/P3P1P1P/B2CC1N2/9/3AKAB2 w",
+      "moveUci": "d9e8",
+      "moveText": "士4进5",
+      "comment": "",
+      "children": [
+        "n167"
+      ],
+      "mainChildId": "n167"
+    },
+    {
+      "id": "n167",
+      "parentId": "n166",
+      "ply": 27,
+      "beforeFen": "2b1kab2/4a1c2/rcn3n2/p3pR2p/2p3p2/1N7/P3P1P1P/B2CC1N2/9/3AKAB2 w",
+      "afterFen": "2b1kab2/4aRc2/rcn3n2/p3p3p/2p3p2/1N7/P3P1P1P/B2CC1N2/9/3AKAB2 b",
+      "moveUci": "f6f8",
+      "moveText": "车四进二",
+      "comment": "",
+      "children": [
+        "n168"
+      ],
+      "mainChildId": "n168"
+    },
+    {
+      "id": "n168",
+      "parentId": "n167",
+      "ply": 28,
+      "beforeFen": "2b1kab2/4aRc2/rcn3n2/p3p3p/2p3p2/1N7/P3P1P1P/B2CC1N2/9/3AKAB2 b",
+      "afterFen": "2b1kab2/1c2aRc2/r1n3n2/p3p3p/2p3p2/1N7/P3P1P1P/B2CC1N2/9/3AKAB2 w",
+      "moveUci": "b7b8",
+      "moveText": "炮2退1",
+      "comment": "",
+      "children": [
+        "n169"
+      ],
+      "mainChildId": "n169"
+    },
+    {
+      "id": "n169",
+      "parentId": "n168",
+      "ply": 29,
+      "beforeFen": "2b1kab2/1c2aRc2/r1n3n2/p3p3p/2p3p2/1N7/P3P1P1P/B2CC1N2/9/3AKAB2 w",
+      "afterFen": "2b1kab2/1c1CaRc2/r1n3n2/p3p3p/2p3p2/1N7/P3P1P1P/B3C1N2/9/3AKAB2 b",
+      "moveUci": "d2d8",
+      "moveText": "炮六进六",
+      "comment": "",
+      "children": [
+        "n170"
+      ],
+      "mainChildId": "n170"
+    },
+    {
+      "id": "n170",
+      "parentId": "n169",
+      "ply": 30,
+      "beforeFen": "2b1kab2/1c1CaRc2/r1n3n2/p3p3p/2p3p2/1N7/P3P1P1P/B3C1N2/9/3AKAB2 b",
+      "afterFen": "2b1kab2/1c1CaR2c/r1n3n2/p3p3p/2p3p2/1N7/P3P1P1P/B3C1N2/9/3AKAB2 w",
+      "moveUci": "g8i8",
+      "moveText": "炮7平9",
+      "comment": "",
+      "children": [
+        "n171"
+      ],
+      "mainChildId": "n171"
+    },
+    {
+      "id": "n171",
+      "parentId": "n170",
+      "ply": 31,
+      "beforeFen": "2b1kab2/1c1CaR2c/r1n3n2/p3p3p/2p3p2/1N7/P3P1P1P/B3C1N2/9/3AKAB2 w",
+      "afterFen": "2b1kab2/1c1Ca1R1c/r1n3n2/p3p3p/2p3p2/1N7/P3P1P1P/B3C1N2/9/3AKAB2 b",
+      "moveUci": "f8g8",
+      "moveText": "车四平三",
+      "comment": "这回就不行了",
+      "children": [
+        "n172"
+      ],
+      "mainChildId": "n172"
+    },
+    {
+      "id": "n172",
+      "parentId": "n171",
+      "ply": 32,
+      "beforeFen": "2b1kab2/1c1Ca1R1c/r1n3n2/p3p3p/2p3p2/1N7/P3P1P1P/B3C1N2/9/3AKAB2 b",
+      "afterFen": "2b1kab2/1c1Ca1R1c/r5n2/p3p3p/1np3p2/1N7/P3P1P1P/B3C1N2/9/3AKAB2 w",
+      "moveUci": "c7b5",
+      "moveText": "马3进2",
+      "comment": "",
+      "children": [
+        "n173"
+      ],
+      "mainChildId": "n173"
+    },
+    {
+      "id": "n173",
+      "parentId": "n172",
+      "ply": 33,
+      "beforeFen": "2b1kab2/1c1Ca1R1c/r5n2/p3p3p/1np3p2/1N7/P3P1P1P/B3C1N2/9/3AKAB2 w",
+      "afterFen": "2b1kab2/1c1Ca1R1c/r5n2/p3p3p/1np3p2/1N7/P3P1P1P/BC4N2/9/3AKAB2 b",
+      "moveUci": "e2b2",
+      "moveText": "炮五平八",
+      "comment": "",
+      "children": [
+        "n174"
+      ],
+      "mainChildId": "n174"
+    },
+    {
+      "id": "n174",
+      "parentId": "n173",
+      "ply": 34,
+      "beforeFen": "2b1kab2/1c1Ca1R1c/r5n2/p3p3p/1np3p2/1N7/P3P1P1P/BC4N2/9/3AKAB2 b",
+      "afterFen": "2b1kab2/1c1Ca1R1c/r5n2/p3p3p/1n4p2/1Np6/P3P1P1P/BC4N2/9/3AKAB2 w",
+      "moveUci": "c5c4",
+      "moveText": "卒3进1",
+      "comment": "正好",
+      "children": [
+        "n175"
+      ],
+      "mainChildId": "n175"
+    },
+    {
+      "id": "n175",
+      "parentId": "n174",
+      "ply": 35,
+      "beforeFen": "2b1kab2/1c1Ca1R1c/r5n2/p3p3p/1n4p2/1Np6/P3P1P1P/BC4N2/9/3AKAB2 w",
+      "afterFen": "2b1kab2/1c1Ca1R1c/r5n2/p3p3p/1C4p2/1Np6/P3P1P1P/B5N2/9/3AKAB2 b",
+      "moveUci": "b2b5",
+      "moveText": "炮八进三",
+      "comment": "",
+      "children": [
+        "n176"
+      ],
+      "mainChildId": "n176"
+    },
+    {
+      "id": "n176",
+      "parentId": "n175",
+      "ply": 36,
+      "beforeFen": "2b1kab2/1c1Ca1R1c/r5n2/p3p3p/1C4p2/1Np6/P3P1P1P/B5N2/9/3AKAB2 b",
+      "afterFen": "2b1kab2/1c1Ca1R1c/r5n2/p3p3p/1C4p2/1p7/P3P1P1P/B5N2/9/3AKAB2 w",
+      "moveUci": "c4b4",
+      "moveText": "卒3平2",
+      "comment": "黑后续有一个抓死炮的手段",
+      "children": [
+        "n177"
+      ],
+      "mainChildId": "n177"
+    },
+    {
+      "id": "n177",
+      "parentId": "n176",
+      "ply": 37,
+      "beforeFen": "2b1kab2/1c1Ca1R1c/r5n2/p3p3p/1C4p2/1p7/P3P1P1P/B5N2/9/3AKAB2 w",
+      "afterFen": "2b1kab2/1c1Ca1R1c/r5n2/p3p3p/1C4p2/1p6P/P3P1P2/B5N2/9/3AKAB2 b",
+      "moveUci": "i3i4",
+      "moveText": "兵一进一",
+      "comment": "",
+      "children": [
+        "n178"
+      ],
+      "mainChildId": "n178"
+    },
+    {
+      "id": "n178",
+      "parentId": "n177",
+      "ply": 38,
+      "beforeFen": "2b1kab2/1c1Ca1R1c/r5n2/p3p3p/1C4p2/1p6P/P3P1P2/B5N2/9/3AKAB2 b",
+      "afterFen": "2b1kab2/1c1Ca1R1c/3r2n2/p3p3p/1C4p2/1p6P/P3P1P2/B5N2/9/3AKAB2 w",
+      "moveUci": "a7d7",
+      "moveText": "车1平4",
+      "comment": "",
+      "children": [
+        "n179"
+      ],
+      "mainChildId": "n179"
+    },
+    {
+      "id": "n179",
+      "parentId": "n178",
+      "ply": 39,
+      "beforeFen": "2b1kab2/1c1Ca1R1c/3r2n2/p3p3p/1C4p2/1p6P/P3P1P2/B5N2/9/3AKAB2 w",
+      "afterFen": "2b1kab2/1cC1a1R1c/3r2n2/p3p3p/1C4p2/1p6P/P3P1P2/B5N2/9/3AKAB2 b",
+      "moveUci": "d8c8",
+      "moveText": "炮六平七",
+      "comment": "",
+      "children": [
+        "n180"
+      ],
+      "mainChildId": "n180"
+    },
+    {
+      "id": "n180",
+      "parentId": "n179",
+      "ply": 40,
+      "beforeFen": "2b1kab2/1cC1a1R1c/3r2n2/p3p3p/1C4p2/1p6P/P3P1P2/B5N2/9/3AKAB2 b",
+      "afterFen": "2b1kab2/1cC1a1R1c/2r3n2/p3p3p/1C4p2/1p6P/P3P1P2/B5N2/9/3AKAB2 w",
+      "moveUci": "d7c7",
+      "moveText": "车4平3",
+      "comment": "",
+      "children": [
+        "n181"
+      ],
+      "mainChildId": "n181"
+    },
+    {
+      "id": "n181",
+      "parentId": "n180",
+      "ply": 41,
+      "beforeFen": "2b1kab2/1cC1a1R1c/2r3n2/p3p3p/1C4p2/1p6P/P3P1P2/B5N2/9/3AKAB2 w",
+      "afterFen": "2b1kab2/1c1Ca1R1c/2r3n2/p3p3p/1C4p2/1p6P/P3P1P2/B5N2/9/3AKAB2 b",
+      "moveUci": "c8d8",
+      "moveText": "炮七平六",
+      "comment": "",
+      "children": [
+        "n182"
+      ],
+      "mainChildId": "n182"
+    },
+    {
+      "id": "n182",
+      "parentId": "n181",
+      "ply": 42,
+      "beforeFen": "2b1kab2/1c1Ca1R1c/2r3n2/p3p3p/1C4p2/1p6P/P3P1P2/B5N2/9/3AKAB2 b",
+      "afterFen": "2b1ka3/1c1Ca1R1c/2r3n1b/p3p3p/1C4p2/1p6P/P3P1P2/B5N2/9/3AKAB2 w",
+      "moveUci": "g9i7",
+      "moveText": "象7进9",
+      "comment": "",
+      "children": [
+        "n183"
+      ],
+      "mainChildId": "n183"
+    },
+    {
+      "id": "n183",
+      "parentId": "n182",
+      "ply": 43,
+      "beforeFen": "2b1ka3/1c1Ca1R1c/2r3n1b/p3p3p/1C4p2/1p6P/P3P1P2/B5N2/9/3AKAB2 w",
+      "afterFen": "2b1ka3/1c1Ca1R1c/2r3n1b/p3p3p/1C4p2/Pp6P/4P1P2/B5N2/9/3AKAB2 b",
+      "moveUci": "a3a4",
+      "moveText": "兵九进一",
+      "comment": "",
+      "children": [
+        "n184"
+      ],
+      "mainChildId": "n184"
+    },
+    {
+      "id": "n184",
+      "parentId": "n183",
+      "ply": 44,
+      "beforeFen": "2b1ka3/1c1Ca1R1c/2r3n1b/p3p3p/1C4p2/Pp6P/4P1P2/B5N2/9/3AKAB2 b",
+      "afterFen": "2b1ka2c/1c1Ca1R2/2r3n1b/p3p3p/1C4p2/Pp6P/4P1P2/B5N2/9/3AKAB2 w",
+      "moveUci": "i8i9",
+      "moveText": "炮9退1",
+      "comment": "出帅即可抓死红炮",
+      "children": [],
+      "mainChildId": null
+    },
+    {
+      "id": "n185",
+      "parentId": "n74",
+      "ply": 19,
+      "beforeFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/6p2/2r6/P3P1P1P/2NCC1N2/9/1RBAKAB2 w",
+      "afterFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/6p2/2r6/P3P1P1P/B1NCC1N2/9/1R1AKAB2 b",
+      "moveUci": "c0a2",
+      "moveText": "相七进九",
+      "comment": "",
+      "children": [
+        "n186"
+      ],
+      "mainChildId": "n186"
+    },
+    {
+      "id": "n186",
+      "parentId": "n185",
+      "ply": 20,
+      "beforeFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/6p2/2r6/P3P1P1P/B1NCC1N2/9/1R1AKAB2 b",
+      "afterFen": "2bakab2/8c/rcn3n2/p1p1p1R1p/6p2/9/P1r1P1P1P/B1NCC1N2/9/1R1AKAB2 w",
+      "moveUci": "c4c3",
+      "moveText": "车3进1",
+      "comment": "",
+      "children": [],
+      "mainChildId": null
+    }
+  ]
+}

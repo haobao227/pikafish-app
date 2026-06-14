@@ -62,6 +62,9 @@ interface CatalogSnapshotCategory {
 interface CatalogSnapshotRecord {
   id: string;
   categoryId: string;
+  title?: string;
+  fileName?: string;
+  pfcPath?: string;
 }
 
 interface PublishedRecord {
@@ -72,6 +75,7 @@ interface PublishedRecord {
   sourceChecksum: string;
   recordId: string;
   title: string;
+  outputBaseName: string;
   version: number;
   updatedAt: string;
   pfc: PfcRecordJson;
@@ -160,21 +164,22 @@ async function convertSourceFile(input: {
   const sourceChecksum = checksum('sha256', sourceContent);
   const recordId = createRecordId(input.category.id, sourceRelativePath);
   const previousRecord = input.previousState.records[recordId];
-  const changed = previousRecord === undefined || previousRecord.sourceChecksum !== sourceChecksum;
-  const version =
+  const sourceChanged = previousRecord === undefined || previousRecord.sourceChecksum !== sourceChecksum;
+  let version =
     previousRecord === undefined
       ? 1
       : previousRecord.sourceChecksum === sourceChecksum
         ? previousRecord.publishedVersion
         : previousRecord.publishedVersion + 1;
-  const updatedAt =
+  let updatedAt =
     previousRecord !== undefined && previousRecord.sourceChecksum === sourceChecksum
       ? previousRecord.updatedAt
       : input.nowText;
 
   const cbf = parseCbf(sourceContent, basename(input.sourcePath));
-  const title = cbf.name.trim() || basename(input.sourcePath, extname(input.sourcePath));
-  const pfc = convertCbfToPfc(cbf, {
+  const sourceTitle = basename(input.sourcePath, extname(input.sourcePath));
+  const title = chooseRecordTitle(cbf.name, sourceTitle);
+  let pfc = convertCbfToPfc(cbf, {
     recordId,
     categoryId: input.category.id,
     title,
@@ -182,7 +187,27 @@ async function convertSourceFile(input: {
     checksum: sourceChecksum,
     now: new Date(updatedAt)
   });
-  const pfcText = `${JSON.stringify(pfc, null, 2)}\n`;
+  let pfcText = `${JSON.stringify(pfc, null, 2)}\n`;
+  let publishedChecksum = checksum('sha256', pfcText);
+
+  if (
+    previousRecord !== undefined &&
+    !sourceChanged &&
+    previousRecord.publishedChecksum !== publishedChecksum
+  ) {
+    version = previousRecord.publishedVersion + 1;
+    updatedAt = input.nowText;
+    pfc = convertCbfToPfc(cbf, {
+      recordId,
+      categoryId: input.category.id,
+      title,
+      version,
+      checksum: sourceChecksum,
+      now: new Date(updatedAt)
+    });
+    pfcText = `${JSON.stringify(pfc, null, 2)}\n`;
+    publishedChecksum = checksum('sha256', pfcText);
+  }
 
   return {
     category: input.category,
@@ -192,13 +217,17 @@ async function convertSourceFile(input: {
     sourceChecksum,
     recordId,
     title,
+    outputBaseName: sanitizeFileBaseName(title),
     version,
     updatedAt,
     pfc,
     pfcText,
-    publishedChecksum: checksum('sha256', pfcText),
+    publishedChecksum,
     sortOrder: input.sortOrder,
-    changed
+    changed:
+      previousRecord === undefined ||
+      previousRecord.sourceChecksum !== sourceChecksum ||
+      previousRecord.publishedChecksum !== publishedChecksum
   };
 }
 
@@ -222,6 +251,8 @@ async function publishOutputDirectory(input: {
     input.records,
     input.nowText
   );
+  const pfcFileNames = assignOutputFileNames(input.records, 'pfc');
+  const originalFileNames = assignOutputFileNames(input.records, 'cbf');
   const catalog = {
     version: 1,
     updatedAt: catalogUpdatedAt,
@@ -238,8 +269,8 @@ async function publishOutputDirectory(input: {
       id: record.recordId,
       categoryId: record.category.id,
       title: record.title,
-      fileName: `${record.title}.pfc`,
-      pfcPath: `pfc/${record.recordId}.pfc`,
+      fileName: pfcFileNames.get(record.recordId),
+      pfcPath: `pfc/${pfcFileNames.get(record.recordId)}`,
       version: record.version,
       checksum: record.sourceChecksum,
       sizeBytes: Buffer.byteLength(record.pfcText, 'utf8'),
@@ -271,8 +302,11 @@ async function publishOutputDirectory(input: {
   await writeFile(join(temporaryRoot, 'import-state.json'), `${JSON.stringify(nextState, null, 2)}\n`);
 
   for (const record of input.records) {
-    await writeFile(join(temporaryRoot, 'pfc', `${record.recordId}.pfc`), record.pfcText);
-    await writeFile(join(temporaryRoot, 'original', `${record.recordId}.cbf`), record.sourceContent);
+    await writeFile(join(temporaryRoot, 'pfc', pfcFileNames.get(record.recordId)!), record.pfcText);
+    await writeFile(
+      join(temporaryRoot, 'original', originalFileNames.get(record.recordId)!),
+      record.sourceContent
+    );
   }
 
   const outputExists = await pathExists(input.outputRoot);
@@ -344,6 +378,7 @@ function chooseCatalogUpdatedAt(
   if (
     previousCatalog === null ||
     records.some((record) => record.changed) ||
+    records.some((record) => hasRecordMetadataChanged(previousCatalog, record)) ||
     hasRecordSetChanged(previousCatalog, records) ||
     hasCategorySetChanged(previousCatalog, categories) ||
     categories.some((category) => {
@@ -355,6 +390,23 @@ function chooseCatalogUpdatedAt(
   }
 
   return previousCatalog.updatedAt ?? nowText;
+}
+
+function hasRecordMetadataChanged(
+  previousCatalog: CatalogSnapshot,
+  record: PublishedRecord
+): boolean {
+  const previousRecord = previousCatalog.records?.find((item) => item.id === record.recordId);
+  if (previousRecord === undefined) {
+    return true;
+  }
+
+  const expectedFileName = `${record.outputBaseName}.pfc`;
+  return (
+    previousRecord.title !== record.title ||
+    previousRecord.fileName !== expectedFileName ||
+    previousRecord.pfcPath !== `pfc/${expectedFileName}`
+  );
 }
 
 function chooseCategoryUpdatedAt(
@@ -445,6 +497,37 @@ function createRecordId(categoryId: string, sourceRelativePath: string): string 
     .digest('hex')
     .slice(0, 8);
   return `rec-${categorySlug}-${suffix}`;
+}
+
+function chooseRecordTitle(cbfName: string, sourceTitle: string): string {
+  const title = cbfName.trim();
+  if (title.length === 0 || title === '无标题' || title === '未命名') {
+    return sourceTitle;
+  }
+
+  return title;
+}
+
+function assignOutputFileNames(records: PublishedRecord[], extension: 'pfc' | 'cbf'): Map<string, string> {
+  const used = new Set<string>();
+  const fileNames = new Map<string, string>();
+
+  for (const record of records) {
+    const baseName = record.outputBaseName.length > 0 ? record.outputBaseName : record.recordId;
+    let fileName = `${baseName}.${extension}`;
+    if (used.has(fileName)) {
+      fileName = `${baseName}-${record.recordId.slice(-8)}.${extension}`;
+    }
+    used.add(fileName);
+    fileNames.set(record.recordId, fileName);
+  }
+
+  return fileNames;
+}
+
+function sanitizeFileBaseName(fileName: string): string {
+  const sanitized = fileName.replace(/[<>:"/\\|?*\u0000-\u001F]/g, '_').trim();
+  return sanitized.length > 0 ? sanitized : '未命名棋谱';
 }
 
 function checksum(algorithm: 'sha1' | 'sha256', content: string): string {
