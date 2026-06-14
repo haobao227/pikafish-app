@@ -31,6 +31,8 @@ const envSchema = z
     HOST: optionalStringFromEnv(),
     PORT: integerFromEnv(8787, z.number().int().min(1).max(65535)),
     ACCESS_KEY: z.string().min(1).default('change-me'),
+    ADMIN_TOKEN: z.string().min(1).default('admin-change-me'),
+    ADMIN_DATA_ROOT: stringFromEnv('data/admin'),
     PIKAFISH_BIN: z.string().min(1).default('/opt/pikafish/pikafish-avx2'),
     PIKAFISH_WORKDIR: z.string().min(1).default('/opt/pikafish'),
     PIKAFISH_EVALFILE: z.string().min(1).default('/opt/pikafish/pikafish.nnue'),
@@ -61,6 +63,14 @@ const envSchema = z
         code: z.ZodIssueCode.custom,
         path: ['ACCESS_KEY'],
         message: 'ACCESS_KEY must be set to a private value in production'
+      });
+    }
+
+    if (env.NODE_ENV === 'production' && env.ADMIN_TOKEN === 'admin-change-me') {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['ADMIN_TOKEN'],
+        message: 'ADMIN_TOKEN must be set to a private value in production'
       });
     }
   });

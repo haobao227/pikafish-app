@@ -29,6 +29,7 @@ describe('deployment preflight', () => {
         NODE_ENV: 'production',
         PORT: '8787',
         ACCESS_KEY: 'private-test-key',
+        ADMIN_TOKEN: 'private-admin-key',
         PIKAFISH_BIN: bin,
         PIKAFISH_WORKDIR: tempDir,
         PIKAFISH_EVALFILE: evalFile,
@@ -54,6 +55,7 @@ describe('deployment preflight', () => {
       loadEnv({
         NODE_ENV: 'production',
         ACCESS_KEY: 'private-test-key',
+        ADMIN_TOKEN: 'private-admin-key',
         PIKAFISH_BIN: path.join(tempDir, 'missing.exe'),
         PIKAFISH_WORKDIR: tempDir,
         PIKAFISH_EVALFILE: path.join(tempDir, 'missing.nnue')

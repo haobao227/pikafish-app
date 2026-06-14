@@ -150,6 +150,8 @@ function createEnv(overrides: Partial<AppEnv> = {}): AppEnv {
     NODE_ENV: 'test',
     PORT: 8787,
     ACCESS_KEY: 'test-key',
+    ADMIN_TOKEN: 'test-admin-token',
+    ADMIN_DATA_ROOT: 'data/admin',
     PIKAFISH_BIN: 'fake-bin',
     PIKAFISH_WORKDIR: 'fake-workdir',
     PIKAFISH_EVALFILE: 'fake.nnue',

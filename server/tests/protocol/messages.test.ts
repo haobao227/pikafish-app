@@ -135,7 +135,29 @@ describe('server protocol messages', () => {
 describe('environment config', () => {
   test('rejects missing or default access key in production', () => {
     expect(() => loadEnv({ NODE_ENV: 'production' })).toThrow();
-    expect(() => loadEnv({ NODE_ENV: 'production', ACCESS_KEY: 'change-me' })).toThrow();
+    expect(() =>
+      loadEnv({
+        NODE_ENV: 'production',
+        ACCESS_KEY: 'change-me',
+        ADMIN_TOKEN: 'private-admin-key'
+      })
+    ).toThrow();
+  });
+
+  test('rejects missing or default admin token in production', () => {
+    expect(() =>
+      loadEnv({
+        NODE_ENV: 'production',
+        ACCESS_KEY: 'private-test-key'
+      })
+    ).toThrow();
+    expect(() =>
+      loadEnv({
+        NODE_ENV: 'production',
+        ACCESS_KEY: 'private-test-key',
+        ADMIN_TOKEN: 'admin-change-me'
+      })
+    ).toThrow();
   });
 
   test('allows local default access key outside production', () => {
