@@ -43,6 +43,27 @@ interface ImportStateRecord {
   updatedAt: string;
 }
 
+interface CatalogSnapshot {
+  updatedAt?: string;
+  categories?: CatalogSnapshotCategory[];
+  records?: CatalogSnapshotRecord[];
+}
+
+interface CatalogSnapshotCategory {
+  id: string;
+  title?: string;
+  sortOrder?: number;
+  accessTier?: string;
+  entitlementKey?: string | null;
+  locked?: boolean;
+  updatedAt?: string;
+}
+
+interface CatalogSnapshotRecord {
+  id: string;
+  categoryId: string;
+}
+
 interface PublishedRecord {
   category: OnlineRecordImportCategory;
   sourcePath: string;
@@ -57,6 +78,7 @@ interface PublishedRecord {
   pfcText: string;
   publishedChecksum: string;
   sortOrder: number;
+  changed: boolean;
 }
 
 export async function publishOnlineRecords(
@@ -67,6 +89,7 @@ export async function publishOnlineRecords(
   const nowText = options.now.toISOString();
   const config = await loadOnlineRecordImportConfig(importRoot);
   const previousState = await loadImportState(outputRoot);
+  const previousCatalog = await loadCatalogSnapshot(outputRoot);
 
   const records: PublishedRecord[] = [];
   const failures: Array<{ sourcePath: string; message: string }> = [];
@@ -110,7 +133,8 @@ export async function publishOnlineRecords(
     outputRoot,
     nowText,
     categories: config.categories,
-    records
+    records,
+    previousCatalog
   });
 
   return {
@@ -136,6 +160,7 @@ async function convertSourceFile(input: {
   const sourceChecksum = checksum('sha256', sourceContent);
   const recordId = createRecordId(input.category.id, sourceRelativePath);
   const previousRecord = input.previousState.records[recordId];
+  const changed = previousRecord === undefined || previousRecord.sourceChecksum !== sourceChecksum;
   const version =
     previousRecord === undefined
       ? 1
@@ -172,7 +197,8 @@ async function convertSourceFile(input: {
     pfc,
     pfcText,
     publishedChecksum: checksum('sha256', pfcText),
-    sortOrder: input.sortOrder
+    sortOrder: input.sortOrder,
+    changed
   };
 }
 
@@ -181,6 +207,7 @@ async function publishOutputDirectory(input: {
   nowText: string;
   categories: OnlineRecordImportCategory[];
   records: PublishedRecord[];
+  previousCatalog: CatalogSnapshot | null;
 }): Promise<void> {
   const temporaryRoot = `${input.outputRoot}.tmp-${process.pid}-${Date.now()}`;
   const backupRoot = `${input.outputRoot}.bak-${process.pid}-${Date.now()}`;
@@ -189,9 +216,15 @@ async function publishOutputDirectory(input: {
   await mkdir(join(temporaryRoot, 'pfc'), { recursive: true });
   await mkdir(join(temporaryRoot, 'original'), { recursive: true });
 
+  const catalogUpdatedAt = chooseCatalogUpdatedAt(
+    input.previousCatalog,
+    input.categories,
+    input.records,
+    input.nowText
+  );
   const catalog = {
     version: 1,
-    updatedAt: input.nowText,
+    updatedAt: catalogUpdatedAt,
     categories: input.categories.map((category) => ({
       id: category.id,
       title: category.title,
@@ -199,7 +232,7 @@ async function publishOutputDirectory(input: {
       accessTier: category.accessTier,
       entitlementKey: category.entitlementKey,
       locked: category.locked,
-      updatedAt: input.nowText
+      updatedAt: chooseCategoryUpdatedAt(input.previousCatalog, category, input.records, input.nowText)
     })),
     records: input.records.map((record) => ({
       id: record.recordId,
@@ -283,6 +316,16 @@ async function loadImportState(outputRoot: string): Promise<ImportState> {
   };
 }
 
+async function loadCatalogSnapshot(outputRoot: string): Promise<CatalogSnapshot | null> {
+  const catalogPath = resolve(outputRoot, 'catalog.json');
+  if (!(await pathExists(catalogPath))) {
+    return null;
+  }
+
+  const raw = await readFile(catalogPath, 'utf8');
+  return JSON.parse(raw) as CatalogSnapshot;
+}
+
 async function pathExists(path: string): Promise<boolean> {
   try {
     await stat(path);
@@ -290,6 +333,109 @@ async function pathExists(path: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+function chooseCatalogUpdatedAt(
+  previousCatalog: CatalogSnapshot | null,
+  categories: OnlineRecordImportCategory[],
+  records: PublishedRecord[],
+  nowText: string
+): string {
+  if (
+    previousCatalog === null ||
+    records.some((record) => record.changed) ||
+    hasRecordSetChanged(previousCatalog, records) ||
+    hasCategorySetChanged(previousCatalog, categories) ||
+    categories.some((category) => {
+      const previousCategory = previousCatalog.categories?.find((item) => item.id === category.id);
+      return previousCategory === undefined || hasCategoryMetadataChanged(previousCategory, category);
+    })
+  ) {
+    return nowText;
+  }
+
+  return previousCatalog.updatedAt ?? nowText;
+}
+
+function chooseCategoryUpdatedAt(
+  previousCatalog: CatalogSnapshot | null,
+  category: OnlineRecordImportCategory,
+  records: PublishedRecord[],
+  nowText: string
+): string {
+  const previousCategory = previousCatalog?.categories?.find((item) => item.id === category.id);
+  if (
+    previousCatalog === null ||
+    previousCategory === undefined ||
+    hasCategoryMetadataChanged(previousCategory, category) ||
+    hasCategoryRecordSetChanged(previousCatalog, category.id, records) ||
+    records.some((record) => record.category.id === category.id && record.changed)
+  ) {
+    return nowText;
+  }
+
+  return previousCategory.updatedAt ?? nowText;
+}
+
+function hasCategoryMetadataChanged(
+  previousCategory: CatalogSnapshotCategory,
+  category: OnlineRecordImportCategory
+): boolean {
+  return (
+    previousCategory.title !== category.title ||
+    previousCategory.sortOrder !== category.sortOrder ||
+    previousCategory.accessTier !== category.accessTier ||
+    previousCategory.entitlementKey !== category.entitlementKey ||
+    previousCategory.locked !== category.locked
+  );
+}
+
+function hasCategorySetChanged(
+  previousCatalog: CatalogSnapshot,
+  categories: OnlineRecordImportCategory[]
+): boolean {
+  return !sameSet(
+    new Set(previousCatalog.categories?.map((category) => category.id) ?? []),
+    new Set(categories.map((category) => category.id))
+  );
+}
+
+function hasRecordSetChanged(
+  previousCatalog: CatalogSnapshot,
+  records: PublishedRecord[]
+): boolean {
+  return !sameSet(
+    new Set(previousCatalog.records?.map((record) => record.id) ?? []),
+    new Set(records.map((record) => record.recordId))
+  );
+}
+
+function hasCategoryRecordSetChanged(
+  previousCatalog: CatalogSnapshot,
+  categoryId: string,
+  records: PublishedRecord[]
+): boolean {
+  return !sameSet(
+    new Set(
+      previousCatalog.records
+        ?.filter((record) => record.categoryId === categoryId)
+        .map((record) => record.id) ?? []
+    ),
+    new Set(records.filter((record) => record.category.id === categoryId).map((record) => record.recordId))
+  );
+}
+
+function sameSet(left: Set<string>, right: Set<string>): boolean {
+  if (left.size !== right.size) {
+    return false;
+  }
+
+  for (const item of left) {
+    if (!right.has(item)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function createRecordId(categoryId: string, sourceRelativePath: string): string {

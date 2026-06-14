@@ -171,9 +171,13 @@ describe('publishOnlineRecords', () => {
     await writeSource('第一次发布');
     await publish('2026-06-13T12:00:00.000+08:00');
     expect(await readVersion()).toBe(1);
+    const firstCatalog = JSON.parse(await readFile(join(outputRoot, 'catalog.json'), 'utf8'));
 
     await publish('2026-06-13T12:10:00.000+08:00');
     expect(await readVersion()).toBe(1);
+    const secondCatalog = JSON.parse(await readFile(join(outputRoot, 'catalog.json'), 'utf8'));
+    expect(secondCatalog.updatedAt).toBe(firstCatalog.updatedAt);
+    expect(secondCatalog.categories[0].updatedAt).toBe(firstCatalog.categories[0].updatedAt);
 
     await writeSource('内容已修改');
     await publish('2026-06-13T12:20:00.000+08:00');
