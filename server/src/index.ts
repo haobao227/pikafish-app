@@ -2,6 +2,7 @@ import 'dotenv/config';
 
 import { createServer } from 'node:http';
 
+import { createAdminRequestHandler } from './admin/adminRoutes.js';
 import { loadEnv } from './config/env.js';
 import { EnginePool } from './engine/enginePool.js';
 import { WebSocketGateway } from './gateway/websocketServer.js';
@@ -24,7 +25,17 @@ const recordHandler = createRecordRequestHandler({
   accessKey: env.ACCESS_KEY,
   catalog: new OnlineRecordCatalog(env.ONLINE_RECORD_ROOT)
 });
+const adminHandler = createAdminRequestHandler({
+  adminToken: env.ADMIN_TOKEN,
+  importRoot: env.ONLINE_RECORD_IMPORT_ROOT,
+  outputRoot: env.ONLINE_RECORD_ROOT,
+  adminDataRoot: env.ADMIN_DATA_ROOT
+});
 const httpServer = createServer(async (request, response) => {
+  if (await adminHandler(request, response)) {
+    return;
+  }
+
   if (await recordHandler(request, response)) {
     return;
   }
