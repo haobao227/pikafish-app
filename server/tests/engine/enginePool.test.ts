@@ -169,6 +169,7 @@ function createEnv(overrides: Partial<AppEnv> = {}): AppEnv {
     ALERT_ENGINE_QUEUE_WARN: 5,
     ALERT_ENGINE_REJECTED_WARN: 1,
     ALERT_STATE_FILE: 'logs/alert-state.json',
+    ONLINE_RECORD_IMPORT_ROOT: 'data/online-record-import',
     ONLINE_RECORD_ROOT: 'data/online-records',
     PROBE_TIMEOUT_MS: 5000,
     ...overrides

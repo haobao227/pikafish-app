@@ -2,18 +2,18 @@
   "format": "pikafish.pfc",
   "pfcVersion": 1,
   "type": "xiangqi_game",
-  "id": "remote-rec-wuliupao-001",
+  "id": "remote-rec-midgame-wuliupao-8118e9ab",
   "title": "五六炮8进4变",
-  "createdAt": "2026-06-13T12:00:00.000+08:00",
-  "updatedAt": "2026-06-13T12:00:00.000+08:00",
+  "createdAt": "2026-06-14T04:25:18.045Z",
+  "updatedAt": "2026-06-14T04:25:18.045Z",
   "initialFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w",
   "rootNodeId": "root",
-  "currentNodeId": "n2",
+  "currentNodeId": "root",
   "source": "subscription",
-  "remoteRecordId": "rec-wuliupao-001",
+  "remoteRecordId": "rec-midgame-wuliupao-8118e9ab",
   "remoteCategoryId": "cat-midgame-wuliupao",
   "remoteVersion": 1,
-  "remoteChecksum": "sha256:rec-wuliupao-001-v1",
+  "remoteChecksum": "sha256:fecda806425651527502eef284ae5a3fea009edf57d40a4e86ba3ef989012a35",
   "nodes": [
     {
       "id": "root",
@@ -23,8 +23,10 @@
       "afterFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w",
       "moveUci": null,
       "moveText": "开始",
-      "comment": "线上订阅示例棋谱，用于验证分类、下载和保存链路。",
-      "children": ["n1"],
+      "comment": "",
+      "children": [
+        "n1"
+      ],
       "mainChildId": "n1"
     },
     {
@@ -35,8 +37,10 @@
       "afterFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b",
       "moveUci": "h2e2",
       "moveText": "炮二平五",
-      "comment": "",
-      "children": ["n2"],
+      "comment": "红方架中炮。",
+      "children": [
+        "n2"
+      ],
       "mainChildId": "n2"
     },
     {
@@ -44,9 +48,9 @@
       "parentId": "n1",
       "ply": 2,
       "beforeFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b",
-      "afterFen": "rnbakab1r/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w",
-      "moveUci": "h9g7",
-      "moveText": "马8进7",
+      "afterFen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN1C4/9/R1BAKABNR w",
+      "moveUci": "b0c2",
+      "moveText": "马八进七",
       "comment": "",
       "children": [],
       "mainChildId": null

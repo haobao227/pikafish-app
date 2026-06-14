@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-06-13T12:00:00.000+08:00",
+  "updatedAt": "2026-06-14T04:25:18.045Z",
   "categories": [
     {
       "id": "cat-midgame-wuliupao",
@@ -9,24 +9,24 @@
       "accessTier": "free",
       "entitlementKey": null,
       "locked": false,
-      "updatedAt": "2026-06-13T12:00:00.000+08:00"
+      "updatedAt": "2026-06-14T04:25:18.045Z"
     }
   ],
   "records": [
     {
-      "id": "rec-wuliupao-001",
+      "id": "rec-midgame-wuliupao-8118e9ab",
       "categoryId": "cat-midgame-wuliupao",
       "title": "五六炮8进4变",
       "fileName": "五六炮8进4变.pfc",
-      "pfcPath": "pfc/rec-wuliupao-001.pfc",
+      "pfcPath": "pfc/rec-midgame-wuliupao-8118e9ab.pfc",
       "version": 1,
-      "checksum": "sha256:rec-wuliupao-001-v1",
-      "sizeBytes": 1684,
+      "checksum": "sha256:fecda806425651527502eef284ae5a3fea009edf57d40a4e86ba3ef989012a35",
+      "sizeBytes": 1729,
       "accessTier": "free",
       "entitlementKey": null,
       "locked": false,
       "sortOrder": 10,
-      "updatedAt": "2026-06-13T12:00:00.000+08:00"
+      "updatedAt": "2026-06-14T04:25:18.045Z"
     }
   ]
 }
