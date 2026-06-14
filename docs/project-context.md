@@ -78,6 +78,18 @@ flutter test test/game_record
 flutter analyze
 ```
 
+## 最近一次全量验证
+
+2026-06-14 已完成阶段 4 全量验证：
+
+- ✅ Server：`npm run typecheck`
+- ✅ Server：`npm test`
+- ✅ Server：`npm run build`
+- ✅ Admin：`npm test`
+- ✅ Admin：`npm run build`
+- ✅ Mobile：`flutter test test/game_record`
+- ✅ 编码检查：未发现 Unicode replacement character。
+
 ## 已完成阶段
 
 - ✅ 阶段 1：线上订阅真实接口对接。
