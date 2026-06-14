@@ -29,7 +29,7 @@ describe('reverse proxy deployment files', () => {
   });
 
   test('documents DNS, firewall, app settings, and probe flow', async () => {
-    const file = await readText('docs/deployment/reverse-proxy-wss.md');
+    const file = await readText('docs/deployment/HTTPS和WSS反向代理说明.md');
 
     expect(file).toContain('DNS');
     expect(file).toContain('80/443');

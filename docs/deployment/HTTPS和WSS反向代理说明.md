@@ -18,7 +18,7 @@ App -> wss://your-domain.example.com -> Nginx/Caddy -> http://127.0.0.1:8787 -> 
 
 - DNS：域名 `your-domain.example.com` 的 A 记录指向服务器公网 IP。
 - 防火墙/安全组：放行 `80/443`，生产环境不直接开放 `8787`。
-- 服务进程：先按 [服务进程守护部署说明](process-supervision.md) 用 `systemd` 或 `PM2` 拉起 Node 服务。
+- 服务进程：先按 [服务进程守护部署说明](服务进程守护部署说明.md) 用 `systemd` 或 `PM2` 拉起 Node 服务。
 - Node `.env`：反向代理部署时建议设置 `HOST=127.0.0.1` 和 `PORT=8787`。
 
 示例：

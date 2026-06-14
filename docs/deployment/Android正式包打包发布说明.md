@@ -1,4 +1,4 @@
-# Android Release 打包说明
+# Android 正式包打包发布说明
 
 这份说明用于把当前 Flutter Android MVP 打成可安装测试包。图标和启动页现在使用占位素材，后续替换 `android/app/src/main/res/` 里的图片即可。
 

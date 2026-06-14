@@ -68,7 +68,7 @@ describe('process supervisor deployment files', () => {
   });
 
   test('documents supervisor choices and command flow', async () => {
-    const file = await readText('docs/deployment/process-supervision.md');
+    const file = await readText('docs/deployment/服务进程守护部署说明.md');
 
     expect(file).toContain('PM2');
     expect(file).toContain('systemd');

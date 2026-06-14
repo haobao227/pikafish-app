@@ -13,7 +13,7 @@ describe('monitoring and log rotation deployment files', () => {
       'utf8'
     );
     const docs = await readFile(
-      path.join(repoRoot, 'docs/deployment/monitoring-alerting.md'),
+      path.join(repoRoot, 'docs/deployment/日志监控和告警说明.md'),
       'utf8'
     );
 

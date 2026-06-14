@@ -1,4 +1,4 @@
-# Android MVP Validation
+# Android 真机验收清单
 
 This document is the complete MVP real-device validation checklist. Run the full acceptance checklist only after the corresponding Android UI and server connection features are implemented. The current static Flutter prototype can only be checked for basic rendering and documentation readiness.
 
