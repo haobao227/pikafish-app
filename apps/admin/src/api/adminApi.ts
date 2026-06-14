@@ -16,6 +16,27 @@ export interface AdminOverview {
   lastImport: unknown | null;
 }
 
+export interface CreateCategoryInput {
+  title: string;
+  sourceDir: string;
+  sortOrder: number;
+  accessTier: string;
+  entitlementKey: string | null;
+  locked: boolean;
+}
+
+export interface AdminSourceRecord {
+  fileName: string;
+  sizeBytes: number;
+}
+
+export interface PublishResult {
+  categoryCount: number;
+  successCount: number;
+  failureCount: number;
+  failures: Array<{ sourcePath: string; message: string }>;
+}
+
 export class AdminApiError extends Error {
   constructor(
     readonly code: string,
@@ -49,6 +70,49 @@ export class AdminApi {
     return body.overview;
   }
 
+  async listCategories(): Promise<AdminCategory[]> {
+    const body = await this.request<{ categories: AdminCategory[] }>('/api/admin/records/categories');
+    return body.categories;
+  }
+
+  async createCategory(input: CreateCategoryInput): Promise<AdminCategory> {
+    const body = await this.request<{ category: AdminCategory }>('/api/admin/records/categories', {
+      method: 'POST',
+      body: JSON.stringify(input)
+    });
+    return body.category;
+  }
+
+  async listSources(categoryId: string): Promise<AdminSourceRecord[]> {
+    const body = await this.request<{ sources: AdminSourceRecord[] }>(
+      `/api/admin/records/categories/${encodeURIComponent(categoryId)}/sources`
+    );
+    return body.sources;
+  }
+
+  async uploadCbf(categoryId: string, file: File): Promise<AdminSourceRecord> {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const body = await this.request<{ source: AdminSourceRecord }>(
+      `/api/admin/records/categories/${encodeURIComponent(categoryId)}/uploads`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          fileName: file.name,
+          contentBase64: bytesToBase64(bytes)
+        })
+      }
+    );
+    return body.source;
+  }
+
+  async publishRecords(): Promise<PublishResult> {
+    const body = await this.request<{ result: PublishResult }>('/api/admin/records/publish', {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
+    return body.result;
+  }
+
   private async request<T extends Record<string, unknown>>(
     path: string,
     init: RequestInit = {}
@@ -78,4 +142,16 @@ export class AdminApi {
 
     return body as unknown as T;
   }
+}
+
+export function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+
+  for (let index = 0; index < bytes.length; index += chunkSize) {
+    const chunk = bytes.subarray(index, index + chunkSize);
+    binary += String.fromCharCode(...chunk);
+  }
+
+  return btoa(binary);
 }

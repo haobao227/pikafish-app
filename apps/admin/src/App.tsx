@@ -6,6 +6,7 @@ import { clearAdminToken, loadAdminToken } from './auth/adminSession';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { RecordsPage } from './pages/RecordsPage';
 
 export function App() {
   const [token, setToken] = useState(() => loadAdminToken());
@@ -35,9 +36,7 @@ export function App() {
   return (
     <AdminLayout adminName={adminName || 'admin'} page={page} onPageChange={setPage} onLogout={logout}>
       {page === 'dashboard' && <DashboardPage api={api} />}
-      {page === 'records' && (
-        <PlaceholderPage title="棋谱管理" description="下一步接入分类、CBF 上传和发布功能。" />
-      )}
+      {page === 'records' && <RecordsPage api={api} />}
       {page === 'keys' && (
         <PlaceholderPage title="用户 Key" description="这里会用于生成、禁用和查询用户访问 Key。" />
       )}
