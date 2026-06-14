@@ -1,10 +1,11 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { describe, expect, test } from 'vitest';
 
 import { loadOnlineRecordImportConfig } from '../../../src/records/import/onlineRecordImportConfig.js';
+import { publishOnlineRecords } from '../../../src/records/import/onlineRecordPublisher.js';
 
 describe('online record import config', () => {
   test('loads and sorts category import config', async () => {
@@ -75,8 +76,10 @@ describe('online record import config', () => {
   });
 });
 
-async function writeImportConfig(content: unknown): Promise<string> {
-  const root = join(tmpdir(), `record-import-${Date.now()}-${Math.random()}`);
+async function writeImportConfig(
+  content: unknown,
+  root = join(tmpdir(), `record-import-${Date.now()}-${Math.random()}`)
+): Promise<string> {
   await mkdir(root, { recursive: true });
   await writeFile(join(root, 'categories.json'), JSON.stringify(content));
   return root;
@@ -93,3 +96,156 @@ function baseCategory(id: string, title: string) {
     locked: false
   };
 }
+
+describe('publishOnlineRecords', () => {
+  test('publishes CBF files into catalog, PFC files, originals, and import state', async () => {
+    const { importRoot, outputRoot, sourceDir } = await writePublisherFixture();
+    await writeCbf(sourceDir, '五六炮8进4变.cbf', {
+      name: '五六炮8进4变',
+      moves: '<Move value="00-00" /><Move value="77-47" />'
+    });
+
+    const result = await publishOnlineRecords({
+      importRoot,
+      outputRoot,
+      now: new Date('2026-06-13T12:00:00.000+08:00')
+    });
+
+    expect(result).toMatchObject({
+      categoryCount: 1,
+      successCount: 1,
+      failureCount: 0,
+      failures: []
+    });
+
+    const catalog = JSON.parse(await readFile(join(outputRoot, 'catalog.json'), 'utf8'));
+    expect(catalog.categories).toHaveLength(1);
+    expect(catalog.categories[0]).toMatchObject({
+      id: 'cat-midgame-wuliupao',
+      title: '中局-五六炮攻杀技巧',
+      updatedAt: '2026-06-13T04:00:00.000Z'
+    });
+    expect(catalog.records).toHaveLength(1);
+    expect(catalog.records[0]).toMatchObject({
+      categoryId: 'cat-midgame-wuliupao',
+      title: '五六炮8进4变',
+      version: 1,
+      accessTier: 'free',
+      locked: false
+    });
+
+    const pfc = JSON.parse(await readFile(join(outputRoot, catalog.records[0].pfcPath), 'utf8'));
+    expect(pfc).toMatchObject({
+      format: 'pikafish.pfc',
+      remoteRecordId: catalog.records[0].id,
+      remoteCategoryId: 'cat-midgame-wuliupao',
+      remoteVersion: 1
+    });
+    expect(await readFile(join(outputRoot, 'original', `${catalog.records[0].id}.cbf`), 'utf8'))
+      .toContain('<Name>五六炮8进4变</Name>');
+
+    const state = JSON.parse(await readFile(join(outputRoot, 'import-state.json'), 'utf8'));
+    expect(state.records[catalog.records[0].id]).toMatchObject({
+      publishedVersion: 1,
+      sourceRelativePath: '中局-五六炮攻杀技巧/五六炮8进4变.cbf'
+    });
+  });
+
+  test('keeps version for unchanged source and increments for changed source', async () => {
+    const { importRoot, outputRoot, sourceDir } = await writePublisherFixture();
+    const sourceFile = '五六炮8进4变.cbf';
+    const writeSource = async (comment: string) => {
+      await writeCbf(sourceDir, sourceFile, {
+        name: '五六炮8进4变',
+        moves: `<Move value="00-00" /><Move value="77-47"><![CDATA[${comment}]]></Move>`
+      });
+    };
+
+    const publish = async (isoDate: string) =>
+      publishOnlineRecords({ importRoot, outputRoot, now: new Date(isoDate) });
+    const readVersion = async () => {
+      const catalog = JSON.parse(await readFile(join(outputRoot, 'catalog.json'), 'utf8'));
+      return catalog.records[0].version;
+    };
+
+    await writeSource('第一次发布');
+    await publish('2026-06-13T12:00:00.000+08:00');
+    expect(await readVersion()).toBe(1);
+
+    await publish('2026-06-13T12:10:00.000+08:00');
+    expect(await readVersion()).toBe(1);
+
+    await writeSource('内容已修改');
+    await publish('2026-06-13T12:20:00.000+08:00');
+    expect(await readVersion()).toBe(2);
+  });
+
+  test('does not replace previous output when one CBF file fails', async () => {
+    const { importRoot, outputRoot, sourceDir } = await writePublisherFixture();
+    await writeCbf(sourceDir, '合法棋谱.cbf', {
+      name: '合法棋谱',
+      moves: '<Move value="00-00" /><Move value="77-47" />'
+    });
+
+    const firstResult = await publishOnlineRecords({
+      importRoot,
+      outputRoot,
+      now: new Date('2026-06-13T12:00:00.000+08:00')
+    });
+    expect(firstResult.failureCount).toBe(0);
+    const previousCatalog = await readFile(join(outputRoot, 'catalog.json'), 'utf8');
+
+    await writeCbf(sourceDir, '非法棋谱.cbf', {
+      name: '非法棋谱',
+      fen: '9/9/9/9/9/9/9/9/9/9 w - - 0 1',
+      moves: '<Move value="00-00" /><Move value="77-47" />'
+    });
+
+    const secondResult = await publishOnlineRecords({
+      importRoot,
+      outputRoot,
+      now: new Date('2026-06-13T12:20:00.000+08:00')
+    });
+    expect(secondResult.failureCount).toBe(1);
+    expect(secondResult.failures[0]?.sourcePath).toContain('非法棋谱.cbf');
+    expect(await readFile(join(outputRoot, 'catalog.json'), 'utf8')).toBe(previousCatalog);
+  });
+});
+
+async function writePublisherFixture() {
+  const fixtureRoot = join(tmpdir(), `record-publish-${Date.now()}-${Math.random()}`);
+  const importRoot = join(fixtureRoot, 'import');
+  const outputRoot = join(fixtureRoot, 'online-records');
+  const sourceDir = join(importRoot, 'sources', '中局-五六炮攻杀技巧');
+  await mkdir(sourceDir, { recursive: true });
+  await writeImportConfig(
+    {
+      version: 1,
+      categories: [baseCategory('cat-midgame-wuliupao', '中局-五六炮攻杀技巧')]
+    },
+    importRoot
+  );
+
+  return { importRoot, outputRoot, sourceDir };
+}
+
+async function writeCbf(
+  sourceDir: string,
+  fileName: string,
+  options: { name: string; moves: string; fen?: string }
+): Promise<void> {
+  await writeFile(
+    join(sourceDir, fileName),
+    `<?xml version="1.0" encoding="UTF-8"?>
+    <ChineseChessRecord Version="1.0">
+      <Head>
+        <Name>${options.name}</Name>
+        <FEN>${options.fen ?? startingFen}</FEN>
+      </Head>
+      <MoveList>${options.moves}</MoveList>
+    </ChineseChessRecord>`
+  );
+}
+
+const startingFen =
+  'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1';
