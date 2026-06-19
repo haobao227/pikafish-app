@@ -292,7 +292,10 @@ class _FakeAssetDownloader extends LocalEngineAssetDownloader {
   @override
   Future<LocalEngineResourceMetadata> downloadForAbi({
     required String abiDirectory,
+    LocalEngineAssetDownloadProgress? onDownloadProgress,
   }) async {
+    onDownloadProgress?.call(25);
+    onDownloadProgress?.call(100);
     final metadata = LocalEngineResourceMetadata(
       assetId: 'fake-asset',
       engineVersion: 'fake-engine-2026',

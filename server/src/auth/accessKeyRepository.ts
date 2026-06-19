@@ -31,8 +31,8 @@ export const defaultEntitlements: EntitlementDefinition[] = [
   },
   {
     key: 'local_engine',
-    title: '本地引擎资源下载',
-    description: '允许下载 NNUE 权重'
+    title: '本地引擎权限（预留）',
+    description: 'NNUE 权重下载已公开；该权限暂不控制第一版功能'
   },
   {
     key: 'records_free',

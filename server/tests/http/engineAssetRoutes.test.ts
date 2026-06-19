@@ -5,8 +5,6 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
-import { AccessKeyRepository } from "../../src/auth/accessKeyRepository.js";
-import { AccessKeyService } from "../../src/auth/accessKeyService.js";
 import { EngineAssetRepository } from "../../src/engineAssets/engineAssetRepository.js";
 import { createEngineAssetRequestHandler } from "../../src/http/engineAssetRoutes.js";
 
@@ -16,12 +14,7 @@ describe("engine asset HTTP routes", () => {
 
   beforeEach(async () => {
     const root = await makeAssetRoot();
-    const accessKeyService = new AccessKeyService({
-      repository: new AccessKeyRepository(await makeAccessKeyRoot()),
-    });
     const engineAssetHandler = createEngineAssetRequestHandler({
-      legacyAccessKey: "secret-key",
-      accessKeyService,
       repository: new EngineAssetRepository(root),
     });
     server = createServer(async (request, response) => {
@@ -39,10 +32,8 @@ describe("engine asset HTTP routes", () => {
     await closeServer(server);
   });
 
-  test("serves the manifest when the access key is valid", async () => {
-    const response = await fetch(`${baseUrl}/api/engine-assets/manifest`, {
-      headers: { "x-access-key": "secret-key" },
-    });
+  test("serves the manifest without a user key", async () => {
+    const response = await fetch(`${baseUrl}/api/engine-assets/manifest`);
     const body = await response.json();
 
     expect(response.status).toBe(200);
@@ -61,12 +52,10 @@ describe("engine asset HTTP routes", () => {
     });
   });
 
-  test("serves engine asset downloads as octet-stream bytes", async () => {
+  test("serves engine asset downloads as octet-stream bytes without a user key", async () => {
     const response = await fetch(
       `${baseUrl}/api/engine-assets/pikafish-nnue-arm64/download`,
-      {
-        headers: { "x-access-key": "secret-key", connection: "close" },
-      },
+      { headers: { connection: "close" } },
     );
     const body = new Uint8Array(await response.arrayBuffer());
 
@@ -86,12 +75,7 @@ describe("engine asset HTTP routes", () => {
   test("serves downloads with non-ASCII filenames using encoded content disposition", async () => {
     await closeServer(server);
     const root = await makeAssetRoot({ fileName: "测试.nnue" });
-    const accessKeyService = new AccessKeyService({
-      repository: new AccessKeyRepository(await makeAccessKeyRoot()),
-    });
     const engineAssetHandler = createEngineAssetRequestHandler({
-      legacyAccessKey: "secret-key",
-      accessKeyService,
       repository: new EngineAssetRepository(root),
     });
     server = createServer(async (request, response) => {
@@ -106,9 +90,7 @@ describe("engine asset HTTP routes", () => {
 
     const response = await fetch(
       `${baseUrl}/api/engine-assets/pikafish-nnue-arm64/download`,
-      {
-        headers: { "x-access-key": "secret-key", connection: "close" },
-      },
+      { headers: { connection: "close" } },
     );
     await response.arrayBuffer();
 
@@ -121,37 +103,11 @@ describe("engine asset HTTP routes", () => {
     );
   });
 
-  test("requires the access key", async () => {
-    const response = await fetch(`${baseUrl}/api/engine-assets/manifest`);
-
-    expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({
-      ok: false,
-      code: "KEY_MISSING",
-      message: "用户 Key 不能为空",
-    });
-  });
-
-  test("checks the access key before the method", async () => {
-    const unauthorizedPostResponse = await fetch(
-      `${baseUrl}/api/engine-assets/manifest`,
-      {
-        method: "POST",
-      },
-    );
-
-    expect(unauthorizedPostResponse.status).toBe(401);
-    expect(await unauthorizedPostResponse.json()).toEqual({
-      ok: false,
-      code: "KEY_MISSING",
-      message: "用户 Key 不能为空",
-    });
-
+  test("checks the method before reading engine assets", async () => {
     const authorizedPostResponse = await fetch(
       `${baseUrl}/api/engine-assets/manifest`,
       {
         method: "POST",
-        headers: { "x-access-key": "secret-key" },
       },
     );
 
@@ -244,15 +200,6 @@ async function makeAssetRoot(
     join(root, "arm64-v8a", fileName),
     Buffer.from([0, 1, 2, 3, 255]),
   );
-  return root;
-}
-
-async function makeAccessKeyRoot(): Promise<string> {
-  const root = join(
-    tmpdir(),
-    `engine-asset-access-${Date.now()}-${Math.random()}`,
-  );
-  await mkdir(root, { recursive: true });
   return root;
 }
 

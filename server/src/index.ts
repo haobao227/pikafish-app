@@ -35,8 +35,6 @@ const recordHandler = createRecordRequestHandler({
   catalog: new OnlineRecordCatalog(env.ONLINE_RECORD_ROOT)
 });
 const engineAssetHandler = createEngineAssetRequestHandler({
-  legacyAccessKey: env.ACCESS_KEY,
-  accessKeyService,
   repository: new EngineAssetRepository(env.ENGINE_ASSET_ROOT)
 });
 const meHandler = createMeRequestHandler({

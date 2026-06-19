@@ -359,11 +359,12 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
   Future<void> _downloadLocalEngineAsset() async {
     setState(() {
       _assetBusy = true;
-      _assetStatusLabel = '下载中';
+      _assetStatusLabel = '下载中 0%';
     });
     try {
       await _assetDownloader.downloadForAbi(
         abiDirectory: _abiDirectoryProvider(),
+        onDownloadProgress: _updateDownloadProgress,
       );
       await _refreshLocalEngineAssetState();
     } catch (error) {
@@ -378,6 +379,15 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
         setState(() => _assetBusy = false);
       }
     }
+  }
+
+  void _updateDownloadProgress(int percent) {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _assetStatusLabel = '下载中 ${percent.clamp(0, 100)}%';
+    });
   }
 
   Future<void> _deleteLocalEngineAsset() async {

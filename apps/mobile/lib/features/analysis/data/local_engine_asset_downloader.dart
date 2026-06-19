@@ -15,6 +15,8 @@ class LocalEngineAssetDownloadException implements Exception {
   String toString() => 'LocalEngineAssetDownloadException($code): $message';
 }
 
+typedef LocalEngineAssetDownloadProgress = void Function(int percent);
+
 class LocalEngineAssetDownloader {
   LocalEngineAssetDownloader({
     required Uri serverBaseUri,
@@ -54,6 +56,7 @@ class LocalEngineAssetDownloader {
 
   Future<LocalEngineResourceMetadata> downloadForAbi({
     required String abiDirectory,
+    LocalEngineAssetDownloadProgress? onDownloadProgress,
   }) async {
     final manifest = await loadManifest();
     final asset = manifest.assetForAbi(_manifestAbiForDirectory(abiDirectory));
@@ -76,6 +79,8 @@ class LocalEngineAssetDownloader {
       final digest = await _downloadToFile(
         uri: _resolveDownloadUri(asset.downloadUrl),
         destination: temporaryDownload,
+        expectedSizeBytes: asset.sizeBytes,
+        onDownloadProgress: onDownloadProgress,
       );
       final actualSizeBytes = await temporaryDownload.length();
       if (actualSizeBytes != asset.sizeBytes) {
@@ -141,6 +146,8 @@ class LocalEngineAssetDownloader {
   Future<String> _downloadToFile({
     required Uri uri,
     required File destination,
+    required int expectedSizeBytes,
+    LocalEngineAssetDownloadProgress? onDownloadProgress,
   }) async {
     final client = _clientFactory();
     IOSink? output;
@@ -159,13 +166,33 @@ class LocalEngineAssetDownloader {
       final digestSink = _DigestSink();
       final hashSink = sha256.startChunkedConversion(digestSink);
       output = destination.openWrite();
+      var receivedBytes = 0;
+      var lastPercent = -1;
+      void reportProgress(int percent) {
+        if (percent == lastPercent) {
+          return;
+        }
+        lastPercent = percent;
+        onDownloadProgress?.call(percent);
+      }
+
+      reportProgress(0);
       await for (final chunk in response) {
         hashSink.add(chunk);
         output.add(chunk);
+        receivedBytes += chunk.length;
+        if (expectedSizeBytes > 0) {
+          final percent = ((receivedBytes * 100) / expectedSizeBytes)
+              .floor()
+              .clamp(0, 100)
+              .toInt();
+          reportProgress(percent);
+        }
       }
       hashSink.close();
       await output.close();
       output = null;
+      reportProgress(100);
       return digestSink.digest.toString();
     } on LocalEngineAssetDownloadException {
       rethrow;

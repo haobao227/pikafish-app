@@ -63,6 +63,26 @@ void main() {
       expect(await temporaryDownload.exists(), isFalse);
     });
 
+    test('reports download progress percentage', () async {
+      final fixture = await _DownloaderFixture.start(
+        assetSha256: sha256
+            .convert(List<int>.generate(10, (index) => index))
+            .toString(),
+        downloadBytes: List<int>.generate(10, (index) => index),
+      );
+      addTearDown(fixture.dispose);
+      final progress = <int>[];
+
+      await fixture.downloader.downloadForAbi(
+        abiDirectory: 'android-arm64-v8a',
+        onDownloadProgress: progress.add,
+      );
+
+      expect(progress.first, 0);
+      expect(progress.last, 100);
+      expect(progress, contains(100));
+    });
+
     test(
       'restores old nnue when metadata save fails after replacement',
       () async {
