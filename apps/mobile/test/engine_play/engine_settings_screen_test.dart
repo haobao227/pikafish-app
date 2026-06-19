@@ -8,6 +8,21 @@ import 'package:pikafish_mobile/features/engine_play/presentation/engine_setting
 import 'package:pikafish_mobile/features/settings/domain/app_settings.dart';
 
 void main() {
+  testWidgets('shows online server and user key fields', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: EngineSettingsScreen(initialSettings: AppSettings.defaults()),
+      ),
+    );
+
+    expect(find.text('连接设置'), findsOneWidget);
+    expect(find.text('服务器地址'), findsOneWidget);
+    expect(find.text('用户 Key'), findsOneWidget);
+    expect(find.text('校验 Key'), findsOneWidget);
+    expect(find.byKey(const ValueKey('engine_server_url')), findsOneWidget);
+    expect(find.byKey(const ValueKey('engine_access_key')), findsOneWidget);
+  });
+
   testWidgets('shows engine timing settings and placeholder difficulty types', (
     tester,
   ) async {
