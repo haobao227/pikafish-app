@@ -123,13 +123,7 @@ class LocalEngineDiagnosticsRunner {
         );
       }
     } on Object catch (error) {
-      steps.add(
-        LocalEngineDiagnosticStep(
-          title: '本地引擎诊断',
-          level: LocalEngineDiagnosticLevel.fail,
-          message: error.toString(),
-        ),
-      );
+      steps.add(_failureStepFor(error));
     } finally {
       if (process != null) {
         try {
@@ -157,6 +151,23 @@ class LocalEngineDiagnosticsRunner {
           : LocalEngineDiagnosticLevel.ok,
       steps: List.unmodifiable(steps),
       paths: paths,
+    );
+  }
+
+  LocalEngineDiagnosticStep _failureStepFor(Object error) {
+    final message = error.toString();
+    if (error is LocalEngineRuntimeException &&
+        message.contains('请先下载本地引擎权重')) {
+      return LocalEngineDiagnosticStep(
+        title: 'NNUE 权重',
+        level: LocalEngineDiagnosticLevel.fail,
+        message: message,
+      );
+    }
+    return LocalEngineDiagnosticStep(
+      title: '本地引擎诊断',
+      level: LocalEngineDiagnosticLevel.fail,
+      message: message,
     );
   }
 }

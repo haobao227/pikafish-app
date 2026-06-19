@@ -49,7 +49,21 @@ void main() {
       find.byKey(const ValueKey('local_engine_move_time_seconds_5')),
     );
     await tester.tap(find.byKey(const ValueKey('local_engine_max_depth_20')));
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('engine_multipv_1')),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -160));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('engine_multipv_1')));
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('local_engine_ponder')),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -160));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('local_engine_ponder')));
     await tester.tap(find.text('保存设置'));
     await tester.pumpAndSettle();

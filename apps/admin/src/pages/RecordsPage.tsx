@@ -19,6 +19,8 @@ const initialForm: CategoryFormState = {
   sortOrder: '10'
 };
 
+const savedDraftMessage = '修改已保存，点击发布线上棋谱后 App 才能看到变化。';
+
 export function RecordsPage({ api }: { api: AdminApi }) {
   const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
@@ -177,6 +179,164 @@ export function RecordsPage({ api }: { api: AdminApi }) {
     }
   }
 
+  async function refreshRecords(nextSelectedId = selectedCategoryId) {
+    await loadCategories(nextSelectedId);
+    if (nextSelectedId) {
+      await loadSources(nextSelectedId);
+    }
+  }
+
+  async function renameCategory(category: AdminCategory) {
+    const title = window.prompt('请输入新的分类名称', category.title)?.trim();
+    if (!title || title === category.title) {
+      return;
+    }
+
+    setError('');
+    setMessage('');
+    try {
+      await api.updateCategory(category.id, { title });
+      await refreshRecords(category.id);
+      setMessage(savedDraftMessage);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '分类修改失败');
+    }
+  }
+
+  async function toggleCategoryPublished(category: AdminCategory) {
+    setError('');
+    setMessage('');
+    try {
+      await api.updateCategory(category.id, { published: !category.published });
+      await refreshRecords(category.id);
+      setMessage(savedDraftMessage);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '分类修改失败');
+    }
+  }
+
+  async function reorderCategory(category: AdminCategory) {
+    const input = window.prompt('请输入新的分类排序值', String(category.sortOrder));
+    if (input === null) {
+      return;
+    }
+
+    const sortOrder = Number.parseInt(input, 10);
+    if (Number.isNaN(sortOrder)) {
+      setError('排序值必须是整数');
+      return;
+    }
+
+    setError('');
+    setMessage('');
+    try {
+      await api.updateCategory(category.id, { sortOrder });
+      await refreshRecords(category.id);
+      setMessage(savedDraftMessage);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '分类修改失败');
+    }
+  }
+
+  async function removeCategory(category: AdminCategory) {
+    if (!window.confirm(`确定删除分类“${category.title}”？`)) {
+      return;
+    }
+
+    setError('');
+    setMessage('');
+    try {
+      await api.deleteCategory(category.id);
+      await loadCategories('');
+      setSources([]);
+      setMessage(savedDraftMessage);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '分类删除失败');
+    }
+  }
+
+  async function renameSource(source: AdminSourceRecord) {
+    if (!selectedCategoryId) {
+      return;
+    }
+
+    const title = window.prompt('请输入新的棋谱标题', source.title)?.trim();
+    if (!title || title === source.title) {
+      return;
+    }
+
+    setError('');
+    setMessage('');
+    try {
+      await api.updateSource(selectedCategoryId, source.fileName, { title });
+      await refreshRecords(selectedCategoryId);
+      setMessage(savedDraftMessage);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '源棋谱修改失败');
+    }
+  }
+
+  async function toggleSourcePublished(source: AdminSourceRecord) {
+    if (!selectedCategoryId) {
+      return;
+    }
+
+    setError('');
+    setMessage('');
+    try {
+      await api.updateSource(selectedCategoryId, source.fileName, {
+        published: !source.published
+      });
+      await refreshRecords(selectedCategoryId);
+      setMessage(savedDraftMessage);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '源棋谱修改失败');
+    }
+  }
+
+  async function reorderSource(source: AdminSourceRecord) {
+    if (!selectedCategoryId) {
+      return;
+    }
+
+    const input = window.prompt('请输入新的棋谱排序值', String(source.sortOrder));
+    if (input === null) {
+      return;
+    }
+
+    const sortOrder = Number.parseInt(input, 10);
+    if (Number.isNaN(sortOrder)) {
+      setError('排序值必须是整数');
+      return;
+    }
+
+    setError('');
+    setMessage('');
+    try {
+      await api.updateSource(selectedCategoryId, source.fileName, { sortOrder });
+      await refreshRecords(selectedCategoryId);
+      setMessage(savedDraftMessage);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '源棋谱修改失败');
+    }
+  }
+
+  async function removeSource(source: AdminSourceRecord) {
+    if (!selectedCategoryId || !window.confirm(`确定删除源棋谱“${source.fileName}”？`)) {
+      return;
+    }
+
+    setError('');
+    setMessage('');
+    try {
+      await api.deleteSource(selectedCategoryId, source.fileName);
+      await refreshRecords(selectedCategoryId);
+      setMessage(savedDraftMessage);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '源棋谱删除失败');
+    }
+  }
+
   return (
     <main className="page-stack">
       <header className="page-header">
@@ -212,17 +372,42 @@ export function RecordsPage({ api }: { api: AdminApi }) {
               <p className="empty-text">暂无分类，请先创建一个一级分类。</p>
             )}
             {categories.map((category) => (
-              <button
-                type="button"
+              <div
                 key={category.id}
                 className={
                   category.id === selectedCategoryId ? 'category-item active' : 'category-item'
                 }
-                onClick={() => setSelectedCategoryId(category.id)}
+                role="listitem"
               >
-                <strong>{category.title}</strong>
-                <span>{category.sourceDir}</span>
-              </button>
+                <button
+                  type="button"
+                  className="category-main"
+                  onClick={() => setSelectedCategoryId(category.id)}
+                >
+                  <strong>{category.title}</strong>
+                  <span>{category.sourceDir}</span>
+                  <span className="meta-line">
+                    <span className={category.published ? 'status-badge published' : 'status-badge'}>
+                      {category.published ? '已上架' : '已下架'}
+                    </span>
+                    <span>排序 {category.sortOrder}</span>
+                  </span>
+                </button>
+                <div className="row-actions" aria-label={`${category.title} 操作`}>
+                  <button type="button" onClick={() => void renameCategory(category)}>
+                    重命名
+                  </button>
+                  <button type="button" onClick={() => void toggleCategoryPublished(category)}>
+                    {category.published ? '下架' : '上架'}
+                  </button>
+                  <button type="button" onClick={() => void reorderCategory(category)}>
+                    排序
+                  </button>
+                  <button type="button" onClick={() => void removeCategory(category)}>
+                    删除
+                  </button>
+                </div>
+              </div>
             ))}
           </div>
 
@@ -297,26 +482,53 @@ export function RecordsPage({ api }: { api: AdminApi }) {
             <table className="data-table">
               <thead>
                 <tr>
+                  <th>棋谱标题</th>
                   <th>源文件</th>
                   <th>大小</th>
+                  <th>状态</th>
+                  <th>排序</th>
+                  <th>操作</th>
                 </tr>
               </thead>
               <tbody>
                 {loadingSources && (
                   <tr>
-                    <td colSpan={2}>源文件加载中</td>
+                    <td colSpan={6}>源文件加载中</td>
                   </tr>
                 )}
                 {!loadingSources && sources.length === 0 && (
                   <tr>
-                    <td colSpan={2}>当前分类还没有上传 CBF 文件</td>
+                    <td colSpan={6}>当前分类还没有上传 CBF 文件</td>
                   </tr>
                 )}
                 {!loadingSources &&
                   sources.map((source) => (
                     <tr key={source.fileName}>
+                      <td>{source.title}</td>
                       <td>{source.fileName}</td>
                       <td>{formatBytes(source.sizeBytes)}</td>
+                      <td>
+                        <span className={source.published ? 'status-badge published' : 'status-badge'}>
+                          {source.published ? '已上架' : '已下架'}
+                        </span>
+                      </td>
+                      <td>{source.sortOrder}</td>
+                      <td>
+                        <div className="row-actions">
+                          <button type="button" onClick={() => void renameSource(source)}>
+                            重命名
+                          </button>
+                          <button type="button" onClick={() => void toggleSourcePublished(source)}>
+                            {source.published ? '下架' : '上架'}
+                          </button>
+                          <button type="button" onClick={() => void reorderSource(source)}>
+                            排序
+                          </button>
+                          <button type="button" onClick={() => void removeSource(source)}>
+                            删除
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
               </tbody>

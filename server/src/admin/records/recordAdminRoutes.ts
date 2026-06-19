@@ -12,7 +12,8 @@ const createCategorySchema = z.object({
   sortOrder: z.number().int(),
   accessTier: z.string().min(1).default('free'),
   entitlementKey: z.string().min(1).nullable().default(null),
-  locked: z.boolean().default(false)
+  locked: z.boolean().default(false),
+  published: z.boolean().default(true)
 });
 
 const updateCategorySchema = createCategorySchema.partial();
@@ -20,6 +21,12 @@ const updateCategorySchema = createCategorySchema.partial();
 const uploadSchema = z.object({
   fileName: z.string().min(1),
   contentBase64: z.string().min(1)
+});
+
+const updateSourceSchema = z.object({
+  title: z.string().optional(),
+  sortOrder: z.number().int().optional(),
+  published: z.boolean().optional()
 });
 
 export function createRecordAdminRequestHandler(service: RecordAdminService) {
@@ -89,20 +96,26 @@ export function createRecordAdminRequestHandler(service: RecordAdminService) {
       return true;
     }
 
-    const sourceDeleteMatch = url.pathname.match(
+    const sourceMatch = url.pathname.match(
       /^\/api\/admin\/records\/categories\/([^/]+)\/sources\/([^/]+)$/
     );
-    if (sourceDeleteMatch) {
-      if (request.method !== 'DELETE') {
-        writeAdminMethodNotAllowed(response);
+    if (sourceMatch) {
+      const categoryId = decodeURIComponent(sourceMatch[1]);
+      const fileName = decodeURIComponent(sourceMatch[2]);
+
+      if (request.method === 'PATCH') {
+        const input = updateSourceSchema.parse(await readAdminJsonBody(request));
+        writeAdminOk(response, { source: await service.updateSource(categoryId, fileName, input) });
         return true;
       }
 
-      await service.deleteSource(
-        decodeURIComponent(sourceDeleteMatch[1]),
-        decodeURIComponent(sourceDeleteMatch[2])
-      );
-      writeAdminOk(response);
+      if (request.method === 'DELETE') {
+        await service.deleteSource(categoryId, fileName);
+        writeAdminOk(response);
+        return true;
+      }
+
+      writeAdminMethodNotAllowed(response);
       return true;
     }
 

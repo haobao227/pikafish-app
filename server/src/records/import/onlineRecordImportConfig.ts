@@ -10,7 +10,8 @@ const importCategorySchema = z.object({
   sortOrder: z.number().int(),
   accessTier: z.string().min(1),
   entitlementKey: z.string().min(1).nullable(),
-  locked: z.boolean()
+  locked: z.boolean(),
+  published: z.boolean().default(true)
 });
 
 const importConfigSchema = z.object({
@@ -30,7 +31,9 @@ export async function loadOnlineRecordImportConfig(
 
   return {
     ...config,
-    categories: [...config.categories].sort((left, right) => left.sortOrder - right.sortOrder)
+    categories: config.categories
+      .filter((category) => category.published)
+      .sort((left, right) => left.sortOrder - right.sortOrder)
   };
 }
 

@@ -45,6 +45,43 @@ describe('online record import config', () => {
     });
   });
 
+  test('filters unpublished categories from import config', async () => {
+    const root = await writeImportConfig({
+      version: 1,
+      categories: [
+        {
+          ...baseCategory('cat-hidden', 'hidden-category'),
+          sortOrder: 5,
+          published: false
+        },
+        {
+          ...baseCategory('cat-visible', 'visible-category'),
+          sortOrder: 20,
+          published: true
+        }
+      ]
+    });
+
+    const config = await loadOnlineRecordImportConfig(root);
+
+    expect(config.categories.map((category) => category.id)).toEqual(['cat-visible']);
+  });
+
+  test('defaults legacy categories without published to visible', async () => {
+    const root = await writeImportConfig({
+      version: 1,
+      categories: [baseCategory('cat-legacy', 'legacy-category')]
+    });
+
+    const config = await loadOnlineRecordImportConfig(root);
+
+    expect(config.categories).toHaveLength(1);
+    expect(config.categories[0]).toMatchObject({
+      id: 'cat-legacy',
+      published: true
+    });
+  });
+
   test('rejects duplicate category ids', async () => {
     const root = await writeImportConfig({
       version: 1,
@@ -254,9 +291,207 @@ describe('publishOnlineRecords', () => {
     expect(secondResult.failures[0]?.sourcePath).toContain('非法棋谱.cbf');
     expect(await readFile(join(outputRoot, 'catalog.json'), 'utf8')).toBe(previousCatalog);
   });
+
+  test('omits unpublished categories from catalog', async () => {
+    const category = {
+      ...baseCategory('cat-hidden', 'hidden-category'),
+      published: false
+    };
+    const { importRoot, outputRoot, sourceDir } = await writePublisherFixtureForCategory(category);
+    await writeCbf(sourceDir, 'hidden.cbf', {
+      name: 'Hidden CBF Title',
+      moves: '<Move value="00-00" /><Move value="77-47" />'
+    });
+
+    const result = await publishOnlineRecords({
+      importRoot,
+      outputRoot,
+      now: new Date('2026-06-13T12:00:00.000+08:00')
+    });
+
+    expect(result).toMatchObject({
+      categoryCount: 0,
+      successCount: 0,
+      failureCount: 0
+    });
+
+    const catalog = JSON.parse(await readFile(join(outputRoot, 'catalog.json'), 'utf8'));
+    expect(catalog.categories).toEqual([]);
+    expect(catalog.records).toEqual([]);
+  });
+
+  test('omits unpublished source records from catalog', async () => {
+    const category = baseCategory('cat-meta', 'meta-category');
+    const { importRoot, outputRoot, sourceDir } = await writePublisherFixtureForCategory(category);
+    await writeCbf(sourceDir, 'visible.cbf', {
+      name: 'Visible CBF Title',
+      moves: '<Move value="00-00" /><Move value="77-47" />'
+    });
+    await writeCbf(sourceDir, 'hidden.cbf', {
+      name: 'Hidden CBF Title',
+      moves: '<Move value="00-00" /><Move value="77-47" />'
+    });
+    await writeSourceRecordMetadata(importRoot, {
+      'meta-category/hidden.cbf': {
+        title: 'Hidden metadata title',
+        sortOrder: 20,
+        published: false
+      }
+    });
+
+    const result = await publishOnlineRecords({
+      importRoot,
+      outputRoot,
+      now: new Date('2026-06-13T12:00:00.000+08:00')
+    });
+
+    expect(result.failureCount).toBe(0);
+    const catalog = JSON.parse(await readFile(join(outputRoot, 'catalog.json'), 'utf8'));
+    expect(catalog.records.map((record: { fileName: string }) => record.fileName)).toEqual([
+      'visible.pfc'
+    ]);
+  });
+
+  test('uses source record metadata title and sort order', async () => {
+    const category = baseCategory('cat-meta', 'meta-category');
+    const { importRoot, outputRoot, sourceDir } = await writePublisherFixtureForCategory(category);
+    await writeCbf(sourceDir, 'alpha.cbf', {
+      name: 'Alpha CBF Title',
+      moves: '<Move value="00-00" /><Move value="77-47" />'
+    });
+    await writeCbf(sourceDir, 'beta.cbf', {
+      name: 'Beta CBF Title',
+      moves: '<Move value="00-00" /><Move value="77-47" />'
+    });
+    await writeSourceRecordMetadata(importRoot, {
+      'meta-category/alpha.cbf': {
+        title: 'Alpha Metadata Title',
+        sortOrder: 90,
+        published: true
+      },
+      'meta-category/beta.cbf': {
+        title: null,
+        sortOrder: 30,
+        published: true
+      }
+    });
+
+    const result = await publishOnlineRecords({
+      importRoot,
+      outputRoot,
+      now: new Date('2026-06-13T12:00:00.000+08:00')
+    });
+
+    expect(result.failureCount).toBe(0);
+    const catalog = JSON.parse(await readFile(join(outputRoot, 'catalog.json'), 'utf8'));
+    expect(catalog.records).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          title: 'Alpha Metadata Title',
+          fileName: 'Alpha Metadata Title.pfc',
+          sortOrder: 90
+        }),
+        expect.objectContaining({
+          title: 'Beta CBF Title',
+          sortOrder: 30
+        })
+      ])
+    );
+
+    const metadataRecord = catalog.records.find(
+      (record: { title: string }) => record.title === 'Alpha Metadata Title'
+    );
+    const pfc = JSON.parse(await readFile(join(outputRoot, metadataRecord.pfcPath), 'utf8'));
+    expect(pfc.title).toBe('Alpha Metadata Title');
+  });
+
+  test('keeps catalog timestamp stable for unchanged duplicate metadata titles', async () => {
+    const category = baseCategory('cat-meta', 'meta-category');
+    const { importRoot, outputRoot, sourceDir } = await writePublisherFixtureForCategory(category);
+    await writeCbf(sourceDir, 'alpha.cbf', {
+      name: 'Alpha CBF Title',
+      moves: '<Move value="00-00" /><Move value="77-47" />'
+    });
+    await writeCbf(sourceDir, 'beta.cbf', {
+      name: 'Beta CBF Title',
+      moves: '<Move value="00-00" /><Move value="77-47" />'
+    });
+    await writeSourceRecordMetadata(importRoot, {
+      'meta-category/alpha.cbf': {
+        title: 'Shared Metadata Title',
+        sortOrder: 10,
+        published: true
+      },
+      'meta-category/beta.cbf': {
+        title: 'Shared Metadata Title',
+        sortOrder: 20,
+        published: true
+      }
+    });
+
+    await publishOnlineRecords({
+      importRoot,
+      outputRoot,
+      now: new Date('2026-06-13T12:00:00.000+08:00')
+    });
+    const firstCatalog = JSON.parse(await readFile(join(outputRoot, 'catalog.json'), 'utf8'));
+    expect(firstCatalog.records.map((record: { fileName: string }) => record.fileName)).toEqual([
+      'Shared Metadata Title.pfc',
+      expect.stringMatching(/^Shared Metadata Title-[a-f0-9]{8}\.pfc$/)
+    ]);
+
+    await publishOnlineRecords({
+      importRoot,
+      outputRoot,
+      now: new Date('2026-06-13T12:20:00.000+08:00')
+    });
+    const secondCatalog = JSON.parse(await readFile(join(outputRoot, 'catalog.json'), 'utf8'));
+
+    expect(secondCatalog.updatedAt).toBe(firstCatalog.updatedAt);
+    expect(secondCatalog.records.map((record: { fileName: string }) => record.fileName)).toEqual(
+      firstCatalog.records.map((record: { fileName: string }) => record.fileName)
+    );
+  });
+
+  test('updates catalog timestamp when source record metadata changes', async () => {
+    const category = baseCategory('cat-meta', 'meta-category');
+    const { importRoot, outputRoot, sourceDir } = await writePublisherFixtureForCategory(category);
+    await writeCbf(sourceDir, 'alpha.cbf', {
+      name: 'Alpha CBF Title',
+      moves: '<Move value="00-00" /><Move value="77-47" />'
+    });
+
+    await publishOnlineRecords({
+      importRoot,
+      outputRoot,
+      now: new Date('2026-06-13T12:00:00.000+08:00')
+    });
+    const firstCatalog = JSON.parse(await readFile(join(outputRoot, 'catalog.json'), 'utf8'));
+
+    await writeSourceRecordMetadata(importRoot, {
+      'meta-category/alpha.cbf': {
+        title: 'Alpha Metadata Title',
+        sortOrder: 40,
+        published: true
+      }
+    });
+    await publishOnlineRecords({
+      importRoot,
+      outputRoot,
+      now: new Date('2026-06-13T12:20:00.000+08:00')
+    });
+    const secondCatalog = JSON.parse(await readFile(join(outputRoot, 'catalog.json'), 'utf8'));
+
+    expect(secondCatalog.updatedAt).not.toBe(firstCatalog.updatedAt);
+    expect(secondCatalog.records[0]).toMatchObject({
+      title: 'Alpha Metadata Title',
+      version: 2,
+      sortOrder: 40
+    });
+  });
 });
 
-async function writePublisherFixture() {
+async function writePublisherFixture(options: { category?: ReturnType<typeof baseCategory> } = {}) {
   const fixtureRoot = join(tmpdir(), `record-publish-${Date.now()}-${Math.random()}`);
   const importRoot = join(fixtureRoot, 'import');
   const outputRoot = join(fixtureRoot, 'online-records');
@@ -271,6 +506,36 @@ async function writePublisherFixture() {
   );
 
   return { importRoot, outputRoot, sourceDir };
+}
+
+async function writePublisherFixtureForCategory(category: ReturnType<typeof baseCategory>) {
+  const fixtureRoot = join(tmpdir(), `record-publish-${Date.now()}-${Math.random()}`);
+  const importRoot = join(fixtureRoot, 'import');
+  const outputRoot = join(fixtureRoot, 'online-records');
+  const sourceDir = join(importRoot, 'sources', category.sourceDir);
+  await mkdir(sourceDir, { recursive: true });
+  await writeImportConfig(
+    {
+      version: 1,
+      categories: [category]
+    },
+    importRoot
+  );
+
+  return { importRoot, outputRoot, sourceDir };
+}
+
+async function writeSourceRecordMetadata(
+  importRoot: string,
+  records: Record<string, { title: string | null; sortOrder: number; published: boolean }>
+): Promise<void> {
+  await writeFile(
+    join(importRoot, 'source-records.json'),
+    JSON.stringify({
+      version: 1,
+      records
+    })
+  );
 }
 
 async function writeCbf(

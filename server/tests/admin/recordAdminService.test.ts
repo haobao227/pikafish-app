@@ -1,4 +1,4 @@
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,6 +7,132 @@ import { describe, expect, test } from 'vitest';
 import { RecordAdminService } from '../../src/admin/records/recordAdminService.js';
 
 describe('RecordAdminService', () => {
+  test('rejects source updates and deletes with path separators', async () => {
+    const root = await makeTempRoot();
+    const importRoot = join(root, 'online-record-import');
+    const service = new RecordAdminService({
+      importRoot,
+      outputRoot: join(root, 'online-records'),
+      adminDataRoot: join(root, 'admin')
+    });
+    const category = await service.createCategory({
+      title: 'middle-game',
+      sourceDir: 'middle-game',
+      sortOrder: 10,
+      accessTier: 'free',
+      entitlementKey: null,
+      locked: false
+    });
+    await service.uploadCbf(category.id, {
+      fileName: 'demo.cbf',
+      contentBase64: Buffer.from(validCbf, 'utf8').toString('base64')
+    });
+    await writeFile(join(importRoot, 'sources', 'evil.cbf'), 'outside', 'utf8');
+
+    for (const fileName of ['../evil.cbf', 'folder/demo.cbf', 'folder\\demo.cbf']) {
+      await expect(service.updateSource(category.id, fileName, { title: 'evil' })).rejects.toThrow();
+      await expect(service.deleteSource(category.id, fileName)).rejects.toThrow();
+    }
+
+    await expect(readFile(join(importRoot, 'sources', 'evil.cbf'), 'utf8')).resolves.toBe(
+      'outside'
+    );
+    await expect(stat(join(importRoot, 'sources', 'middle-game', 'demo.cbf'))).resolves.toBeTruthy();
+  });
+
+  test('blank source title updates keep the existing title', async () => {
+    const root = await makeTempRoot();
+    const importRoot = join(root, 'online-record-import');
+    const service = new RecordAdminService({
+      importRoot,
+      outputRoot: join(root, 'online-records'),
+      adminDataRoot: join(root, 'admin')
+    });
+    const category = await service.createCategory({
+      title: 'middle-game',
+      sourceDir: 'middle-game',
+      sortOrder: 10,
+      accessTier: 'free',
+      entitlementKey: null,
+      locked: false
+    });
+    await service.uploadCbf(category.id, {
+      fileName: 'demo.cbf',
+      contentBase64: Buffer.from(validCbf, 'utf8').toString('base64')
+    });
+    await service.updateSource(category.id, 'demo.cbf', { title: 'Original title' });
+
+    const source = await service.updateSource(category.id, 'demo.cbf', {
+      title: '   ',
+      sortOrder: 50
+    });
+
+    expect(source).toMatchObject({
+      title: 'Original title',
+      sortOrder: 50
+    });
+    const metadata = JSON.parse(await readFile(join(importRoot, 'source-records.json'), 'utf8'));
+    expect(metadata.records['middle-game/demo.cbf'].title).toBe('Original title');
+  });
+
+  test('updates source metadata and removes it when deleting the source', async () => {
+    const root = await makeTempRoot();
+    const importRoot = join(root, 'online-record-import');
+    const service = new RecordAdminService({
+      importRoot,
+      outputRoot: join(root, 'online-records'),
+      adminDataRoot: join(root, 'admin')
+    });
+    const category = await service.createCategory({
+      title: 'middle-game',
+      sourceDir: 'middle-game',
+      sortOrder: 10,
+      accessTier: 'free',
+      entitlementKey: null,
+      locked: false
+    });
+    await service.uploadCbf(category.id, {
+      fileName: 'demo.cbf',
+      contentBase64: Buffer.from(validCbf, 'utf8').toString('base64')
+    });
+    await service.uploadCbf(category.id, {
+      fileName: 'keep.cbf',
+      contentBase64: Buffer.from(validCbf, 'utf8').toString('base64')
+    });
+
+    const source = await service.updateSource(category.id, 'demo.cbf', {
+      title: '  Renamed demo  ',
+      sortOrder: 80,
+      published: false
+    });
+
+    expect(source).toMatchObject({
+      fileName: 'demo.cbf',
+      title: 'Renamed demo',
+      sortOrder: 80,
+      published: false
+    });
+    await expect(service.listSources(category.id)).resolves.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          fileName: 'demo.cbf',
+          title: 'Renamed demo',
+          sortOrder: 80,
+          published: false
+        })
+      ])
+    );
+
+    await service.deleteSource(category.id, 'demo.cbf');
+
+    await expect(service.listSources(category.id)).resolves.toMatchObject([
+      { fileName: 'keep.cbf', title: 'keep' }
+    ]);
+    const metadata = JSON.parse(await readFile(join(importRoot, 'source-records.json'), 'utf8'));
+    expect(metadata.records).not.toHaveProperty('middle-game/demo.cbf');
+    expect(metadata.records).toHaveProperty('middle-game/keep.cbf');
+  });
+
   test('uploads CBF, publishes online records, stores last result, and writes audit log', async () => {
     const root = await makeTempRoot();
     const importRoot = join(root, 'online-record-import');

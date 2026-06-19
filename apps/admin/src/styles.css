@@ -365,13 +365,24 @@ h2 {
 
 .category-item {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   width: 100%;
   padding: 12px;
   border: 0;
   border-bottom: 1px solid #e2ebe8;
   background: #ffffff;
   color: #24332f;
+  text-align: left;
+}
+
+.category-main {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
   text-align: left;
 }
 
@@ -389,6 +400,64 @@ h2 {
   color: #65736f;
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+
+.meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border: 1px solid #d4b7a1;
+  border-radius: 999px;
+  background: #fff6ed;
+  color: #8a4b18;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.status-badge.published {
+  border-color: #afd8c8;
+  background: #edf8f4;
+  color: #136b52;
+}
+
+.category-item .status-badge {
+  color: #8a4b18;
+}
+
+.category-item .status-badge.published {
+  color: #136b52;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.row-actions button {
+  min-height: 30px;
+  padding: 0 9px;
+  border: 1px solid #cbd8d4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #32413d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.row-actions button:hover {
+  border-color: #00756c;
+  color: #00756c;
 }
 
 .empty-text {
@@ -460,7 +529,7 @@ h2 {
 
 .data-table {
   width: 100%;
-  min-width: 520px;
+  min-width: 760px;
   border-collapse: collapse;
 }
 

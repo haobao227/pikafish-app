@@ -3,6 +3,7 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 
 abstract interface class LocalEngineRuntime {
   Future<LocalEnginePaths> prepare();
@@ -41,6 +42,8 @@ typedef UciProcessStarter =
 typedef LocalEngineAssetLoader = Future<ByteData> Function(String assetPath);
 
 typedef RuntimeDirectoryProvider = Future<Directory> Function();
+
+typedef EngineAssetDirectoryProvider = Future<Directory> Function();
 
 typedef NativeLibraryDirectoryProvider = Future<String?> Function();
 
@@ -98,11 +101,14 @@ class AssetLocalEngineRuntime implements LocalEngineRuntime {
   AssetLocalEngineRuntime({
     LocalEngineAssetLoader? assetLoader,
     RuntimeDirectoryProvider? directoryProvider,
+    EngineAssetDirectoryProvider? engineAssetDirectoryProvider,
     NativeLibraryDirectoryProvider? nativeLibraryDirectoryProvider,
     CommandRunner? commandRunner,
     Abi? abi,
   }) : _assetLoader = assetLoader ?? rootBundle.load,
        _directoryProvider = directoryProvider ?? _defaultRuntimeDirectory,
+       _engineAssetDirectoryProvider =
+           engineAssetDirectoryProvider ?? getApplicationSupportDirectory,
        _nativeLibraryDirectoryProvider =
            nativeLibraryDirectoryProvider ?? _defaultNativeLibraryDirectory,
        _commandRunner = commandRunner ?? Process.run,
@@ -110,6 +116,7 @@ class AssetLocalEngineRuntime implements LocalEngineRuntime {
 
   final LocalEngineAssetLoader _assetLoader;
   final RuntimeDirectoryProvider _directoryProvider;
+  final EngineAssetDirectoryProvider _engineAssetDirectoryProvider;
   final NativeLibraryDirectoryProvider _nativeLibraryDirectoryProvider;
   final CommandRunner _commandRunner;
   final Abi? _abi;
@@ -118,16 +125,18 @@ class AssetLocalEngineRuntime implements LocalEngineRuntime {
   Future<LocalEnginePaths> prepare() async {
     final abiDirectory = _assetDirectoryForAbi(_abi ?? Abi.current());
     final runtimeRoot = _executableRuntimeRoot(await _directoryProvider());
+    final engineAssetRoot = await _engineAssetDirectoryProvider();
     final runtimeDirectory = Directory('${runtimeRoot.path}/pikafish_engine');
     final targetDirectory = Directory('${runtimeDirectory.path}/$abiDirectory');
     await targetDirectory.create(recursive: true);
 
-    final nnue = File('${targetDirectory.path}/pikafish.nnue');
-
-    await _copyAssetIfChanged(
-      'assets/engine/$abiDirectory/pikafish.nnue',
-      nnue,
+    final nnue = File(
+      '${engineAssetRoot.path}/engine-assets/$abiDirectory/pikafish.nnue',
     );
+    if (!await nnue.exists()) {
+      throw LocalEngineRuntimeException('请先下载本地引擎权重：${nnue.path}');
+    }
+
     final executable = await _resolveExecutable(
       abiDirectory: abiDirectory,
       targetDirectory: targetDirectory,

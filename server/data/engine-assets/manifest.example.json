@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "updatedAt": "2026-06-17T00:00:00.000Z",
+  "assets": [
+    {
+      "id": "pikafish-nnue-android-arm64-v8a-example",
+      "type": "nnue",
+      "platform": "android",
+      "abi": "arm64-v8a",
+      "engineVersion": "pikafish-2026-06-18",
+      "fileName": "pikafish.nnue",
+      "sizeBytes": 50760458,
+      "sha256": "a2f41d4d0b9f59c5b5ecb3ca129fe24e3a722ea2f00ee252ae14d5dc08899f6a",
+      "downloadUrl": "/api/engine-assets/pikafish-nnue-android-arm64-v8a-example/download",
+      "minAppVersion": "0.1.0",
+      "requiredEntitlement": null
+    },
+    {
+      "id": "pikafish-nnue-android-x86_64-example",
+      "type": "nnue",
+      "platform": "android",
+      "abi": "x86_64",
+      "engineVersion": "pikafish-2026-06-18",
+      "fileName": "pikafish.nnue",
+      "sizeBytes": 50760458,
+      "sha256": "a2f41d4d0b9f59c5b5ecb3ca129fe24e3a722ea2f00ee252ae14d5dc08899f6a",
+      "downloadUrl": "/api/engine-assets/pikafish-nnue-android-x86_64-example/download",
+      "minAppVersion": "0.1.0",
+      "requiredEntitlement": null
+    }
+  ]
+}

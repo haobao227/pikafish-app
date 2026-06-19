@@ -15,6 +15,12 @@ class EngineLocalSettingsSection extends StatelessWidget {
     required this.onMaxDepthChanged,
     required this.onMultipvChanged,
     required this.onPonderChanged,
+    required this.assetStatusLabel,
+    required this.assetVersionLabel,
+    this.assetBusy = false,
+    this.onDownloadAsset,
+    this.onDeleteAsset,
+    this.onVerifyAsset,
   });
 
   final int threads;
@@ -29,12 +35,43 @@ class EngineLocalSettingsSection extends StatelessWidget {
   final ValueChanged<int> onMaxDepthChanged;
   final ValueChanged<int> onMultipvChanged;
   final ValueChanged<bool> onPonderChanged;
+  final String assetStatusLabel;
+  final String assetVersionLabel;
+  final bool assetBusy;
+  final VoidCallback? onDownloadAsset;
+  final VoidCallback? onDeleteAsset;
+  final VoidCallback? onVerifyAsset;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const _SectionTitle(text: '本地引擎资源'),
+        const SizedBox(height: 12),
+        Text('资源状态：$assetStatusLabel'),
+        const SizedBox(height: 8),
+        Text('资源版本：$assetVersionLabel'),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            OutlinedButton(
+              onPressed: assetBusy ? null : onDownloadAsset,
+              child: const Text('下载资源'),
+            ),
+            OutlinedButton(
+              onPressed: assetBusy ? null : onDeleteAsset,
+              child: const Text('删除本地资源'),
+            ),
+            OutlinedButton(
+              onPressed: assetBusy ? null : onVerifyAsset,
+              child: const Text('重新校验'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
         const _SectionTitle(text: '本地引擎性能'),
         const SizedBox(height: 12),
         _SegmentedIntSetting(

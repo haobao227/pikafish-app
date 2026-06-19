@@ -10,6 +10,7 @@ import {
   RecordSourceRepository,
   type AdminRecordCategory,
   type CreateCategoryInput,
+  type UpdateSourceInput,
   type UploadedSourceInfo
 } from './recordSourceRepository.js';
 
@@ -60,7 +61,10 @@ export class RecordAdminService {
   updateCategory(
     categoryId: string,
     patch: Partial<
-      Pick<AdminRecordCategory, 'title' | 'sortOrder' | 'accessTier' | 'entitlementKey' | 'locked'>
+      Pick<
+        AdminRecordCategory,
+        'title' | 'sortOrder' | 'accessTier' | 'entitlementKey' | 'locked' | 'published'
+      >
     >
   ): Promise<AdminRecordCategory> {
     return this.repository.updateCategory(categoryId, patch);
@@ -85,6 +89,14 @@ export class RecordAdminService {
 
   deleteSource(categoryId: string, fileName: string): Promise<void> {
     return this.repository.deleteCbfSource(categoryId, fileName);
+  }
+
+  updateSource(
+    categoryId: string,
+    fileName: string,
+    patch: UpdateSourceInput
+  ): Promise<UploadedSourceInfo> {
+    return this.repository.updateCbfSource(categoryId, fileName, patch);
   }
 
   async publish(): Promise<PublishOnlineRecordsResult> {

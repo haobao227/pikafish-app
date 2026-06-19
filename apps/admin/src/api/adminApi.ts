@@ -6,6 +6,7 @@ export interface AdminCategory {
   accessTier: string;
   entitlementKey: string | null;
   locked: boolean;
+  published: boolean;
   sourceRecordCount?: number;
   publishedRecordCount?: number;
 }
@@ -25,9 +26,28 @@ export interface CreateCategoryInput {
   locked: boolean;
 }
 
+export interface UpdateCategoryInput {
+  title?: string;
+  sourceDir?: string;
+  sortOrder?: number;
+  accessTier?: string;
+  entitlementKey?: string | null;
+  locked?: boolean;
+  published?: boolean;
+}
+
 export interface AdminSourceRecord {
   fileName: string;
+  title: string;
   sizeBytes: number;
+  sortOrder: number;
+  published: boolean;
+}
+
+export interface UpdateSourceInput {
+  title?: string;
+  sortOrder?: number;
+  published?: boolean;
 }
 
 export interface PublishResult {
@@ -83,6 +103,23 @@ export class AdminApi {
     return body.category;
   }
 
+  async updateCategory(categoryId: string, input: UpdateCategoryInput): Promise<AdminCategory> {
+    const body = await this.request<{ category: AdminCategory }>(
+      `/api/admin/records/categories/${encodeURIComponent(categoryId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(input)
+      }
+    );
+    return body.category;
+  }
+
+  async deleteCategory(categoryId: string): Promise<void> {
+    await this.request(`/api/admin/records/categories/${encodeURIComponent(categoryId)}`, {
+      method: 'DELETE'
+    });
+  }
+
   async listSources(categoryId: string): Promise<AdminSourceRecord[]> {
     const body = await this.request<{ sources: AdminSourceRecord[] }>(
       `/api/admin/records/categories/${encodeURIComponent(categoryId)}/sources`
@@ -103,6 +140,30 @@ export class AdminApi {
       }
     );
     return body.source;
+  }
+
+  async updateSource(
+    categoryId: string,
+    fileName: string,
+    input: UpdateSourceInput
+  ): Promise<AdminSourceRecord> {
+    const body = await this.request<{ source: AdminSourceRecord }>(
+      `/api/admin/records/categories/${encodeURIComponent(categoryId)}/sources/${encodeURIComponent(fileName)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(input)
+      }
+    );
+    return body.source;
+  }
+
+  async deleteSource(categoryId: string, fileName: string): Promise<void> {
+    await this.request(
+      `/api/admin/records/categories/${encodeURIComponent(categoryId)}/sources/${encodeURIComponent(fileName)}`,
+      {
+        method: 'DELETE'
+      }
+    );
   }
 
   async publishRecords(): Promise<PublishResult> {

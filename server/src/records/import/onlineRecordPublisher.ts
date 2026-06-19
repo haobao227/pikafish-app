@@ -16,6 +16,12 @@ import {
   loadOnlineRecordImportConfig,
   type OnlineRecordImportCategory
 } from './onlineRecordImportConfig.js';
+import {
+  defaultSourceRecordMetadata,
+  loadSourceRecordMetadata,
+  sourceRecordKey,
+  type SourceRecordMetadata
+} from './onlineRecordSourceMetadata.js';
 
 export interface PublishOnlineRecordsOptions {
   importRoot: string;
@@ -65,6 +71,7 @@ interface CatalogSnapshotRecord {
   title?: string;
   fileName?: string;
   pfcPath?: string;
+  sortOrder?: number;
 }
 
 interface PublishedRecord {
@@ -92,6 +99,7 @@ export async function publishOnlineRecords(
   const outputRoot = resolve(options.outputRoot);
   const nowText = options.now.toISOString();
   const config = await loadOnlineRecordImportConfig(importRoot);
+  const sourceMetadata = await loadSourceRecordMetadata(importRoot);
   const previousState = await loadImportState(outputRoot);
   const previousCatalog = await loadCatalogSnapshot(outputRoot);
 
@@ -104,6 +112,17 @@ export async function publishOnlineRecords(
     const sourceFiles = await listCbfFiles(categorySourceDir);
 
     for (const [index, sourcePath] of sourceFiles.entries()) {
+      const fileName = basename(sourcePath);
+      const metadata =
+        sourceMetadata.records[sourceRecordKey(category.sourceDir, fileName)] ??
+        defaultSourceRecordMetadata({
+          fileName,
+          sortOrder: (index + 1) * 10
+        });
+      if (!metadata.published) {
+        continue;
+      }
+
       try {
         records.push(
           await convertSourceFile({
@@ -112,7 +131,7 @@ export async function publishOnlineRecords(
             sourcePath,
             previousState,
             nowText,
-            sortOrder: (index + 1) * 10
+            metadata
           })
         );
       } catch (error) {
@@ -155,7 +174,7 @@ async function convertSourceFile(input: {
   sourcePath: string;
   previousState: ImportState;
   nowText: string;
-  sortOrder: number;
+  metadata: SourceRecordMetadata;
 }): Promise<PublishedRecord> {
   const sourceContent = await readFile(input.sourcePath, 'utf8');
   const sourceRelativePath = normalizePath(
@@ -178,7 +197,9 @@ async function convertSourceFile(input: {
 
   const cbf = parseCbf(sourceContent, basename(input.sourcePath));
   const sourceTitle = basename(input.sourcePath, extname(input.sourcePath));
-  const title = chooseRecordTitle(cbf.name, sourceTitle);
+  const metadataTitle = input.metadata.title?.trim() ?? '';
+  const title =
+    metadataTitle.length > 0 ? metadataTitle : chooseRecordTitle(cbf.name, sourceTitle);
   let pfc = convertCbfToPfc(cbf, {
     recordId,
     categoryId: input.category.id,
@@ -223,7 +244,7 @@ async function convertSourceFile(input: {
     pfc,
     pfcText,
     publishedChecksum,
-    sortOrder: input.sortOrder,
+    sortOrder: input.metadata.sortOrder,
     changed:
       previousRecord === undefined ||
       previousRecord.sourceChecksum !== sourceChecksum ||
@@ -245,14 +266,15 @@ async function publishOutputDirectory(input: {
   await mkdir(join(temporaryRoot, 'pfc'), { recursive: true });
   await mkdir(join(temporaryRoot, 'original'), { recursive: true });
 
+  const pfcFileNames = assignOutputFileNames(input.records, 'pfc');
+  const originalFileNames = assignOutputFileNames(input.records, 'cbf');
   const catalogUpdatedAt = chooseCatalogUpdatedAt(
     input.previousCatalog,
     input.categories,
     input.records,
+    pfcFileNames,
     input.nowText
   );
-  const pfcFileNames = assignOutputFileNames(input.records, 'pfc');
-  const originalFileNames = assignOutputFileNames(input.records, 'cbf');
   const catalog = {
     version: 1,
     updatedAt: catalogUpdatedAt,
@@ -373,12 +395,13 @@ function chooseCatalogUpdatedAt(
   previousCatalog: CatalogSnapshot | null,
   categories: OnlineRecordImportCategory[],
   records: PublishedRecord[],
+  pfcFileNames: Map<string, string>,
   nowText: string
 ): string {
   if (
     previousCatalog === null ||
     records.some((record) => record.changed) ||
-    records.some((record) => hasRecordMetadataChanged(previousCatalog, record)) ||
+    records.some((record) => hasRecordMetadataChanged(previousCatalog, record, pfcFileNames)) ||
     hasRecordSetChanged(previousCatalog, records) ||
     hasCategorySetChanged(previousCatalog, categories) ||
     categories.some((category) => {
@@ -394,18 +417,20 @@ function chooseCatalogUpdatedAt(
 
 function hasRecordMetadataChanged(
   previousCatalog: CatalogSnapshot,
-  record: PublishedRecord
+  record: PublishedRecord,
+  pfcFileNames: Map<string, string>
 ): boolean {
   const previousRecord = previousCatalog.records?.find((item) => item.id === record.recordId);
   if (previousRecord === undefined) {
     return true;
   }
 
-  const expectedFileName = `${record.outputBaseName}.pfc`;
+  const expectedFileName = pfcFileNames.get(record.recordId);
   return (
     previousRecord.title !== record.title ||
     previousRecord.fileName !== expectedFileName ||
-    previousRecord.pfcPath !== `pfc/${expectedFileName}`
+    previousRecord.pfcPath !== `pfc/${expectedFileName}` ||
+    previousRecord.sortOrder !== record.sortOrder
   );
 }
 

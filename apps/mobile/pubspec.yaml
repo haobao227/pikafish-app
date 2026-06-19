@@ -13,6 +13,7 @@ dependencies:
   web_socket_channel: ^3.0.1
   shared_preferences: ^2.3.4
   path_provider: ^2.1.5
+  crypto: ^3.0.6
 
 dev_dependencies:
   flutter_test:
@@ -30,5 +31,3 @@ flutter:
     - assets/themes/wood/pieces/
     - assets/themes/wood2/board/
     - assets/themes/wood2/pieces/
-    - assets/engine/android-x86_64/pikafish.nnue
-    - assets/engine/android-arm64-v8a/pikafish.nnue

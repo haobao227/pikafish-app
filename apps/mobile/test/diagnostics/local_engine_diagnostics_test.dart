@@ -54,6 +54,25 @@ void main() {
       expect(process.commands.last, 'quit');
       expect(process.killed, isTrue);
     });
+
+    test('reports missing downloaded NNUE as resource failure', () async {
+      final runner = LocalEngineDiagnosticsRunner(
+        runtime: const _ThrowingRuntime(
+          LocalEngineRuntimeException('请先下载本地引擎权重：/tmp/pikafish.nnue'),
+        ),
+        processStarter: (_, {required workingDirectory}) {
+          throw StateError('process should not start without NNUE');
+        },
+      );
+
+      final report = await runner.run();
+
+      expect(report.summary, LocalEngineDiagnosticLevel.fail);
+      expect(report.steps, hasLength(1));
+      expect(report.steps.single.title, 'NNUE 权重');
+      expect(report.steps.single.message, contains('请先下载本地引擎权重'));
+      expect(report.paths, isNull);
+    });
   });
 }
 
@@ -84,6 +103,17 @@ class _FakeRuntime implements LocalEngineRuntime {
       nnuePath: nnuePath,
       workingDirectory: workingDirectory,
     );
+  }
+}
+
+class _ThrowingRuntime implements LocalEngineRuntime {
+  const _ThrowingRuntime(this.error);
+
+  final Object error;
+
+  @override
+  Future<LocalEnginePaths> prepare() {
+    throw error;
   }
 }
 

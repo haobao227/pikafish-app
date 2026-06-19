@@ -5,7 +5,9 @@ import { createServer } from 'node:http';
 import { createAdminRequestHandler } from './admin/adminRoutes.js';
 import { loadEnv } from './config/env.js';
 import { EnginePool } from './engine/enginePool.js';
+import { EngineAssetRepository } from './engineAssets/engineAssetRepository.js';
 import { WebSocketGateway } from './gateway/websocketServer.js';
+import { createEngineAssetRequestHandler } from './http/engineAssetRoutes.js';
 import { createRecordRequestHandler } from './http/recordRoutes.js';
 import { createStatusRequestHandler } from './http/statusRoutes.js';
 import { OnlineRecordCatalog } from './records/onlineRecordCatalog.js';
@@ -25,6 +27,10 @@ const recordHandler = createRecordRequestHandler({
   accessKey: env.ACCESS_KEY,
   catalog: new OnlineRecordCatalog(env.ONLINE_RECORD_ROOT)
 });
+const engineAssetHandler = createEngineAssetRequestHandler({
+  accessKey: env.ACCESS_KEY,
+  repository: new EngineAssetRepository(env.ENGINE_ASSET_ROOT)
+});
 const adminHandler = createAdminRequestHandler({
   adminToken: env.ADMIN_TOKEN,
   importRoot: env.ONLINE_RECORD_IMPORT_ROOT,
@@ -33,6 +39,10 @@ const adminHandler = createAdminRequestHandler({
 });
 const httpServer = createServer(async (request, response) => {
   if (await adminHandler(request, response)) {
+    return;
+  }
+
+  if (await engineAssetHandler(request, response)) {
     return;
   }
 

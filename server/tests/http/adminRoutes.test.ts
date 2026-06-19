@@ -96,6 +96,45 @@ describe('admin HTTP routes', () => {
       }
     });
 
+    const categoryPatchResponse = await patchJson(
+      `${baseUrl}/api/admin/records/categories/${categoryBody.category.id}`,
+      { published: false }
+    );
+    expect(categoryPatchResponse.status).toBe(200);
+    expect(await categoryPatchResponse.json()).toMatchObject({
+      ok: true,
+      category: {
+        id: categoryBody.category.id,
+        published: false
+      }
+    });
+    await patchJson(`${baseUrl}/api/admin/records/categories/${categoryBody.category.id}`, {
+      published: true
+    });
+
+    const sourcePatchResponse = await patchJson(
+      `${baseUrl}/api/admin/records/categories/${categoryBody.category.id}/sources/${encodeURIComponent(uploadBody.source.fileName)}`,
+      {
+        title: '  renamed source  ',
+        sortOrder: 90,
+        published: false
+      }
+    );
+    expect(sourcePatchResponse.status).toBe(200);
+    expect(await sourcePatchResponse.json()).toMatchObject({
+      ok: true,
+      source: {
+        fileName: uploadBody.source.fileName,
+        title: 'renamed source',
+        sortOrder: 90,
+        published: false
+      }
+    });
+    await patchJson(
+      `${baseUrl}/api/admin/records/categories/${categoryBody.category.id}/sources/${encodeURIComponent(uploadBody.source.fileName)}`,
+      { published: true }
+    );
+
     const publishResponse = await postJson(`${baseUrl}/api/admin/records/publish`, {});
     const publishBody = await publishResponse.json();
 
@@ -128,6 +167,34 @@ describe('admin HTTP routes', () => {
     });
   });
 
+  test('deletes uploaded CBF sources', async () => {
+    const categoryResponse = await postJson(`${baseUrl}/api/admin/records/categories`, {
+      title: 'delete-source',
+      sourceDir: 'delete-source',
+      sortOrder: 10,
+      accessTier: 'free',
+      entitlementKey: null,
+      locked: false
+    });
+    const categoryBody = await categoryResponse.json();
+    await postJson(`${baseUrl}/api/admin/records/categories/${categoryBody.category.id}/uploads`, {
+      fileName: 'delete-me.cbf',
+      contentBase64: Buffer.from(validCbf, 'utf8').toString('base64')
+    });
+
+    const deleteResponse = await deleteJson(
+      `${baseUrl}/api/admin/records/categories/${categoryBody.category.id}/sources/delete-me.cbf`
+    );
+
+    expect(deleteResponse.status).toBe(200);
+    expect(await deleteResponse.json()).toEqual({ ok: true });
+    const sourcesResponse = await fetch(
+      `${baseUrl}/api/admin/records/categories/${categoryBody.category.id}/sources`,
+      { headers: adminHeaders() }
+    );
+    expect(await sourcesResponse.json()).toEqual({ ok: true, sources: [] });
+  });
+
   test('does not consume non-admin routes', async () => {
     const response = await fetch(`${baseUrl}/healthz`, {
       headers: adminHeaders()
@@ -150,6 +217,24 @@ async function postJson(url: string, body: unknown): Promise<Response> {
       'content-type': 'application/json'
     },
     body: JSON.stringify(body)
+  });
+}
+
+async function patchJson(url: string, body: unknown): Promise<Response> {
+  return fetch(url, {
+    method: 'PATCH',
+    headers: {
+      ...adminHeaders(),
+      'content-type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+}
+
+async function deleteJson(url: string): Promise<Response> {
+  return fetch(url, {
+    method: 'DELETE',
+    headers: adminHeaders()
   });
 }
 

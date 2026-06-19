@@ -54,6 +54,7 @@ const envSchema = z
     ALERT_STATE_FILE: stringFromEnv('logs/alert-state.json'),
     ONLINE_RECORD_IMPORT_ROOT: stringFromEnv('data/online-record-import'),
     ONLINE_RECORD_ROOT: stringFromEnv('data/online-records'),
+    ENGINE_ASSET_ROOT: stringFromEnv('data/engine-assets'),
     SERVER_BASE_URL: optionalStringFromEnv(),
     PROBE_TIMEOUT_MS: integerFromEnv(5000)
   })
@@ -75,8 +76,12 @@ const envSchema = z
     }
   });
 
-export type AppEnv = z.infer<typeof envSchema>;
+type LoadedAppEnv = z.infer<typeof envSchema>;
 
-export function loadEnv(env: NodeJS.ProcessEnv = process.env): AppEnv {
+export type AppEnv = Omit<LoadedAppEnv, 'ENGINE_ASSET_ROOT'> & {
+  ENGINE_ASSET_ROOT?: string;
+};
+
+export function loadEnv(env: NodeJS.ProcessEnv = process.env): LoadedAppEnv {
   return envSchema.parse(env);
 }

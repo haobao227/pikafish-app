@@ -1,13 +1,25 @@
 import 'package:flutter/material.dart';
 
+import '../../analysis/data/local_engine_asset_downloader.dart';
+import '../../analysis/data/local_engine_asset_store.dart';
 import '../../settings/domain/app_settings.dart';
 import 'engine_local_settings_section.dart';
 import 'engine_online_settings_section.dart';
 
 class EngineSettingsScreen extends StatefulWidget {
-  const EngineSettingsScreen({super.key, required this.initialSettings});
+  const EngineSettingsScreen({
+    super.key,
+    required this.initialSettings,
+    this.assetStore,
+    this.assetDownloaderFactory,
+    this.abiDirectoryProvider,
+  });
 
   final AppSettings initialSettings;
+  final LocalEngineAssetStore? assetStore;
+  final LocalEngineAssetDownloader Function(LocalEngineAssetStore store)?
+  assetDownloaderFactory;
+  final String Function()? abiDirectoryProvider;
 
   @override
   State<EngineSettingsScreen> createState() => _EngineSettingsScreenState();
@@ -60,10 +72,26 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
   late final TextEditingController _lateMoveAfterMinutesController;
   late final TextEditingController _lateMoveTimeController;
   late final TextEditingController _engineStartupWaitController;
+  late final LocalEngineAssetStore _assetStore;
+  late final LocalEngineAssetDownloader _assetDownloader;
+  late final String Function() _abiDirectoryProvider;
+  var _assetStatusLabel = '未检查';
+  var _assetVersionLabel = '--';
+  var _assetBusy = false;
 
   @override
   void initState() {
     super.initState();
+    _assetStore = widget.assetStore ?? LocalEngineAssetStore();
+    _assetDownloader =
+        widget.assetDownloaderFactory?.call(_assetStore) ??
+        LocalEngineAssetDownloader(
+          serverBaseUri: Uri.parse(widget.initialSettings.serverUrl),
+          accessKey: widget.initialSettings.accessKey,
+          store: _assetStore,
+        );
+    _abiDirectoryProvider =
+        widget.abiDirectoryProvider ?? localEngineAbiDirectory;
     final settings = widget.initialSettings.enginePlaySettings;
     _maxMoveTimeController = TextEditingController(
       text: _secondsText(settings.maxMoveTime),
@@ -83,6 +111,11 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
     _engineStartupWaitController = TextEditingController(
       text: _secondsText(settings.engineStartupWait),
     );
+    if (!_analysisSource.isOnline) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _refreshLocalEngineAssetState();
+      });
+    }
   }
 
   @override
@@ -123,7 +156,13 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
                 ],
                 selected: {_analysisSource},
                 onSelectionChanged: (selection) {
-                  setState(() => _analysisSource = selection.single);
+                  final source = selection.single;
+                  setState(() => _analysisSource = source);
+                  if (!source.isOnline) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      _refreshLocalEngineAssetState();
+                    });
+                  }
                 },
               ),
               const SizedBox(height: 24),
@@ -193,6 +232,12 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
       maxDepth: _localMaxDepth,
       multipv: _multipv,
       ponder: _localPonder,
+      assetStatusLabel: _assetStatusLabel,
+      assetVersionLabel: _assetVersionLabel,
+      assetBusy: _assetBusy,
+      onDownloadAsset: _downloadLocalEngineAsset,
+      onDeleteAsset: _deleteLocalEngineAsset,
+      onVerifyAsset: _verifyLocalEngineAsset,
       onThreadsChanged: (value) => setState(() => _localThreads = value),
       onHashMbChanged: (value) => setState(() => _localHashMb = value),
       onMoveTimeSecondsChanged: (value) {
@@ -202,6 +247,114 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
       onMultipvChanged: (value) => setState(() => _multipv = value),
       onPonderChanged: (value) => setState(() => _localPonder = value),
     );
+  }
+
+  Future<void> _refreshLocalEngineAssetState() async {
+    try {
+      final state = await _assetStore.readState(
+        abiDirectory: _abiDirectoryProvider(),
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        switch (state.kind) {
+          case LocalEngineAssetStateKind.missing:
+            _assetStatusLabel = '未下载';
+            _assetVersionLabel = '--';
+          case LocalEngineAssetStateKind.metadataMissing:
+            _assetStatusLabel = '已下载，缺少版本信息';
+            _assetVersionLabel = '--';
+          case LocalEngineAssetStateKind.integrityFailed:
+            _assetStatusLabel = '校验失败：${state.message ?? '权重文件不匹配'}';
+            _assetVersionLabel = state.metadata?.engineVersion ?? '--';
+          case LocalEngineAssetStateKind.ready:
+            _assetStatusLabel = '已下载';
+            _assetVersionLabel = state.metadata!.engineVersion;
+        }
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _assetStatusLabel = '检查失败：${_assetErrorMessage(error)}';
+        _assetVersionLabel = '--';
+      });
+    }
+  }
+
+  Future<void> _downloadLocalEngineAsset() async {
+    setState(() {
+      _assetBusy = true;
+      _assetStatusLabel = '下载中';
+    });
+    try {
+      await _assetDownloader.downloadForAbi(
+        abiDirectory: _abiDirectoryProvider(),
+      );
+      await _refreshLocalEngineAssetState();
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _assetStatusLabel = '下载失败：${_assetErrorMessage(error)}';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _assetBusy = false);
+      }
+    }
+  }
+
+  Future<void> _deleteLocalEngineAsset() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('删除本地资源'),
+        content: const Text('确定删除已下载的本地引擎资源？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    setState(() {
+      _assetBusy = true;
+      _assetStatusLabel = '删除中';
+    });
+    try {
+      await _assetStore.deleteLocalResource(
+        abiDirectory: _abiDirectoryProvider(),
+      );
+      await _refreshLocalEngineAssetState();
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _assetStatusLabel = '删除失败：${_assetErrorMessage(error)}';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _assetBusy = false);
+      }
+    }
+  }
+
+  Future<void> _verifyLocalEngineAsset() {
+    return _refreshLocalEngineAssetState();
   }
 
   void _save() {
@@ -273,4 +426,14 @@ String _secondsText(Duration duration) {
 
 int _selectedValue(int value, List<int> allowedValues, int fallback) {
   return allowedValues.contains(value) ? value : fallback;
+}
+
+String _assetErrorMessage(Object error) {
+  if (error is LocalEngineAssetDownloadException) {
+    return error.message;
+  }
+  if (error is LocalEngineAssetStoreException) {
+    return error.message;
+  }
+  return error.toString();
 }
