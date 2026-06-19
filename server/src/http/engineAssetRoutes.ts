@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { ReadStream } from "node:fs";
 
+import type { AccessKeyService } from "../auth/accessKeyService.js";
+import { authenticateRequest } from "../auth/requestAuth.js";
 import {
   type EngineAssetRepository,
   EngineAssetRepositoryError,
@@ -8,7 +10,8 @@ import {
 import { writeJson } from "./httpResponse.js";
 
 export interface EngineAssetRouteOptions {
-  accessKey: string;
+  legacyAccessKey: string;
+  accessKeyService: Pick<AccessKeyService, "legacyIdentity" | "validateSecret" | "hasEntitlement">;
   repository: EngineAssetRepository;
 }
 
@@ -24,11 +27,16 @@ export function createEngineAssetRequestHandler(
       return false;
     }
 
-    if (request.headers["x-access-key"] !== options.accessKey) {
-      writeJson(response, 401, {
+    const auth = await authenticateRequest({
+      headers: request.headers,
+      legacyAccessKey: options.legacyAccessKey,
+      accessKeyService: options.accessKeyService,
+    });
+    if (!auth.ok) {
+      writeJson(response, auth.statusCode, {
         ok: false,
-        code: "unauthorized",
-        message: "Unauthorized",
+        code: auth.code,
+        message: auth.message,
       });
       return true;
     }
@@ -64,6 +72,20 @@ export function createEngineAssetRequestHandler(
         }
 
         const download = await options.repository.getDownload(assetId);
+        if (
+          !options.accessKeyService.hasEntitlement(
+            auth.identity,
+            download.asset.requiredEntitlement,
+          )
+        ) {
+          writeJson(response, 403, {
+            ok: false,
+            code: "ENTITLEMENT_REQUIRED",
+            message: "当前用户 Key 没有下载这份引擎资源的权限",
+          });
+          return true;
+        }
+
         response.writeHead(200, {
           "content-type": "application/octet-stream",
           "content-length": String(download.sizeBytes),

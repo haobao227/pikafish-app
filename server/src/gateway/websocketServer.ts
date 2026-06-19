@@ -2,6 +2,7 @@ import type { Server as HttpServer } from 'node:http';
 
 import WebSocket, { WebSocketServer } from 'ws';
 
+import type { AccessKeyService } from '../auth/accessKeyService.js';
 import { analysisErrorMessage, type MultiPv, type ServerMessage } from '../protocol/messages.js';
 import { parseClientMessage } from '../protocol/validate.js';
 import { FixedWindowRateLimiter, type RateLimitOptions } from './rateLimiter.js';
@@ -21,6 +22,7 @@ interface GatewaySessionManager {
 
 export interface WebSocketGatewayOptions {
   accessKey: string;
+  accessKeyService?: Pick<AccessKeyService, 'legacyIdentity' | 'validateSecret' | 'hasEntitlement'>;
   sessionManager: GatewaySessionManager;
   runtimeState?: ServerRuntimeState;
   maxConnections?: number;
@@ -156,7 +158,7 @@ export class WebSocketGateway {
     }
 
     if (!auth.isAuthorized()) {
-      if (message.type !== 'hello' || message.accessKey !== this.options.accessKey) {
+      if (message.type !== 'hello' || !(await this.isAuthorizedHello(message))) {
         this.runtimeState.recordUnauthorizedRejection();
         logger.warn('WebSocket authorization failed');
         sendUnauthorizedAndClose(socket);
@@ -205,6 +207,26 @@ export class WebSocketGateway {
     } catch (error) {
       logger.warn('WebSocket session disposal failed', { error });
     }
+  }
+
+  private async isAuthorizedHello(message: { accessKey?: string; userKey?: string }): Promise<boolean> {
+    if (message.accessKey === this.options.accessKey) {
+      return true;
+    }
+
+    const accessKeyService = this.options.accessKeyService;
+    if (accessKeyService === undefined) {
+      return false;
+    }
+
+    const validation = await accessKeyService.validateSecret(
+      message.userKey ?? message.accessKey ?? ''
+    );
+    if (!validation.ok) {
+      return false;
+    }
+
+    return accessKeyService.hasEntitlement(validation.identity, 'online_engine');
   }
 }
 

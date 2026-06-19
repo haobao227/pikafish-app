@@ -58,6 +58,70 @@ describe('admin HTTP routes', () => {
     });
   });
 
+  test('creates, updates, lists, and deletes user access keys', async () => {
+    const createResponse = await postJson(`${baseUrl}/api/admin/access-keys`, {
+      label: '测试用户',
+      entitlements: ['online_engine', 'records_free'],
+      expiresAt: null,
+      note: 'first key'
+    });
+    const createBody = await createResponse.json();
+
+    expect(createResponse.status).toBe(200);
+    expect(createBody).toMatchObject({
+      ok: true,
+      key: {
+        label: '测试用户',
+        status: 'active',
+        entitlements: ['online_engine', 'records_free'],
+        note: 'first key'
+      }
+    });
+    expect(createBody.secret).toMatch(/^pk_live_/);
+
+    const listResponse = await fetch(`${baseUrl}/api/admin/access-keys`, {
+      headers: adminHeaders()
+    });
+    const listBody = await listResponse.json();
+    expect(listResponse.status).toBe(200);
+    expect(listBody).toMatchObject({
+      ok: true,
+      keys: [
+        {
+          id: createBody.key.id,
+          label: '测试用户'
+        }
+      ],
+      entitlements: expect.any(Array)
+    });
+    expect(JSON.stringify(listBody)).not.toContain(createBody.secret);
+
+    const patchResponse = await patchJson(
+      `${baseUrl}/api/admin/access-keys/${createBody.key.id}`,
+      {
+        label: '测试用户2',
+        status: 'disabled',
+        entitlements: ['records_all'],
+        expiresAt: '2026-12-31T23:59:59.000Z'
+      }
+    );
+    expect(patchResponse.status).toBe(200);
+    expect(await patchResponse.json()).toMatchObject({
+      ok: true,
+      key: {
+        id: createBody.key.id,
+        label: '测试用户2',
+        status: 'disabled',
+        entitlements: ['records_all'],
+        expiresAt: '2026-12-31T23:59:59.000Z'
+      }
+    });
+
+    const deleteResponse = await deleteJson(`${baseUrl}/api/admin/access-keys/${createBody.key.id}`);
+    expect(deleteResponse.status).toBe(200);
+    expect(await deleteResponse.json()).toEqual({ ok: true });
+  });
+
   test('creates a category, uploads CBF, and publishes online records', async () => {
     const categoryResponse = await postJson(`${baseUrl}/api/admin/records/categories`, {
       title: '中局-顺炮专题',

@@ -1,5 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import type { AccessKeyService } from '../auth/accessKeyService.js';
+import { authenticateRequest } from '../auth/requestAuth.js';
 import {
   OnlineRecordCatalog,
   OnlineRecordCatalogError
@@ -7,7 +9,8 @@ import {
 import { writeJson } from './httpResponse.js';
 
 export interface RecordRequestHandlerOptions {
-  accessKey: string;
+  legacyAccessKey: string;
+  accessKeyService: Pick<AccessKeyService, 'legacyIdentity' | 'validateSecret' | 'hasEntitlement'>;
   catalog: OnlineRecordCatalog;
 }
 
@@ -27,20 +30,32 @@ export function createRecordRequestHandler(options: RecordRequestHandlerOptions)
       return true;
     }
 
-    if (request.headers['x-access-key'] !== options.accessKey) {
-      writeJson(response, 401, {
+    const auth = await authenticateRequest({
+      headers: request.headers,
+      legacyAccessKey: options.legacyAccessKey,
+      accessKeyService: options.accessKeyService
+    });
+    if (!auth.ok) {
+      writeJson(response, auth.statusCode, {
         ok: false,
-        code: 'unauthorized',
-        message: 'Unauthorized'
+        code: auth.code,
+        message: auth.message
       });
       return true;
     }
 
     try {
       if (url.pathname === '/api/records/categories') {
+        const categories = await options.catalog.listCategories();
         writeJson(response, 200, {
           ok: true,
-          categories: await options.catalog.listCategories()
+          categories: categories.map((category) => ({
+            ...category,
+            locked: !options.accessKeyService.hasEntitlement(
+              auth.identity,
+              category.entitlementKey ?? 'records_free'
+            )
+          }))
         });
         return true;
       }
@@ -50,10 +65,17 @@ export function createRecordRequestHandler(options: RecordRequestHandlerOptions)
       );
       if (categoryMatch) {
         const categoryId = decodeURIComponent(categoryMatch[1]);
+        const records = await options.catalog.listRecords(categoryId);
         writeJson(response, 200, {
           ok: true,
           categoryId,
-          records: await options.catalog.listRecords(categoryId)
+          records: records.map((record) => ({
+            ...record,
+            locked: !options.accessKeyService.hasEntitlement(
+              auth.identity,
+              record.entitlementKey ?? 'records_free'
+            )
+          }))
         });
         return true;
       }
@@ -62,7 +84,23 @@ export function createRecordRequestHandler(options: RecordRequestHandlerOptions)
         /^\/api\/records\/records\/([^/]+)\/download$/
       );
       if (downloadMatch) {
-        const body = await options.catalog.readPfc(decodeURIComponent(downloadMatch[1]));
+        const recordId = decodeURIComponent(downloadMatch[1]);
+        const record = await options.catalog.getRecord(recordId);
+        if (
+          !options.accessKeyService.hasEntitlement(
+            auth.identity,
+            record.entitlementKey ?? 'records_free'
+          )
+        ) {
+          writeJson(response, 403, {
+            ok: false,
+            code: 'ENTITLEMENT_REQUIRED',
+            message: '当前用户 Key 没有下载这份棋谱的权限'
+          });
+          return true;
+        }
+
+        const body = await options.catalog.readPfc(recordId);
         response.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
         response.end(body);
         return true;
@@ -72,8 +110,7 @@ export function createRecordRequestHandler(options: RecordRequestHandlerOptions)
       return true;
     } catch (error) {
       if (error instanceof OnlineRecordCatalogError) {
-        const statusCode = error.code === 'record_locked' ? 403 : 404;
-        writeJson(response, statusCode, {
+        writeJson(response, 404, {
           ok: false,
           code: error.code,
           message: error.message

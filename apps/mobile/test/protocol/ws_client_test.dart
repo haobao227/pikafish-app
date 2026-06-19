@@ -49,7 +49,7 @@ void main() {
       await pumpEventQueue();
 
       expect(sentMessages, [
-        {'type': 'hello', 'accessKey': 'secret'},
+        {'type': 'hello', 'accessKey': 'secret', 'userKey': 'secret'},
         {
           'type': 'start_analysis',
           'fen': '9/9/9/9/9/9/9/9/9/9 w',
@@ -110,7 +110,7 @@ void main() {
       await pumpEventQueue();
 
       expect(sentMessages, [
-        {'type': 'hello', 'accessKey': 'secret'},
+        {'type': 'hello', 'accessKey': 'secret', 'userKey': 'secret'},
       ]);
 
       await client.close();
@@ -165,7 +165,7 @@ void main() {
       await pumpEventQueue();
 
       expect(sentMessages, [
-        {'type': 'hello', 'accessKey': 'second'},
+        {'type': 'hello', 'accessKey': 'second', 'userKey': 'second'},
       ]);
 
       await messageSubscription.cancel();
@@ -230,8 +230,8 @@ void main() {
         await pumpEventQueue();
 
         expect(sent, [
-          {'type': 'hello', 'accessKey': 'first'},
-          {'type': 'hello', 'accessKey': 'second'},
+          {'type': 'hello', 'accessKey': 'first', 'userKey': 'first'},
+          {'type': 'hello', 'accessKey': 'second', 'userKey': 'second'},
         ]);
         expect(receivedMessages, hasLength(1));
 

@@ -87,6 +87,7 @@ class HttpOnlineRecordRepository implements OnlineRecordRepository {
       final trimmedAccessKey = accessKey.trim();
       if (trimmedAccessKey.isNotEmpty) {
         request.headers.set('x-access-key', trimmedAccessKey);
+        request.headers.set('x-user-key', trimmedAccessKey);
       }
 
       final response = await request.close().timeout(

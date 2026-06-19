@@ -149,6 +149,7 @@ class ConnectionDiagnosticsRunner {
     final statusResult = await _checkStatus(wsUri, accessKey.trim());
     steps.add(statusResult.step);
     status = statusResult.status;
+    steps.add(await _checkUserKey(wsUri, accessKey.trim()));
     steps.add(await _checkSocket(wsUri, accessKey.trim()));
 
     return ConnectionDiagnosticReport(
@@ -187,7 +188,7 @@ class ConnectionDiagnosticsRunner {
     try {
       final response = await _get(
         _httpUri(wsUri, '/status'),
-        headers: {'x-access-key': accessKey},
+        headers: {'x-access-key': accessKey, 'x-user-key': accessKey},
       );
       if (response.statusCode == 401) {
         return const (
@@ -230,6 +231,39 @@ class ConnectionDiagnosticsRunner {
           message: error.toString(),
         ),
         status: null,
+      );
+    }
+  }
+
+  Future<ConnectionDiagnosticStep> _checkUserKey(Uri wsUri, String accessKey) async {
+    try {
+      final response = await _get(
+        _httpUri(wsUri, '/api/me'),
+        headers: {'x-access-key': accessKey, 'x-user-key': accessKey},
+      );
+      if (response.statusCode == 200 && response.body['ok'] == true) {
+        final identity = response.body['identity'];
+        final label = identity is Map<String, dynamic> && identity['label'] is String
+            ? identity['label'] as String
+            : '用户 Key';
+        return ConnectionDiagnosticStep(
+          title: '用户 Key',
+          level: DiagnosticLevel.ok,
+          message: '$label 验证通过',
+        );
+      }
+      return ConnectionDiagnosticStep(
+        title: '用户 Key',
+        level: DiagnosticLevel.fail,
+        message: response.body['message'] is String
+            ? response.body['message'] as String
+            : '用户 Key 验证失败',
+      );
+    } on Object catch (error) {
+      return ConnectionDiagnosticStep(
+        title: '用户 Key',
+        level: DiagnosticLevel.fail,
+        message: error.toString(),
       );
     }
   }

@@ -17,7 +17,16 @@ void main() {
                 body: {'ok': true, 'status': 'ok'},
               );
             }
-            expect(headers, {'x-access-key': 'secret'});
+            expect(headers, {'x-access-key': 'secret', 'x-user-key': 'secret'});
+            if (uri.path == '/api/me') {
+              return const DiagnosticHttpResponse(
+                statusCode: 200,
+                body: {
+                  'ok': true,
+                  'identity': {'label': '测试 Key'},
+                },
+              );
+            }
             return const DiagnosticHttpResponse(
               statusCode: 200,
               body: {
@@ -53,6 +62,7 @@ void main() {
         expect(requestedUris, [
           Uri.parse('http://example.com:8787/healthz'),
           Uri.parse('http://example.com:8787/status'),
+          Uri.parse('http://example.com:8787/api/me'),
         ]);
         expect(
           report.steps.map((step) => step.level),

@@ -43,6 +43,7 @@ export type OnlineRecordSummaryDto = Omit<
   z.infer<typeof recordSchema>,
   'pfcPath' | 'sortOrder'
 >;
+type OnlineRecordStoredSummary = z.infer<typeof recordSchema>;
 
 type CatalogData = z.infer<typeof catalogSchema>;
 
@@ -72,25 +73,23 @@ export class OnlineRecordCatalog {
   }
 
   async getRecord(recordId: string): Promise<OnlineRecordSummaryDto> {
-    const catalog = await this.loadCatalog();
-    const record = catalog.records.find((item) => item.id === recordId);
-    if (!record) {
-      throw new OnlineRecordCatalogError('record_not_found', 'Record not found');
-    }
-
+    const record = await this.getStoredRecord(recordId);
     const { pfcPath, sortOrder, ...summary } = record;
     return summary;
   }
 
-  async readPfc(recordId: string): Promise<string> {
+  async getStoredRecord(recordId: string): Promise<OnlineRecordStoredSummary> {
     const catalog = await this.loadCatalog();
     const record = catalog.records.find((item) => item.id === recordId);
     if (!record) {
       throw new OnlineRecordCatalogError('record_not_found', 'Record not found');
     }
-    if (record.locked) {
-      throw new OnlineRecordCatalogError('record_locked', 'Record is locked');
-    }
+
+    return record;
+  }
+
+  async readPfc(recordId: string): Promise<string> {
+    const record = await this.getStoredRecord(recordId);
 
     const rootPath = resolve(this.root);
     const filePath = resolve(rootPath, record.pfcPath);
@@ -132,7 +131,7 @@ export class OnlineRecordCatalog {
 
 export class OnlineRecordCatalogError extends Error {
   constructor(
-    readonly code: 'category_not_found' | 'record_not_found' | 'record_locked',
+    readonly code: 'category_not_found' | 'record_not_found',
     message: string
   ) {
     super(message);

@@ -57,6 +57,44 @@ export interface PublishResult {
   failures: Array<{ sourcePath: string; message: string }>;
 }
 
+export interface EntitlementDefinition {
+  key: string;
+  title: string;
+  description: string;
+}
+
+export interface AccessKeyRecord {
+  id: string;
+  label: string;
+  status: 'active' | 'disabled';
+  entitlements: string[];
+  expiresAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  lastUsedAt: string | null;
+  note: string;
+}
+
+export interface AccessKeyList extends Record<string, unknown> {
+  keys: AccessKeyRecord[];
+  entitlements: EntitlementDefinition[];
+}
+
+export interface CreateAccessKeyInput {
+  label: string;
+  entitlements: string[];
+  expiresAt: string | null;
+  note: string;
+}
+
+export interface UpdateAccessKeyInput {
+  label?: string;
+  status?: 'active' | 'disabled';
+  entitlements?: string[];
+  expiresAt?: string | null;
+  note?: string;
+}
+
 export class AdminApiError extends Error {
   constructor(
     readonly code: string,
@@ -172,6 +210,34 @@ export class AdminApi {
       body: JSON.stringify({})
     });
     return body.result;
+  }
+
+  async listAccessKeys(): Promise<AccessKeyList> {
+    return this.request<AccessKeyList>('/api/admin/access-keys');
+  }
+
+  async createAccessKey(input: CreateAccessKeyInput): Promise<{ key: AccessKeyRecord; secret: string }> {
+    return this.request<{ key: AccessKeyRecord; secret: string }>('/api/admin/access-keys', {
+      method: 'POST',
+      body: JSON.stringify(input)
+    });
+  }
+
+  async updateAccessKey(keyId: string, input: UpdateAccessKeyInput): Promise<AccessKeyRecord> {
+    const body = await this.request<{ key: AccessKeyRecord }>(
+      `/api/admin/access-keys/${encodeURIComponent(keyId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(input)
+      }
+    );
+    return body.key;
+  }
+
+  async deleteAccessKey(keyId: string): Promise<void> {
+    await this.request(`/api/admin/access-keys/${encodeURIComponent(keyId)}`, {
+      method: 'DELETE'
+    });
   }
 
   private async request<T extends Record<string, unknown>>(

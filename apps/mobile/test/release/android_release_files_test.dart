@@ -82,7 +82,7 @@ void main() {
 
     test('documents release build and install commands', () {
       final docs = File(
-        '../../docs/deployment/android-release.md',
+        '../../docs/deployment/Android正式包打包发布说明.md',
       ).readAsStringSync();
 
       expect(docs, contains('flutter build apk --release'));

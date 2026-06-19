@@ -185,6 +185,7 @@ class LocalEngineAssetDownloader {
   void _applyAccessKey(HttpClientRequest request) {
     if (_accessKey.isNotEmpty) {
       request.headers.set('x-access-key', _accessKey);
+      request.headers.set('x-user-key', _accessKey);
     }
   }
 

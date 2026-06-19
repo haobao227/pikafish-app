@@ -64,6 +64,62 @@ describe('status HTTP routes', () => {
     });
   });
 
+  test('accepts user keys for detailed status when user key auth is configured', async () => {
+    const userKeyServer = createServer(
+      createStatusRequestHandler({
+        accessKey: 'secret-key',
+        accessKeyService: {
+          legacyIdentity: () => ({
+            kind: 'legacy_access_key',
+            keyId: 'legacy',
+            label: 'ACCESS_KEY',
+            entitlements: ['online_engine'],
+            expiresAt: null
+          }),
+          validateSecret: async (secret) =>
+            secret === 'pk_live_STATUS'
+              ? {
+                  ok: true,
+                  identity: {
+                    kind: 'user_key',
+                    keyId: 'key_status',
+                    label: 'Status Key',
+                    entitlements: ['online_engine'],
+                    expiresAt: null
+                  },
+                  key: {
+                    id: 'key_status',
+                    label: 'Status Key',
+                    status: 'active',
+                    entitlements: ['online_engine'],
+                    expiresAt: null,
+                    createdAt: '2026-06-19T00:00:00.000Z',
+                    updatedAt: '2026-06-19T00:00:00.000Z',
+                    lastUsedAt: null,
+                    note: ''
+                  }
+                }
+              : { ok: false, code: 'KEY_INVALID', message: '用户 Key 无效' }
+        },
+        runtimeState,
+        now: () => 2_500
+      })
+    );
+    const userKeyBaseUrl = await listen(userKeyServer);
+
+    try {
+      const response = await fetch(`${userKeyBaseUrl}/status`, {
+        headers: { 'x-user-key': 'pk_live_STATUS' }
+      });
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body).toMatchObject({ ok: true, status: 'ok' });
+    } finally {
+      await closeServer(userKeyServer);
+    }
+  });
+
   test('requires the access key for Prometheus metrics', async () => {
     const unauthorized = await fetch(`${baseUrl}/metrics`);
 

@@ -5,6 +5,8 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
+import { AccessKeyRepository } from "../../src/auth/accessKeyRepository.js";
+import { AccessKeyService } from "../../src/auth/accessKeyService.js";
 import { EngineAssetRepository } from "../../src/engineAssets/engineAssetRepository.js";
 import { createEngineAssetRequestHandler } from "../../src/http/engineAssetRoutes.js";
 
@@ -14,8 +16,12 @@ describe("engine asset HTTP routes", () => {
 
   beforeEach(async () => {
     const root = await makeAssetRoot();
+    const accessKeyService = new AccessKeyService({
+      repository: new AccessKeyRepository(await makeAccessKeyRoot()),
+    });
     const engineAssetHandler = createEngineAssetRequestHandler({
-      accessKey: "secret-key",
+      legacyAccessKey: "secret-key",
+      accessKeyService,
       repository: new EngineAssetRepository(root),
     });
     server = createServer(async (request, response) => {
@@ -80,8 +86,12 @@ describe("engine asset HTTP routes", () => {
   test("serves downloads with non-ASCII filenames using encoded content disposition", async () => {
     await closeServer(server);
     const root = await makeAssetRoot({ fileName: "测试.nnue" });
+    const accessKeyService = new AccessKeyService({
+      repository: new AccessKeyRepository(await makeAccessKeyRoot()),
+    });
     const engineAssetHandler = createEngineAssetRequestHandler({
-      accessKey: "secret-key",
+      legacyAccessKey: "secret-key",
+      accessKeyService,
       repository: new EngineAssetRepository(root),
     });
     server = createServer(async (request, response) => {
@@ -117,8 +127,8 @@ describe("engine asset HTTP routes", () => {
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({
       ok: false,
-      code: "unauthorized",
-      message: "Unauthorized",
+      code: "KEY_MISSING",
+      message: "用户 Key 不能为空",
     });
   });
 
@@ -133,8 +143,8 @@ describe("engine asset HTTP routes", () => {
     expect(unauthorizedPostResponse.status).toBe(401);
     expect(await unauthorizedPostResponse.json()).toEqual({
       ok: false,
-      code: "unauthorized",
-      message: "Unauthorized",
+      code: "KEY_MISSING",
+      message: "用户 Key 不能为空",
     });
 
     const authorizedPostResponse = await fetch(
@@ -234,6 +244,15 @@ async function makeAssetRoot(
     join(root, "arm64-v8a", fileName),
     Buffer.from([0, 1, 2, 3, 255]),
   );
+  return root;
+}
+
+async function makeAccessKeyRoot(): Promise<string> {
+  const root = join(
+    tmpdir(),
+    `engine-asset-access-${Date.now()}-${Math.random()}`,
+  );
+  await mkdir(root, { recursive: true });
   return root;
 }
 

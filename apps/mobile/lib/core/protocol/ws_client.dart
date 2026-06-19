@@ -76,7 +76,11 @@ class AnalysisWsClient implements AnalysisClient {
       throw StateError('AnalysisWsClient disconnected before it was ready');
     }
 
-    final hello = <String, dynamic>{'type': 'hello', 'accessKey': accessKey};
+    final hello = <String, dynamic>{
+      'type': 'hello',
+      'accessKey': accessKey,
+      'userKey': accessKey,
+    };
     send(hello);
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/user_key_repository.dart';
 import '../domain/app_settings.dart';
 
 class AnalysisSettingsScreen extends StatefulWidget {
@@ -18,6 +19,9 @@ class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
   late final TextEditingController _engineThreadsController;
   late final TextEditingController _engineHashMbController;
   late var _multipv = widget.initialSettings.multipv;
+  var _checkingKey = false;
+  String? _keyCheckMessage;
+  var _keyCheckOk = false;
 
   @override
   void initState() {
@@ -76,10 +80,38 @@ class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
                 controller: _accessKeyController,
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
-                  labelText: 'Access Key',
+                  labelText: '用户 Key',
                   border: OutlineInputBorder(),
                 ),
                 validator: _validateAccessKey,
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _checkingKey ? null : _checkUserKey,
+                    icon: _checkingKey
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.verified_user_outlined),
+                    label: Text(_checkingKey ? '校验中' : '校验 Key'),
+                  ),
+                  const SizedBox(width: 12),
+                  if (_keyCheckMessage != null)
+                    Expanded(
+                      child: Text(
+                        _keyCheckMessage!,
+                        style: TextStyle(
+                          color: _keyCheckOk
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 24),
               const _SectionTitle(text: '\u5019\u9009\u62db\u5206\u6790'),
@@ -159,6 +191,51 @@ class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
     Navigator.of(context).pop(settings);
   }
 
+  Future<void> _checkUserKey() async {
+    final serverUrlError = _validateServerUrl(_serverUrlController.text);
+    final accessKeyError = _validateAccessKey(_accessKeyController.text);
+    if (serverUrlError != null || accessKeyError != null) {
+      setState(() {
+        _keyCheckOk = false;
+        _keyCheckMessage = serverUrlError ?? accessKeyError;
+      });
+      return;
+    }
+
+    setState(() {
+      _checkingKey = true;
+      _keyCheckMessage = null;
+    });
+
+    try {
+      final result = await UserKeyRepository().check(
+        serverUrl: _serverUrlController.text,
+        userKey: _accessKeyController.text,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _keyCheckOk = result.ok;
+        _keyCheckMessage = result.ok
+            ? '${result.label ?? '用户 Key'} 可用：${result.entitlements.join('、')}'
+            : result.message;
+      });
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _keyCheckOk = false;
+        _keyCheckMessage = error.toString();
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _checkingKey = false);
+      }
+    }
+  }
+
   String? _validateServerUrl(String? value) {
     final uri = Uri.tryParse(value?.trim() ?? '');
     if (uri == null ||
@@ -171,7 +248,7 @@ class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
 
   String? _validateAccessKey(String? value) {
     if ((value ?? '').trim().isEmpty) {
-      return 'Access Key \u4e0d\u80fd\u4e3a\u7a7a';
+      return '用户 Key 不能为空';
     }
     return null;
   }

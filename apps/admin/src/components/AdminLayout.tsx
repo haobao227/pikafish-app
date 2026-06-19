@@ -5,7 +5,7 @@ export type AdminPageKey = 'dashboard' | 'records' | 'keys' | 'permissions' | 's
 const navItems: Array<{ key: AdminPageKey; label: string; description: string }> = [
   { key: 'dashboard', label: '首页', description: '后台概览' },
   { key: 'records', label: '棋谱管理', description: '分类、上传和发布' },
-  { key: 'keys', label: '用户 Key', description: '后续接入' },
+  { key: 'keys', label: '用户 Key', description: '授权和权限' },
   { key: 'permissions', label: '权限设置', description: '后续接入' },
   { key: 'stats', label: '数据统计', description: '后续接入' }
 ];

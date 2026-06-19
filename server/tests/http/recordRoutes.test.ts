@@ -5,6 +5,9 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
+import { AccessKeyRepository } from '../../src/auth/accessKeyRepository.js';
+import { hashAccessKeySecret } from '../../src/auth/accessKeySecrets.js';
+import { AccessKeyService } from '../../src/auth/accessKeyService.js';
 import { createRecordRequestHandler } from '../../src/http/recordRoutes.js';
 import { OnlineRecordCatalog } from '../../src/records/onlineRecordCatalog.js';
 
@@ -14,8 +17,12 @@ describe('online record HTTP routes', () => {
 
   beforeEach(async () => {
     const root = await makeCatalogRoot();
+    const accessKeyService = new AccessKeyService({
+      repository: new AccessKeyRepository(await makeAccessKeyRoot())
+    });
     const recordHandler = createRecordRequestHandler({
-      accessKey: 'secret-key',
+      legacyAccessKey: 'secret-key',
+      accessKeyService,
       catalog: new OnlineRecordCatalog(root)
     });
     server = createServer(async (request, response) => {
@@ -73,7 +80,7 @@ describe('online record HTTP routes', () => {
         },
         {
           id: 'rec-locked',
-          locked: true
+          locked: false
         }
       ]
     });
@@ -102,8 +109,8 @@ describe('online record HTTP routes', () => {
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({
       ok: false,
-      code: 'unauthorized',
-      message: 'Unauthorized'
+      code: 'KEY_MISSING',
+      message: '用户 Key 不能为空'
     });
   });
 
@@ -133,12 +140,12 @@ describe('online record HTTP routes', () => {
     });
 
     const lockedResponse = await fetch(`${baseUrl}/api/records/records/rec-locked/download`, {
-      headers: { 'x-access-key': 'secret-key' }
+      headers: { 'x-user-key': 'pk_user_FREE' }
     });
     expect(lockedResponse.status).toBe(403);
     expect(await lockedResponse.json()).toMatchObject({
       ok: false,
-      code: 'record_locked'
+      code: 'ENTITLEMENT_REQUIRED'
     });
   });
 
@@ -229,6 +236,40 @@ async function makeCatalogRoot() {
       format: 'pikafish.pfc',
       record: { id: 'rec-wuliupao-001', title: '五六炮8进4变' }
     })
+  );
+  await writeFile(
+    join(root, 'pfc', 'rec-locked.pfc'),
+    JSON.stringify({
+      format: 'pikafish.pfc',
+      record: { id: 'rec-locked', title: '付费棋谱占位' }
+    })
+  );
+  return root;
+}
+
+async function makeAccessKeyRoot() {
+  const root = join(tmpdir(), `online-record-access-${Date.now()}-${Math.random()}`);
+  await mkdir(root, { recursive: true });
+  await writeFile(
+    join(root, 'access-keys.json'),
+    JSON.stringify({
+      version: 1,
+      keys: [
+        {
+          id: 'free-user',
+          label: '免费用户',
+          secretHash: hashAccessKeySecret('pk_user_FREE'),
+          status: 'active',
+          entitlements: ['records_free'],
+          expiresAt: null,
+          createdAt: '2026-06-19T00:00:00.000Z',
+          updatedAt: '2026-06-19T00:00:00.000Z',
+          lastUsedAt: null,
+          note: ''
+        }
+      ]
+    }),
+    'utf8'
   );
   return root;
 }

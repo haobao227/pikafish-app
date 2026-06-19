@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { AdminApi } from './api/adminApi';
 import { AdminLayout, type AdminPageKey } from './components/AdminLayout';
 import { clearAdminToken, loadAdminToken } from './auth/adminSession';
+import { AccessKeysPage } from './pages/AccessKeysPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
@@ -37,9 +38,7 @@ export function App() {
     <AdminLayout adminName={adminName || 'admin'} page={page} onPageChange={setPage} onLogout={logout}>
       {page === 'dashboard' && <DashboardPage api={api} />}
       {page === 'records' && <RecordsPage api={api} />}
-      {page === 'keys' && (
-        <PlaceholderPage title="用户 Key" description="这里会用于生成、禁用和查询用户访问 Key。" />
-      )}
+      {page === 'keys' && <AccessKeysPage api={api} />}
       {page === 'permissions' && (
         <PlaceholderPage title="权限设置" description="这里会用于维护用户购买状态和棋谱分类权限。" />
       )}

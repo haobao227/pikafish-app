@@ -329,6 +329,85 @@ h2 {
   align-items: start;
 }
 
+.keys-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.key-form,
+.key-list-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.entitlement-fieldset {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #d5dfdc;
+  border-radius: 8px;
+}
+
+.entitlement-fieldset legend {
+  padding: 0 6px;
+  font-weight: 800;
+}
+
+.checkbox-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  color: #32413d;
+}
+
+.checkbox-row input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.checkbox-row span {
+  display: grid;
+  gap: 3px;
+}
+
+.checkbox-row small,
+.table-note {
+  color: #65736f;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.secret-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid #afd8c8;
+  border-radius: 8px;
+  background: #edf8f4;
+}
+
+.secret-panel code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #0f4f3e;
+  font-weight: 800;
+}
+
+.key-table {
+  min-width: 960px;
+}
+
+.table-note {
+  display: block;
+  margin-top: 4px;
+}
+
 .category-panel,
 .source-panel {
   display: grid;
@@ -644,7 +723,12 @@ h2 {
   }
 
   .records-grid,
+  .keys-grid,
   .toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .secret-panel {
     grid-template-columns: 1fr;
   }
 }

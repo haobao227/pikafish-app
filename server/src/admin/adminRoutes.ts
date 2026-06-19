@@ -2,6 +2,9 @@ import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from 'node:
 
 import { z } from 'zod';
 
+import { AccessKeyRepository } from '../auth/accessKeyRepository.js';
+import { AccessKeyAdminService } from './accessKeys/accessKeyAdminService.js';
+import { createAccessKeyAdminRequestHandler } from './accessKeys/accessKeyAdminRoutes.js';
 import { AdminBodyError } from './adminBody.js';
 import { authenticateAdminRequest, type AdminHeaderReader } from './adminAuth.js';
 import { writeAdminError, writeAdminOk } from './adminResponse.js';
@@ -18,6 +21,11 @@ export interface AdminRequestHandlerOptions {
 
 export function createAdminRequestHandler(options: AdminRequestHandlerOptions) {
   const overviewService = new AdminOverviewService(options.outputRoot, options.adminDataRoot);
+  const accessKeyHandler = createAccessKeyAdminRequestHandler(
+    new AccessKeyAdminService({
+      repository: new AccessKeyRepository(options.adminDataRoot)
+    })
+  );
   const recordHandler = createRecordAdminRequestHandler(
     new RecordAdminService({
       importRoot: options.importRoot,
@@ -46,6 +54,10 @@ export function createAdminRequestHandler(options: AdminRequestHandlerOptions) {
 
       if (request.method === 'GET' && url.pathname === '/api/admin/overview') {
         writeAdminOk(response, { overview: await overviewService.getOverview() });
+        return true;
+      }
+
+      if (await accessKeyHandler(request, response)) {
         return true;
       }
 

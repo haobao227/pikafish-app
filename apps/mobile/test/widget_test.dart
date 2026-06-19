@@ -502,7 +502,7 @@ void main() {
   testWidgets('saves local engine source and performance settings', (
     WidgetTester tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(430, 900));
+    await tester.binding.setSurfaceSize(const Size(430, 1100));
     addTearDown(() async {
       await tester.binding.setSurfaceSize(null);
     });

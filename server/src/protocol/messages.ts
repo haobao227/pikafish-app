@@ -5,7 +5,8 @@ export const multiPvSchema = z.union([z.literal(1), z.literal(2), z.literal(3)])
 export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('hello'),
-    accessKey: z.string().min(1)
+    accessKey: z.string().min(1).optional(),
+    userKey: z.string().min(1).optional()
   }),
   z.object({
     type: z.literal('start_analysis'),
