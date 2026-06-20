@@ -371,6 +371,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       case AnalysisToolbarMenuAction.connectionDiagnostics:
         _openConnectionDiagnostics();
         break;
+      case AnalysisToolbarMenuAction.onlineRegistration:
+        _openSettings();
+        break;
       case AnalysisToolbarMenuAction.photoRecognition:
         _openPhotoRecognition();
         break;

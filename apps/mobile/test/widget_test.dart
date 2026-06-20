@@ -176,12 +176,14 @@ void main() {
     await tester.pumpWidget(const PikafishApp());
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u8fde\u63a5'));
+    await tester.tap(find.text('\u8054\u7f51\u6ce8\u518c'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('\u8bbe\u7f6e'), findsOneWidget);
+    expect(find.text('\u8054\u7f51\u6ce8\u518c'), findsWidgets);
     expect(find.byKey(const ValueKey('settings_server_url')), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings_access_key')), findsOneWidget);
+    expect(find.text('\u6821\u9a8c Key'), findsOneWidget);
     expect(find.text('\u4fdd\u5b58'), findsOneWidget);
   });
 
@@ -352,10 +354,17 @@ void main() {
 
     expect(find.text('\u8fde\u63a5'), findsOneWidget);
     expect(find.text('\u8fde\u63a5\u8bca\u65ad'), findsOneWidget);
+    expect(find.text('\u8054\u7f51\u6ce8\u518c'), findsOneWidget);
     expect(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f >'), findsOneWidget);
     expect(find.text('\u5c40\u9762 & \u68cb\u8c31 >'), findsOneWidget);
     expect(find.text('\u91cd\u65b0\u5f00\u59cb'), findsWidgets);
-    expect(find.text('Language'), findsOneWidget);
+    expect(
+      find.text('\u8fde\u63a5\u60ac\u6d6e\u5de5\u5177\u680f'),
+      findsNothing,
+    );
+    expect(find.text('\u6d4f\u89c8\u672c\u5c40'), findsNothing);
+    expect(find.text('Language'), findsNothing);
+    expect(find.text('\u5b66\u6821'), findsNothing);
   });
 
   testWidgets('opens toolbar submenu and reuses toolbar actions', (
@@ -948,7 +957,7 @@ void main() {
 
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u8fde\u63a5'));
+    await tester.tap(find.text('\u8054\u7f51\u6ce8\u518c'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u5355\u4e00\u6700\u4f73\u62db'));
     await tester.pump();
@@ -980,7 +989,7 @@ void main() {
 
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u8fde\u63a5'));
+    await tester.tap(find.text('\u8054\u7f51\u6ce8\u518c'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('settings_server_url')),
@@ -1035,7 +1044,7 @@ void main() {
 
       await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('\u8fde\u63a5'));
+      await tester.tap(find.text('\u8054\u7f51\u6ce8\u518c'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('settings_access_key')),

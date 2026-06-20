@@ -50,7 +50,7 @@ class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('\u8bbe\u7f6e'),
+        title: const Text('\u8054\u7f51\u6ce8\u518c'),
         actions: [
           TextButton(onPressed: _save, child: const Text('\u4fdd\u5b58')),
         ],
@@ -61,7 +61,7 @@ class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              const _SectionTitle(text: '\u670d\u52a1\u5668'),
+              const _SectionTitle(text: '\u8054\u7f51\u6ce8\u518c'),
               const SizedBox(height: 12),
               TextFormField(
                 key: const ValueKey('settings_server_url'),

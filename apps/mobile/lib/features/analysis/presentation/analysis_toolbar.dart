@@ -6,6 +6,7 @@ import '../../engine_play/domain/engine_play_settings.dart';
 enum AnalysisToolbarMenuAction {
   connectionSettings,
   connectionDiagnostics,
+  onlineRegistration,
   photoRecognition,
   settingsMenu,
   engineSettings,
@@ -186,10 +187,6 @@ class _SettingsMenuButton extends StatelessWidget {
               onSelected(AnalysisToolbarMenuAction.connectionDiagnostics),
           child: const Text('\u8fde\u63a5\u8bca\u65ad'),
         ),
-        _disabledItem(
-          Icons.control_camera,
-          '\u8fde\u63a5\u60ac\u6d6e\u5de5\u5177\u680f',
-        ),
         MenuItemButton(
           leadingIcon: const Icon(Icons.camera_alt_outlined),
           onPressed: () =>
@@ -359,15 +356,17 @@ class _SettingsMenuButton extends StatelessWidget {
               onSelected(AnalysisToolbarMenuAction.onlineSubscriptions),
           child: const Text('线上订阅'),
         ),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.app_registration),
+          onPressed: () =>
+              onSelected(AnalysisToolbarMenuAction.onlineRegistration),
+          child: const Text('\u8054\u7f51\u6ce8\u518c'),
+        ),
         _disabledItem(
           Icons.lightbulb_outline,
           '\u542f\u7528\u540e\u53f0\u601d\u8003',
         ),
-        _disabledItem(Icons.near_me_outlined, '\u6d4f\u89c8\u672c\u5c40'),
-        _disabledItem(Icons.app_registration, '\u8054\u7f51\u6ce8\u518c'),
         _disabledItem(Icons.info_outline, '\u5173\u4e8e'),
-        _disabledItem(Icons.language, 'Language'),
-        _disabledItem(Icons.school_outlined, '\u5b66\u6821'),
       ],
       builder: (context, controller, child) {
         return IconButton(
