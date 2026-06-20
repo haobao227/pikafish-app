@@ -158,10 +158,9 @@ class _MovePathListState extends State<_MovePathList> {
       if (!mounted || !_scrollController.hasClients) {
         return;
       }
-      final target = _targetOffsetFor(widget).clamp(
-        0.0,
-        _scrollController.position.maxScrollExtent,
-      );
+      final target = _targetOffsetFor(
+        widget,
+      ).clamp(0.0, _scrollController.position.maxScrollExtent);
       _scrollController.animateTo(
         target,
         duration: const Duration(milliseconds: 160),
@@ -249,48 +248,49 @@ class _BranchAndCommentPaneState extends State<_BranchAndCommentPane> {
 
   @override
   Widget build(BuildContext context) {
+    final showBranches = widget.branches.length > 1;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
-          child: Text('\u5206\u652f\u62db\u6cd5:'),
-        ),
-        SizedBox(
-          height: 84,
-          child: widget.branches.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('\u6682\u65e0\u5206\u652f\u62db\u6cd5'),
-                )
-              : ListView.builder(
-                  itemCount: widget.branches.length,
-                  itemBuilder: (context, index) {
-                    final node = widget.branches[index];
-                    final selected = node.id == widget.selectedBranchId;
-                    return _HighlightedRow(
-                      selected: selected,
-                      child: ListTile(
-                        dense: true,
-                        visualDensity: VisualDensity.compact,
-                        title: Text(node.moveText),
-                        onTap: () => widget.onSelectBranch(node.id),
-                      ),
-                    );
-                  },
-                ),
-        ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(12, 8, 12, 4),
-          child: Text('\u6ce8\u91ca(\u53ef\u7f16\u8f91)'),
+        if (showBranches) ...[
+          const Padding(
+            padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
+            child: Text('\u5206\u652f\u62db\u6cd5:'),
+          ),
+          SizedBox(
+            height: 84,
+            child: ListView.builder(
+              itemCount: widget.branches.length,
+              itemBuilder: (context, index) {
+                final node = widget.branches[index];
+                final selected = node.id == widget.selectedBranchId;
+                return _HighlightedRow(
+                  selected: selected,
+                  child: ListTile(
+                    dense: true,
+                    visualDensity: VisualDensity.compact,
+                    title: Text(node.moveText),
+                    onTap: () => widget.onSelectBranch(node.id),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+        Padding(
+          padding: EdgeInsets.fromLTRB(12, showBranches ? 8 : 0, 12, 4),
+          child: const Text('\u6ce8\u91ca(\u53ef\u7f16\u8f91)'),
         ),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: TextFormField(
+              key: const ValueKey('record_comment_field'),
               controller: _commentController,
-              minLines: 3,
-              maxLines: 4,
+              expands: true,
+              minLines: null,
+              maxLines: null,
               textAlignVertical: TextAlignVertical.top,
               onChanged: widget.onCommentChanged,
               decoration: const InputDecoration(

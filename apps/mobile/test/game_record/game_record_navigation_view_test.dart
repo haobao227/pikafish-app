@@ -70,6 +70,35 @@ void main() {
     expect(find.text(futureMoveLabel), findsOneWidget);
   });
 
+  testWidgets('hides branch pane when there is only one continuation', (
+    tester,
+  ) async {
+    var tree = GameRecordTree.initial(FenCodec.parse(startFen));
+    tree = tree.addMove('h2e2').addMove('h9g7');
+    tree = tree.goPrevious();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GameRecordNavigationView(
+            tree: tree,
+            onSelectNode: (_) {},
+            onSelectBranch: (_) {},
+            onCommentChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('\u5206\u652f\u62db\u6cd5:'), findsNothing);
+    expect(find.text('\u6682\u65e0\u5206\u652f\u62db\u6cd5'), findsNothing);
+    expect(find.text('\u6ce8\u91ca(\u53ef\u7f16\u8f91)'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('record_comment_field'))).height,
+      greaterThan(110),
+    );
+  });
+
   testWidgets('refreshes comment box when current node changes', (
     tester,
   ) async {
@@ -222,12 +251,12 @@ int _highlightedRowCount(WidgetTester tester) {
 }
 
 String _commentText(WidgetTester tester) {
-  return tester.widget<TextField>(find.byType(TextField)).controller?.text ?? '';
+  return tester.widget<TextField>(find.byType(TextField)).controller?.text ??
+      '';
 }
 
 GameRecordTree _linearTree({required int currentPly, required int totalPly}) {
-  const fen =
-      'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
+  const fen = 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
   final now = DateTime(2026, 6, 14, 12);
   final nodes = <String, GameNode>{};
   nodes['root'] = const GameNode(

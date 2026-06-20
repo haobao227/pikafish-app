@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 class AnalysisErrorBanner extends StatelessWidget {
-  const AnalysisErrorBanner({super.key, required this.message});
+  const AnalysisErrorBanner({super.key, required this.message, this.onDismiss});
 
   final String message;
+  final VoidCallback? onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +50,19 @@ class AnalysisErrorBanner extends StatelessWidget {
                 ],
               ),
             ),
+            if (onDismiss != null)
+              IconButton(
+                tooltip: '\u5173\u95ed\u5206\u6790\u9519\u8bef',
+                onPressed: onDismiss,
+                icon: const Icon(Icons.close),
+                color: theme.colorScheme.onErrorContainer,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 28,
+                  height: 28,
+                ),
+              ),
           ],
         ),
       ),

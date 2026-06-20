@@ -292,6 +292,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           onRecordGoPrevious: _goToPreviousPosition,
           onRecordGoNext: _goToNextPosition,
           onRecordGoLast: _goToLastRecordPosition,
+          onErrorDismissed: _analysisController.dismissError,
         ),
       ],
     );
@@ -580,6 +581,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     if (_analysisController.state.enabled) {
       _analysisController.stopAnalysis();
     }
+    _analysisController.dismissError();
 
     final startingPosition = FenCodec.parse(pikafishStartingFen);
     await _gameRecordController.resetTo(startingPosition);

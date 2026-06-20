@@ -25,6 +25,7 @@ class AnalysisPanel extends StatefulWidget {
     this.onRecordGoPrevious,
     this.onRecordGoNext,
     this.onRecordGoLast,
+    this.onErrorDismissed,
     this.compact = false,
   });
 
@@ -39,6 +40,7 @@ class AnalysisPanel extends StatefulWidget {
   final VoidCallback? onRecordGoPrevious;
   final VoidCallback? onRecordGoNext;
   final VoidCallback? onRecordGoLast;
+  final VoidCallback? onErrorDismissed;
   final bool compact;
 
   @override
@@ -75,7 +77,10 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
             AnalysisStatusBar(state: state, compact: compact),
             SizedBox(height: gap),
             if (state.errorText case final errorText?) ...[
-              AnalysisErrorBanner(message: errorText),
+              AnalysisErrorBanner(
+                message: errorText,
+                onDismiss: widget.onErrorDismissed,
+              ),
               SizedBox(height: gap),
             ],
             _AnalysisTabBar(

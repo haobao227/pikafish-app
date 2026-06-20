@@ -132,6 +132,13 @@ class AnalysisController extends ChangeNotifier {
     disable();
   }
 
+  void dismissError() {
+    if (_state.errorText == null) {
+      return;
+    }
+    _setState(_state.clearErrorText());
+  }
+
   void handleServerMessage(ServerMessage message) {
     switch (message) {
       case AnalysisStateMessage():

@@ -1053,6 +1053,31 @@ void main() {
     },
   );
 
+  testWidgets('new position dismisses a stale analysis error', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+
+    await tester.pumpWidget(PikafishApp(analysisClient: client));
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+    client.emit(
+      const AnalysisError(
+        code: 'AUTH_REQUIRED',
+        message: 'Unauthorized websocket client',
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('\u5206\u6790\u9519\u8bef'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('\u65b0\u5efa\u5c40\u9762'));
+    await tester.pump();
+
+    expect(find.text('\u5206\u6790\u9519\u8bef'), findsNothing);
+  });
+
   testWidgets('pushes a new fen after moving while analysis is active', (
     WidgetTester tester,
   ) async {

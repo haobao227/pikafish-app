@@ -57,6 +57,36 @@ void main() {
     expect(find.text('引擎连接断开'), findsOneWidget);
     expect(find.text('炮二平五'), findsOneWidget);
   });
+
+  testWidgets('dismisses analysis error from the banner close button', (
+    tester,
+  ) async {
+    var dismissed = false;
+    final state = AnalysisState.initial().copyWithAnalysisData(
+      enabled: true,
+      connection: AnalysisConnectionState.error,
+      depth: 12,
+      elapsedMs: 1200,
+      lines: [_line()],
+      errorText: '当前用户 Key 没有线上引擎分析权限，请检查 Key 或权限配置',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnalysisPanel(
+            state: state,
+            onErrorDismissed: () => dismissed = true,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('关闭分析错误'));
+
+    expect(dismissed, isTrue);
+  });
+
   testWidgets('shows only thinking and navigation tabs', (tester) async {
     final state = AnalysisState.initial().copyWithAnalysisData(
       enabled: true,
