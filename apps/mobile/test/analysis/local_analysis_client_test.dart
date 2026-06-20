@@ -139,6 +139,101 @@ void main() {
         expect(process.killed, isTrue);
       },
     );
+
+    test('starts silent ponder and activates it on ponder hit', () async {
+      final process = _FakeUciProcess();
+      final client = LocalAnalysisClient(
+        runtime: const _FakeRuntime(),
+        processStarter: (_, {required workingDirectory}) async => process,
+        settings: const LocalEngineAnalysisSettings(
+          threads: 1,
+          hashMb: 16,
+          moveTimeSeconds: 2,
+          maxDepth: 12,
+          ponder: true,
+        ),
+      );
+      addTearDown(client.close);
+
+      final messages = <ServerMessage>[];
+      final subscription = client.messages.listen(messages.add);
+      addTearDown(subscription.cancel);
+
+      final connectFuture = client.connect(
+        Uri.parse('local://pikafish'),
+        accessKey: '',
+      );
+      await pumpEventQueue();
+      process.emitStdout('uciok');
+      await pumpEventQueue();
+      process.emitStdout('readyok');
+      await connectFuture;
+
+      client.startPonder(fen: _blackTurnFen, multipv: 1);
+
+      expect(process.commands.sublist(6), [
+        'stop',
+        'setoption name MultiPV value 1',
+        'position fen $_blackTurnFen',
+        'go ponder',
+      ]);
+
+      process.emitStdout(
+        'info depth 8 multipv 1 score cp 20 nodes 500 nps 250 time 100 pv b7e7',
+      );
+      await pumpEventQueue();
+
+      expect(messages.whereType<AnalysisUpdate>(), isEmpty);
+
+      client.ponderHit(fen: _blackTurnFen);
+      await pumpEventQueue();
+
+      expect(process.commands.last, 'ponderhit');
+      expect(messages.whereType<AnalysisStateMessage>().single.active, isTrue);
+      expect(messages.whereType<AnalysisUpdate>().single.fen, _blackTurnFen);
+    });
+
+    test('stops silent ponder without emitting active analysis', () async {
+      final process = _FakeUciProcess();
+      final client = LocalAnalysisClient(
+        runtime: const _FakeRuntime(),
+        processStarter: (_, {required workingDirectory}) async => process,
+        settings: const LocalEngineAnalysisSettings(
+          threads: 1,
+          hashMb: 16,
+          moveTimeSeconds: 2,
+          maxDepth: 12,
+          ponder: true,
+        ),
+      );
+      addTearDown(client.close);
+
+      final messages = <ServerMessage>[];
+      final subscription = client.messages.listen(messages.add);
+      addTearDown(subscription.cancel);
+
+      final connectFuture = client.connect(
+        Uri.parse('local://pikafish'),
+        accessKey: '',
+      );
+      await pumpEventQueue();
+      process.emitStdout('uciok');
+      await pumpEventQueue();
+      process.emitStdout('readyok');
+      await connectFuture;
+
+      client.startPonder(fen: _blackTurnFen, multipv: 1);
+      client.stopPonder();
+
+      expect(process.commands.sublist(6), [
+        'stop',
+        'setoption name MultiPV value 1',
+        'position fen $_blackTurnFen',
+        'go ponder',
+        'stop',
+      ]);
+      expect(messages, isEmpty);
+    });
   });
 }
 

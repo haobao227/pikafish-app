@@ -21,6 +21,14 @@ abstract interface class AnalysisClient {
   Future<void> close();
 }
 
+abstract interface class PonderCapableAnalysisClient implements AnalysisClient {
+  void startPonder({required String fen, required int multipv});
+
+  void ponderHit({required String fen});
+
+  void stopPonder();
+}
+
 class AnalysisWsClient implements AnalysisClient {
   AnalysisWsClient({WebSocketChannelFactory? channelFactory})
     : _channelFactory = channelFactory ?? WebSocketChannel.connect;

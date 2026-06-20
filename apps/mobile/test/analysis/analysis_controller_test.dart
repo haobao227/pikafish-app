@@ -321,6 +321,33 @@ void main() {
         'multipv': 3,
       });
     });
+
+    test('routes ponder lifecycle to a ponder-capable client', () async {
+      final client = _FakePonderClient();
+      final controller = AnalysisController(client: client);
+      addTearDown(controller.dispose);
+
+      await controller.connect(Uri.parse('local://pikafish'), accessKey: '');
+
+      controller.startPonder(_fenB);
+
+      expect(client.commands.single, {
+        'type': 'start_ponder',
+        'fen': _fenB,
+        'multipv': 3,
+      });
+      expect(controller.state.enabled, isFalse);
+
+      controller.ponderHit(_fenB);
+
+      expect(client.commands.last, {'type': 'ponderhit', 'fen': _fenB});
+      expect(controller.state.enabled, isTrue);
+      expect(controller.state.currentFen, _fenB);
+
+      controller.stopPonder();
+
+      expect(client.commands.last, {'type': 'stop_ponder'});
+    });
   });
 
   group('AnalysisState', () {
@@ -467,5 +494,23 @@ class _FakeAnalysisClient implements AnalysisClient {
   Future<void> close() async {
     closed = true;
     await _messages.close();
+  }
+}
+
+class _FakePonderClient extends _FakeAnalysisClient
+    implements PonderCapableAnalysisClient {
+  @override
+  void startPonder({required String fen, required int multipv}) {
+    commands.add({'type': 'start_ponder', 'fen': fen, 'multipv': multipv});
+  }
+
+  @override
+  void ponderHit({required String fen}) {
+    commands.add({'type': 'ponderhit', 'fen': fen});
+  }
+
+  @override
+  void stopPonder() {
+    commands.add({'type': 'stop_ponder'});
   }
 }

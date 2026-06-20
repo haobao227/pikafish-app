@@ -863,6 +863,97 @@ void main() {
     expect(_currentBoard(tester).position.sideToMove, SideToMove.red);
   });
 
+  testWidgets('local engine ponder hits after the predicted player move', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakePonderAnalysisClient();
+    addTearDown(client.close);
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(
+      PikafishApp(localAnalysisClientFactory: (_) => client),
+    );
+    await _selectLocalEngineWithPonder(tester);
+
+    await tester.tap(
+      find.byTooltip('\u5f15\u64ce\u6301\u9ed1\uff08\u4e0b\u4e00\u6b65\uff09'),
+    );
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(7, 7)));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(4, 7)));
+    await tester.pump();
+
+    const blackTurnFen =
+        'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b';
+    client.emit(
+      _analysisUpdateFromLines([
+        ['b7e7', 'b0c2'],
+      ], fen: blackTurnFen),
+    );
+    await tester.pump();
+
+    expect(client.commands.last['type'], 'start_ponder');
+
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(1, 9)));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(2, 7)));
+    await tester.pump();
+
+    expect(client.commands.last, {
+      'type': 'ponderhit',
+      'fen': 'rnbakabnr/9/4c2c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN1C4/9/R1BAKABNR b',
+    });
+  });
+
+  testWidgets('local engine ponder miss stops and restarts analysis', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakePonderAnalysisClient();
+    addTearDown(client.close);
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(
+      PikafishApp(localAnalysisClientFactory: (_) => client),
+    );
+    await _selectLocalEngineWithPonder(tester);
+
+    await tester.tap(
+      find.byTooltip('\u5f15\u64ce\u6301\u9ed1\uff08\u4e0b\u4e00\u6b65\uff09'),
+    );
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(7, 7)));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(4, 7)));
+    await tester.pump();
+
+    const blackTurnFen =
+        'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b';
+    client.emit(
+      _analysisUpdateFromLines([
+        ['b7e7', 'b0c2'],
+      ], fen: blackTurnFen),
+    );
+    await tester.pump();
+
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(7, 9)));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(6, 7)));
+    await tester.pump();
+
+    expect(
+      client.commands.map((command) => command['type']).toList(),
+      containsAllInOrder(['start_ponder', 'stop_ponder', 'start_analysis']),
+    );
+    expect(client.commands.last['fen'], contains(' b'));
+  });
+
   testWidgets('starts and stops remote analysis from the app bar', (
     WidgetTester tester,
   ) async {
@@ -1340,6 +1431,22 @@ Future<void> _pumpUntil(WidgetTester tester, bool Function() condition) async {
   }
 }
 
+Future<void> _selectLocalEngineWithPonder(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('\u8bbe\u7f6e >'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('\u5f15\u64ce\u5207\u6362'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('\u672c\u5730\u5f15\u64ce'));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(const ValueKey('local_engine_ponder')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('local_engine_ponder')));
+  await tester.tap(find.text('\u4fdd\u5b58\u8bbe\u7f6e'));
+  await tester.pumpAndSettle();
+}
+
 class _FakeAnalysisClient implements AnalysisClient {
   _FakeAnalysisClient({this.connectError});
 
@@ -1389,6 +1496,24 @@ class _FakeAnalysisClient implements AnalysisClient {
       return;
     }
     await _messages.close();
+  }
+}
+
+class _FakePonderAnalysisClient extends _FakeAnalysisClient
+    implements PonderCapableAnalysisClient {
+  @override
+  void startPonder({required String fen, required int multipv}) {
+    commands.add({'type': 'start_ponder', 'fen': fen, 'multipv': multipv});
+  }
+
+  @override
+  void ponderHit({required String fen}) {
+    commands.add({'type': 'ponderhit', 'fen': fen});
+  }
+
+  @override
+  void stopPonder() {
+    commands.add({'type': 'stop_ponder'});
   }
 }
 

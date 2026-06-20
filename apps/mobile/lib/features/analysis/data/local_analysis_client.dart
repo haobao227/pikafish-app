@@ -25,7 +25,7 @@ class LocalEngineAnalysisSettings {
   final Duration startupTimeout;
 }
 
-class LocalAnalysisClient implements AnalysisClient {
+class LocalAnalysisClient implements PonderCapableAnalysisClient {
   LocalAnalysisClient({
     required this.runtime,
     required this.settings,
@@ -46,6 +46,8 @@ class LocalAnalysisClient implements AnalysisClient {
   _AnalysisAggregator? _aggregator;
   var _closed = false;
   var _connected = false;
+  var _pondering = false;
+  var _ponderHit = false;
 
   @override
   Stream<ServerMessage> get messages => _messagesController.stream;
@@ -113,9 +115,54 @@ class LocalAnalysisClient implements AnalysisClient {
     }
     _writeLine('stop');
     _aggregator = null;
+    _pondering = false;
+    _ponderHit = false;
     _messagesController.add(
       AnalysisStateMessage(active: false, multipv: null, fen: null),
     );
+  }
+
+  @override
+  void startPonder({required String fen, required int multipv}) {
+    _ensureConnected();
+    _pondering = true;
+    _ponderHit = false;
+    _aggregator = _AnalysisAggregator(fen: fen, multipv: multipv);
+    _writeLine('stop');
+    _writeLine('setoption name MultiPV value $multipv');
+    _writeLine('position fen $fen');
+    _writeLine('go ponder');
+  }
+
+  @override
+  void ponderHit({required String fen}) {
+    _ensureConnected();
+    if (!_pondering || _aggregator == null) {
+      return;
+    }
+    _ponderHit = true;
+    _writeLine('ponderhit');
+    _messagesController.add(
+      AnalysisStateMessage(
+        active: true,
+        fen: fen,
+        multipv: _aggregator?.multipv,
+      ),
+    );
+    if (_aggregator case final aggregator? when aggregator.hasLines) {
+      _messagesController.add(aggregator.snapshot());
+    }
+  }
+
+  @override
+  void stopPonder() {
+    if (!_connected || _process == null || !_pondering) {
+      return;
+    }
+    _writeLine('stop');
+    _aggregator = null;
+    _pondering = false;
+    _ponderHit = false;
   }
 
   @override
@@ -157,6 +204,8 @@ class LocalAnalysisClient implements AnalysisClient {
   }
 
   void _startSearch({required String fen, required int multipv}) {
+    _pondering = false;
+    _ponderHit = false;
     _aggregator = _AnalysisAggregator(fen: fen, multipv: multipv);
     _writeLine('stop');
     _writeLine('setoption name MultiPV value $multipv');
@@ -198,6 +247,9 @@ class LocalAnalysisClient implements AnalysisClient {
     }
 
     aggregator.accept(info);
+    if (_pondering && !_ponderHit) {
+      return;
+    }
     _messagesController.add(aggregator.snapshot());
   }
 
@@ -260,6 +312,8 @@ class _AnalysisAggregator {
   int? _nodes;
   int? _nps;
   int? _elapsedMs;
+
+  bool get hasLines => _latestLines.isNotEmpty;
 
   void accept(ParsedUciInfoLine info) {
     if (info.depth case final depth?) {

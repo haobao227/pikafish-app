@@ -132,6 +132,47 @@ class AnalysisController extends ChangeNotifier {
     disable();
   }
 
+  bool get canPonder => _client is PonderCapableAnalysisClient;
+
+  void startPonder(String fen) {
+    final client = _client;
+    if (client is! PonderCapableAnalysisClient) {
+      return;
+    }
+    client.startPonder(fen: fen, multipv: _state.multipv);
+    _setState(
+      _state.clearAnalysisData(
+        enabled: false,
+        connection: AnalysisConnectionState.ready,
+      ),
+    );
+  }
+
+  void ponderHit(String fen) {
+    final client = _client;
+    if (client is! PonderCapableAnalysisClient) {
+      return;
+    }
+    client.ponderHit(fen: fen);
+    _setState(
+      _state
+          .copyWith(
+            enabled: true,
+            connection: AnalysisConnectionState.analyzing,
+            currentFen: fen,
+            scoreHistory: const [],
+          )
+          .clearErrorText(),
+    );
+  }
+
+  void stopPonder() {
+    final client = _client;
+    if (client is PonderCapableAnalysisClient) {
+      client.stopPonder();
+    }
+  }
+
   void dismissError() {
     if (_state.errorText == null) {
       return;

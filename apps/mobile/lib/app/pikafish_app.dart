@@ -137,6 +137,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   Directory? _ownedRecordRoot;
   Timer? _recordPlaybackTimer;
   String? _lastEngineMoveFen;
+  String? _pendingPonderMoveUci;
   var _showLocalFallbackAction = false;
   var _recordPlaybackActive = false;
 
@@ -506,6 +507,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   }
 
   void _setEnginePlaySide(EnginePlaySide side) {
+    _cancelPendingPonder();
     setState(() {
       _enginePlaySide = _enginePlaySide == side ? null : side;
       _lastEngineMoveFen = null;
@@ -581,6 +583,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
   Future<void> _resetPositionAsync() async {
     _stopRecordPlayback();
+    _cancelPendingPonder();
     if (_analysisController.state.enabled) {
       _analysisController.stopAnalysis();
     }
@@ -604,6 +607,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
   Future<void> _toggleAnalysis() async {
     if (_analysisController.state.enabled) {
+      _cancelPendingPonder();
       _analysisController.stopAnalysis();
       return;
     }
@@ -1065,6 +1069,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       _lastEngineMoveFen = null;
     });
 
+    if (updateAnalysis && _resolvePendingPonder(uci, nextFen)) {
+      return;
+    }
     if (updateAnalysis && _analysisController.state.enabled) {
       _analysisController.updatePosition(nextFen);
     }
@@ -1074,6 +1081,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   }
 
   void _afterRecordPositionChanged({bool updateAnalysis = true}) {
+    _cancelPendingPonder();
     final nextPosition = _gameRecordController.state.currentPosition;
     final currentMove = _gameRecordController.state.currentNode.parsedMove;
     final nextFen = FenCodec.write(nextPosition);
@@ -1099,6 +1107,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     bool updateAnalysis = true,
   }) {
     _stopRecordPlayback();
+    _cancelPendingPonder();
     _gameRecordController.replaceCurrent(
       GameRecordTree.initial(position).record,
     );
@@ -1205,12 +1214,17 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       return false;
     }
 
+    final shouldStartPonder = _shouldStartLocalPonder(bestLine);
     final applied = _applyCandidateUciMove(
       bestLine.pv.first,
       allowEngineSide: true,
+      updateAnalysis: !shouldStartPonder,
     );
     if (applied) {
       _lastEngineMoveFen = currentFen;
+      if (shouldStartPonder && !_startPonderAfterEngineMove(bestLine)) {
+        _analysisController.updatePosition(FenCodec.write(_position));
+      }
     }
     return applied;
   }
@@ -1226,7 +1240,11 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     return sorted.isEmpty ? null : sorted.first;
   }
 
-  bool _applyCandidateUciMove(String uci, {required bool allowEngineSide}) {
+  bool _applyCandidateUciMove(
+    String uci, {
+    required bool allowEngineSide,
+    bool updateAnalysis = true,
+  }) {
     try {
       final move = UciMove.parse(uci);
       final piece = _position.pieceAt(move.from.file, move.from.rank);
@@ -1234,11 +1252,80 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           !MoveRules.isLegalMove(_position, move.from, move.to)) {
         return false;
       }
-      _recordMove(move.from, move.to);
+      _recordMove(move.from, move.to, updateAnalysis: updateAnalysis);
       return true;
     } on FormatException {
       return false;
     }
+  }
+
+  bool _shouldStartLocalPonder(MoveLine bestLine) {
+    return _settings.analysisSource == AnalysisSource.local &&
+        _settings.localPonder &&
+        _analysisController.canPonder &&
+        _enginePlaySide != null &&
+        bestLine.pv.length > 1;
+  }
+
+  bool _startPonderAfterEngineMove(MoveLine bestLine) {
+    if (!_shouldStartLocalPonder(bestLine)) {
+      return false;
+    }
+
+    try {
+      final predictedUci = bestLine.pv[1];
+      final predictedMove = UciMove.parse(predictedUci);
+      final piece = _position.pieceAt(
+        predictedMove.from.file,
+        predictedMove.from.rank,
+      );
+      if (!_canSelect(piece, allowEngineSide: false) ||
+          !MoveRules.isLegalMove(
+            _position,
+            predictedMove.from,
+            predictedMove.to,
+          )) {
+        return false;
+      }
+
+      final predictedPosition = _position.movePiece(
+        predictedMove.from,
+        predictedMove.to,
+      );
+      _pendingPonderMoveUci = predictedUci;
+      _analysisController.startPonder(FenCodec.write(predictedPosition));
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  bool _resolvePendingPonder(String actualMoveUci, String actualFen) {
+    final pendingMoveUci = _pendingPonderMoveUci;
+    if (pendingMoveUci == null) {
+      return false;
+    }
+
+    _pendingPonderMoveUci = null;
+    if (actualMoveUci == pendingMoveUci &&
+        _settings.analysisSource == AnalysisSource.local &&
+        _settings.localPonder &&
+        _analysisController.canPonder &&
+        _isEngineTurn) {
+      _analysisController.ponderHit(actualFen);
+      return true;
+    }
+
+    _analysisController.stopPonder();
+    return false;
+  }
+
+  void _cancelPendingPonder() {
+    if (_pendingPonderMoveUci == null) {
+      return;
+    }
+    _pendingPonderMoveUci = null;
+    _analysisController.stopPonder();
   }
 
   Future<void> _ensureEngineAnalysis() async {
