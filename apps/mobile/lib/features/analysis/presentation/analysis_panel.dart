@@ -123,6 +123,11 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
 
 enum _AnalysisPanelTab { thinking, book, navigation, trend, time }
 
+const _visibleAnalysisPanelTabs = [
+  _AnalysisPanelTab.thinking,
+  _AnalysisPanelTab.navigation,
+];
+
 extension on _AnalysisPanelTab {
   String get label {
     return switch (this) {
@@ -153,10 +158,10 @@ class _AnalysisTabBar extends StatelessWidget {
         height: 44,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          itemCount: _AnalysisPanelTab.values.length,
+          itemCount: _visibleAnalysisPanelTabs.length,
           separatorBuilder: (context, index) => const SizedBox(width: 6),
           itemBuilder: (context, index) {
-            final tab = _AnalysisPanelTab.values[index];
+            final tab = _visibleAnalysisPanelTabs[index];
             return _DenseAnalysisTab(
               label: tab.label,
               selected: selected == tab,
@@ -171,7 +176,7 @@ class _AnalysisTabBar extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        for (final tab in _AnalysisPanelTab.values)
+        for (final tab in _visibleAnalysisPanelTabs)
           ChoiceChip(
             label: Text(tab.label),
             selected: selected == tab,

@@ -109,7 +109,7 @@ describe('WebSocketGateway', () => {
       type: 'analysis_error',
       code: 'AUTH_REQUIRED',
       retryable: false,
-      message: expect.stringMatching(/unauthorized/i)
+      message: '当前用户 Key 没有线上引擎分析权限，请检查 Key 或权限配置'
     });
     await expect(waitForClose(socket)).resolves.toBeGreaterThanOrEqual(1000);
   });
@@ -123,7 +123,7 @@ describe('WebSocketGateway', () => {
       type: 'analysis_error',
       code: 'AUTH_REQUIRED',
       retryable: false,
-      message: expect.stringMatching(/unauthorized/i)
+      message: '当前用户 Key 没有线上引擎分析权限，请检查 Key 或权限配置'
     });
     await expect(waitForClose(socket)).resolves.toBeGreaterThanOrEqual(1000);
     expect(manager.sessions[0]?.starts).toEqual([]);

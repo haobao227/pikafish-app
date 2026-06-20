@@ -245,6 +245,13 @@ function parseJson(data: WebSocket.RawData): { ok: true; value: unknown } | { ok
 }
 
 function sendUnauthorizedAndClose(socket: WebSocket): void {
-  send(socket, analysisErrorMessage('AUTH_REQUIRED', 'Unauthorized websocket client', false));
+  send(
+    socket,
+    analysisErrorMessage(
+      'AUTH_REQUIRED',
+      '当前用户 Key 没有线上引擎分析权限，请检查 Key 或权限配置',
+      false
+    )
+  );
   socket.close(1008, 'Unauthorized');
 }

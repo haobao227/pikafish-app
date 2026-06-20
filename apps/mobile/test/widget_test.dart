@@ -104,10 +104,10 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(ChoiceChip), findsNothing);
     expect(find.text('\u601d\u8003'), findsOneWidget);
-    expect(find.text('\u5f00\u5c40\u5e93'), findsOneWidget);
     expect(find.text('\u5bfc\u822a'), findsOneWidget);
-    expect(find.text('\u8d8b\u52bf\u56fe'), findsOneWidget);
-    expect(find.text('\u7528\u65f6'), findsOneWidget);
+    expect(find.text('\u5f00\u5c40\u5e93'), findsNothing);
+    expect(find.text('\u8d8b\u52bf\u56fe'), findsNothing);
+    expect(find.text('\u7528\u65f6'), findsNothing);
   });
 
   testWidgets('keeps the main screen usable on small phones', (
@@ -161,7 +161,8 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(ChoiceChip), findsNothing);
     expect(find.text('\u601d\u8003'), findsOneWidget);
-    expect(find.text('\u5f00\u5c40\u5e93'), findsOneWidget);
+    expect(find.text('\u5bfc\u822a'), findsOneWidget);
+    expect(find.text('\u5f00\u5c40\u5e93'), findsNothing);
   });
 
   testWidgets('keeps settings usable on small phones', (
@@ -1004,6 +1005,53 @@ void main() {
     expect(client.connectedAccessKey, 'server-key');
     expect(client.commands.single['multipv'], 3);
   });
+
+  testWidgets(
+    'reconnects online analysis with a saved user key after auth error',
+    (WidgetTester tester) async {
+      final client = _FakeAnalysisClient();
+      addTearDown(client.close);
+
+      await tester.pumpWidget(
+        PikafishApp(
+          analysisClient: client,
+          serverUrl: 'ws://10.0.2.2:8787',
+          accessKey: 'old-key',
+        ),
+      );
+
+      await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+      await tester.pump();
+      client.emit(
+        const AnalysisError(
+          code: 'AUTH_REQUIRED',
+          message: 'Unauthorized websocket client',
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('当前用户 Key 没有线上引擎分析权限，请检查 Key 或权限配置'), findsOneWidget);
+      expect(find.byTooltip('\u5f00\u59cb\u5206\u6790'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('\u8fde\u63a5'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('settings_access_key')),
+        'new-online-key',
+      );
+      await tester.tap(find.text('\u4fdd\u5b58'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+      await tester.pump();
+
+      expect(client.connectAttempts, hasLength(2));
+      expect(client.connectedAccessKey, 'new-online-key');
+      expect(client.commands, hasLength(2));
+    },
+  );
 
   testWidgets('pushes a new fen after moving while analysis is active', (
     WidgetTester tester,

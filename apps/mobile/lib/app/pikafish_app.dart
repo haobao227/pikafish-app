@@ -1283,7 +1283,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           return;
         }
 
-        await _useAnalysisSource(AnalysisSource.online);
+        await _useAnalysisSource(AnalysisSource.online, force: true);
         await _analysisController.connect(uri, accessKey: _settings.accessKey);
       }
       if (!mounted) {
@@ -1349,7 +1349,10 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       return;
     }
 
-    await _analysisController.useClient(_createAnalysisClient(source));
+    await _analysisController.useClient(
+      _createAnalysisClient(source),
+      force: force,
+    );
     _activeAnalysisSource = source;
   }
 

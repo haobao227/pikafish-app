@@ -234,6 +234,24 @@ void main() {
       expect(controller.state.lines, isEmpty);
     });
 
+    test('localizes auth errors and allows analysis to restart', () {
+      final controller = AnalysisController();
+      addTearDown(controller.dispose);
+
+      controller.enable(_fenA);
+      controller.handleServerMessage(
+        const AnalysisError(
+          code: 'AUTH_REQUIRED',
+          message: 'Unauthorized websocket client',
+        ),
+      );
+
+      expect(controller.state.enabled, isFalse);
+      expect(controller.state.connection, AnalysisConnectionState.error);
+      expect(controller.state.currentFen, _fenA);
+      expect(controller.state.errorText, '当前用户 Key 没有线上引擎分析权限，请检查 Key 或权限配置');
+    });
+
     test('connects to a client and sends analysis commands', () async {
       final client = _FakeAnalysisClient();
       final controller = AnalysisController(client: client);

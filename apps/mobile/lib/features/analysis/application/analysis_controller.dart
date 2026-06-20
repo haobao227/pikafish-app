@@ -19,8 +19,8 @@ class AnalysisController extends ChangeNotifier {
 
   AnalysisState get state => _state;
 
-  Future<void> useClient(AnalysisClient client) async {
-    if (identical(_client, client)) {
+  Future<void> useClient(AnalysisClient client, {bool force = false}) async {
+    if (identical(_client, client) && !force) {
       return;
     }
 
@@ -32,7 +32,9 @@ class AnalysisController extends ChangeNotifier {
     if (cancelPreviousSubscription != null) {
       unawaited(cancelPreviousSubscription.catchError((Object _) {}));
     }
-    unawaited(previousClient.close().catchError((Object _) {}));
+    if (!identical(previousClient, client)) {
+      unawaited(previousClient.close().catchError((Object _) {}));
+    }
     _client = client;
     _setState(
       _state.copyWith(
@@ -137,10 +139,15 @@ class AnalysisController extends ChangeNotifier {
       case AnalysisUpdate():
         _handleAnalysisUpdate(message);
       case AnalysisError():
+        final isAuthError = _isAuthError(message);
+        if (isAuthError) {
+          _connected = false;
+        }
         _setState(
           _state.copyWith(
+            enabled: isAuthError ? false : _state.enabled,
             connection: AnalysisConnectionState.error,
-            errorText: message.message,
+            errorText: _friendlyAnalysisErrorMessage(message),
           ),
         );
       case AnalysisQueued():
@@ -246,9 +253,30 @@ class AnalysisController extends ChangeNotifier {
     _setState(
       _state.copyWith(
         connection: AnalysisConnectionState.error,
-        errorText: error.toString(),
+        errorText: _friendlyClientErrorMessage(error),
       ),
     );
+  }
+
+  static bool _isAuthError(AnalysisError message) {
+    return message.code == 'AUTH_REQUIRED' ||
+        message.message == 'Unauthorized websocket client';
+  }
+
+  static String _friendlyAnalysisErrorMessage(AnalysisError message) {
+    if (_isAuthError(message)) {
+      return '当前用户 Key 没有线上引擎分析权限，请检查 Key 或权限配置';
+    }
+    return message.message;
+  }
+
+  static String _friendlyClientErrorMessage(Object error) {
+    final message = error.toString();
+    if (message.contains('Unauthorized websocket client') ||
+        message.contains('AUTH_REQUIRED')) {
+      return '当前用户 Key 没有线上引擎分析权限，请检查 Key 或权限配置';
+    }
+    return message;
   }
 
   void _setState(AnalysisState nextState) {
