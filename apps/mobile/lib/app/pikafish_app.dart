@@ -587,6 +587,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     if (_analysisController.state.enabled) {
       _analysisController.stopAnalysis();
     }
+    _analysisController.disable();
     _analysisController.dismissError();
 
     final startingPosition = FenCodec.parse(pikafishStartingFen);
@@ -1619,7 +1620,10 @@ class _StackedAnalysisLayout extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(padding: const EdgeInsets.fromLTRB(2, 4, 2, 4), child: board),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: board,
+          ),
           panel,
         ],
       ),

@@ -176,8 +176,8 @@ void main() {
     final boardRect = tester.getRect(find.byType(BoardView));
 
     expect(tester.takeException(), isNull);
-    expect(boardRect.left, lessThanOrEqualTo(4));
-    expect(430 - boardRect.right, lessThanOrEqualTo(4));
+    expect(boardRect.left, lessThanOrEqualTo(1));
+    expect(430 - boardRect.right, lessThanOrEqualTo(1));
   });
 
   testWidgets('uses dense analysis tabs on small phones', (
@@ -260,8 +260,8 @@ void main() {
     final boardRect = tester.getRect(find.byType(BoardView));
 
     expect(appBar.actions, isNull);
-    expect(boardRect.left, lessThanOrEqualTo(4));
-    expect(430 - boardRect.right, lessThanOrEqualTo(4));
+    expect(boardRect.left, lessThanOrEqualTo(1));
+    expect(430 - boardRect.right, lessThanOrEqualTo(1));
     expect(
       find.text(
         '\u9009\u4e2d\u68cb\u5b50\u540e,\u70b9\u51fb\u4e0b\u65b9\u68cb\u76d2,\u53ef\u4ee5\u79fb\u9664\u8be5\u68cb\u5b50\u3002',
@@ -682,6 +682,10 @@ void main() {
     await tester.pumpWidget(PikafishApp(analysisClient: client));
     await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
     await tester.pump();
+    client.emit(_analysisUpdate(['h2e2']));
+    await tester.pump();
+    expect(find.textContaining('\u6df1\u5ea6: 12'), findsWidgets);
+
     await tester.tapAt(_boardPoint(tester, const BoardSquare(7, 7)));
     await tester.pump();
     await tester.tapAt(_boardPoint(tester, const BoardSquare(4, 7)));
@@ -698,6 +702,8 @@ void main() {
     expect(boardView.position.pieceAt(4, 6)?.role, PieceRole.pawn);
     expect(boardView.position.pieceAt(4, 7), isNull);
     expect(client.commands.last, {'type': 'stop_analysis'});
+    expect(find.textContaining('\u6df1\u5ea6: 12'), findsNothing);
+    expect(find.text('\u6682\u65e0\u5206\u6790'), findsOneWidget);
   });
 
   testWidgets('previous and next navigate move history and update analysis', (
