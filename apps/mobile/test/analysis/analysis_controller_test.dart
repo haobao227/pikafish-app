@@ -278,6 +278,28 @@ void main() {
       expect(controller.state.enabled, isFalse);
     });
 
+    test('stopAnalysis keeps the latest analysis data visible', () {
+      final client = _FakeAnalysisClient();
+      final controller = AnalysisController(client: client);
+      addTearDown(controller.dispose);
+
+      controller.handleServerMessage(_updateWithMetrics(_fenA));
+
+      controller.stopAnalysis();
+
+      expect(client.commands.last, {'type': 'stop_analysis'});
+      expect(controller.state.enabled, isFalse);
+      expect(controller.state.connection, AnalysisConnectionState.ready);
+      expect(controller.state.currentFen, _fenA);
+      expect(controller.state.depth, 18);
+      expect(controller.state.elapsedMs, 1250);
+      expect(controller.state.nodes, 32000);
+      expect(controller.state.nps, 25600);
+      expect(controller.state.lines, hasLength(1));
+      expect(controller.state.lines.single.pvCn, [_moveCn]);
+      expect(controller.state.errorText, isNull);
+    });
+
     test('subscribes to client messages after connecting', () async {
       final client = _FakeAnalysisClient();
       final controller = AnalysisController(client: client);

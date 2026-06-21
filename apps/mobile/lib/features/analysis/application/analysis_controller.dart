@@ -64,7 +64,20 @@ class AnalysisController extends ChangeNotifier {
     );
   }
 
-  void disable() {
+  void disable({bool keepAnalysisData = false}) {
+    if (keepAnalysisData) {
+      _setState(
+        _state.copyWith(
+          enabled: false,
+          connection: AnalysisConnectionState.ready,
+          queuePosition: null,
+          queueMax: null,
+          errorText: null,
+        ),
+      );
+      return;
+    }
+
     _setState(
       _state.clearAnalysisData(
         enabled: false,
@@ -129,7 +142,7 @@ class AnalysisController extends ChangeNotifier {
 
   void stopAnalysis() {
     _client.stopAnalysis();
-    disable();
+    disable(keepAnalysisData: true);
   }
 
   bool get canPonder => _client is PonderCapableAnalysisClient;
