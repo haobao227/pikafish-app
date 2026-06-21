@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../board/domain/board_theme.dart';
 import '../../engine_play/domain/engine_play_settings.dart';
+
+const _toolbarButtonSize = 40.0;
+const _toolbarIconSize = 30.0;
+const _toolbarSelectedGray = Color(0xFFD6D6D6);
+const _toolbarSelectedBlue = Color(0xFF8785E9);
+const _toolbarSelectedBorder = Color(0xFFB9B9B9);
 
 enum AnalysisToolbarMenuAction {
   connectionSettings,
@@ -92,53 +99,63 @@ class AnalysisToolbar extends StatelessWidget {
             onBoardThemeSelected: onBoardThemeSelected,
           ),
           _ToolbarIconButton(
+            buttonKey: 'toolbar_new_position',
             tooltip: '\u65b0\u5efa\u5c40\u9762',
-            icon: Icons.note_add_outlined,
+            assetName: 'new_position',
             onPressed: onResetPosition,
           ),
           _ColorToolButton(
+            buttonKey: 'toolbar_engine_red',
             tooltip: '\u5f15\u64ce\u6301\u7ea2\uff08\u4e0b\u4e00\u6b65\uff09',
-            color: const Color(0xFFFF2A2A),
+            assetName: 'engine_red',
             selected: enginePlaySide == EnginePlaySide.red,
             onPressed: () => onEnginePlaySideChanged(EnginePlaySide.red),
           ),
           _ColorToolButton(
+            buttonKey: 'toolbar_engine_black',
             tooltip: '\u5f15\u64ce\u6301\u9ed1\uff08\u4e0b\u4e00\u6b65\uff09',
-            color: const Color(0xFF2B2B2B),
+            assetName: 'engine_black',
             selected: enginePlaySide == EnginePlaySide.black,
             onPressed: () => onEnginePlaySideChanged(EnginePlaySide.black),
           ),
           _ToolbarIconButton(
+            buttonKey: 'toolbar_analysis',
             tooltip: analysisEnabled
                 ? '\u505c\u6b62\u5206\u6790'
                 : '\u5f00\u59cb\u5206\u6790',
-            icon: Icons.search,
+            assetName: 'analysis',
             selected: analysisEnabled,
+            selectedColor: _toolbarSelectedBlue,
             onPressed: isConnecting ? null : onToggleAnalysis,
           ),
           _ToolbarIconButton(
+            buttonKey: 'toolbar_previous',
             tooltip: '\u4e0a\u4e00\u6b65',
-            icon: Icons.chevron_left,
+            assetName: 'previous',
             onPressed: canGoBack ? onPrevious : null,
           ),
           _ToolbarIconButton(
+            buttonKey: 'toolbar_next',
             tooltip: '\u4e0b\u4e00\u6b65',
-            icon: Icons.chevron_right,
+            assetName: 'next',
             onPressed: canGoForward ? onNext : null,
           ),
           _ToolbarIconButton(
+            buttonKey: 'toolbar_quick_move',
             tooltip: '\u5feb\u901f\u51fa\u62db',
-            icon: Icons.flash_on,
+            assetName: 'fast_move',
             onPressed: onQuickMove,
           ),
           _ToolbarIconButton(
+            buttonKey: 'toolbar_variation',
             tooltip: '\u53d8\u62db',
-            icon: Icons.call_split,
+            assetName: 'variation',
             onPressed: onVariationMove,
           ),
           _ToolbarIconButton(
+            buttonKey: 'toolbar_flip_board',
             tooltip: '\u6362\u4f4d\u7f6e',
-            icon: Icons.swap_vert,
+            assetName: 'flip_board',
             selected: boardFlipped,
             onPressed: onToggleBoardSide,
           ),
@@ -369,16 +386,23 @@ class _SettingsMenuButton extends StatelessWidget {
         _disabledItem(Icons.info_outline, '\u5173\u4e8e'),
       ],
       builder: (context, controller, child) {
-        return IconButton(
-          tooltip: '\u8bbe\u7f6e',
-          icon: const Icon(Icons.menu),
-          onPressed: () {
-            if (controller.isOpen) {
-              controller.close();
-            } else {
-              controller.open();
-            }
-          },
+        return Tooltip(
+          message: '\u8bbe\u7f6e',
+          child: InkWell(
+            key: const ValueKey('toolbar_menu'),
+            borderRadius: BorderRadius.circular(4),
+            onTap: () {
+              if (controller.isOpen) {
+                controller.close();
+              } else {
+                controller.open();
+              }
+            },
+            child: const SizedBox.square(
+              dimension: _toolbarButtonSize,
+              child: Center(child: _ToolbarSvgIcon('menu')),
+            ),
+          ),
         );
       },
     );
@@ -414,35 +438,47 @@ class _MenuColorIcon extends StatelessWidget {
 class _ToolbarIconButton extends StatelessWidget {
   const _ToolbarIconButton({
     required this.tooltip,
-    required this.icon,
+    required this.assetName,
     required this.onPressed,
+    required this.buttonKey,
     this.selected = false,
+    this.selectedColor = _toolbarSelectedGray,
   });
 
   final String tooltip;
-  final IconData icon;
+  final String assetName;
   final VoidCallback? onPressed;
+  final String buttonKey;
   final bool selected;
+  final Color selectedColor;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 1),
-      child: IconButton(
-        tooltip: tooltip,
-        visualDensity: VisualDensity.compact,
-        constraints: const BoxConstraints.tightFor(width: 40, height: 40),
-        style: IconButton.styleFrom(
-          backgroundColor: selected ? theme.colorScheme.primaryContainer : null,
-          foregroundColor: selected
-              ? theme.colorScheme.onPrimaryContainer
-              : null,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      child: Tooltip(
+        message: tooltip,
+        child: InkWell(
+          key: ValueKey(buttonKey),
+          borderRadius: BorderRadius.circular(4),
+          onTap: onPressed,
+          child: Opacity(
+            opacity: onPressed == null ? 0.42 : 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: selected ? selectedColor : Colors.transparent,
+                borderRadius: BorderRadius.circular(4),
+                border: selected
+                    ? Border.all(color: _toolbarSelectedBorder)
+                    : null,
+              ),
+              child: SizedBox.square(
+                dimension: _toolbarButtonSize,
+                child: Center(child: _ToolbarSvgIcon(assetName)),
+              ),
+            ),
+          ),
         ),
-        icon: Icon(icon),
-        onPressed: onPressed,
       ),
     );
   }
@@ -451,55 +487,60 @@ class _ToolbarIconButton extends StatelessWidget {
 class _ColorToolButton extends StatelessWidget {
   const _ColorToolButton({
     required this.tooltip,
-    required this.color,
+    required this.assetName,
     required this.selected,
     required this.onPressed,
+    required this.buttonKey,
   });
 
   final String tooltip;
-  final Color color;
+  final String assetName;
   final bool selected;
   final VoidCallback onPressed;
+  final String buttonKey;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 1),
       child: Tooltip(
         message: tooltip,
         child: InkWell(
-          borderRadius: BorderRadius.circular(6),
+          key: ValueKey(buttonKey),
+          borderRadius: BorderRadius.circular(4),
           onTap: onPressed,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: selected
-                  ? theme.colorScheme.primaryContainer
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(6),
+              color: selected ? _toolbarSelectedGray : Colors.transparent,
+              borderRadius: BorderRadius.circular(4),
               border: Border.all(
-                color: selected
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.outlineVariant,
-                width: selected ? 2 : 1,
+                color: selected ? _toolbarSelectedBorder : Colors.transparent,
               ),
             ),
             child: SizedBox.square(
-              dimension: 40,
-              child: Center(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: const SizedBox.square(dimension: 28),
-                ),
-              ),
+              dimension: _toolbarButtonSize,
+              child: Center(child: _ToolbarSvgIcon(assetName)),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ToolbarSvgIcon extends StatelessWidget {
+  const _ToolbarSvgIcon(this.assetName, {this.size = _toolbarIconSize});
+
+  final String assetName;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SvgPicture.asset(
+      'assets/ui/toolbar/$assetName.svg',
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
     );
   }
 }

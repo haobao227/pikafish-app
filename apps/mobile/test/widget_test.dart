@@ -51,6 +51,39 @@ void main() {
     expect(find.text('\u6682\u65e0\u5206\u6790'), findsOneWidget);
   });
 
+  testWidgets('uses B+ fixed-size toolbar buttons', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 932));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.pumpAndSettle();
+
+    final toolbarKeys = [
+      'toolbar_menu',
+      'toolbar_new_position',
+      'toolbar_engine_red',
+      'toolbar_engine_black',
+      'toolbar_analysis',
+      'toolbar_previous',
+      'toolbar_next',
+      'toolbar_quick_move',
+      'toolbar_variation',
+      'toolbar_flip_board',
+    ];
+
+    for (final key in toolbarKeys) {
+      final finder = find.byKey(ValueKey(key));
+      expect(finder, findsOneWidget);
+      final size = tester.getSize(finder);
+      expect(size.width, 40);
+      expect(size.height, 40);
+    }
+  });
+
   testWidgets('uses side-by-side layout in landscape', (
     WidgetTester tester,
   ) async {
