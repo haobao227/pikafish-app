@@ -529,17 +529,16 @@ class _ColorToolButton extends StatelessWidget {
 }
 
 class _ToolbarSvgIcon extends StatelessWidget {
-  const _ToolbarSvgIcon(this.assetName, {this.size = _toolbarIconSize});
+  const _ToolbarSvgIcon(this.assetName);
 
   final String assetName;
-  final double size;
 
   @override
   Widget build(BuildContext context) {
     return SvgPicture.asset(
       'assets/ui/toolbar/$assetName.svg',
-      width: size,
-      height: size,
+      width: _toolbarIconSize,
+      height: _toolbarIconSize,
       fit: BoxFit.contain,
     );
   }
