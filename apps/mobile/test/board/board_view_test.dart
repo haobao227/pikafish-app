@@ -168,6 +168,21 @@ void main() {
       expect(arrowIndex, lessThan(markerIndex));
     });
 
+    test('B+ arrow geometry avoids piece centers', () {
+      const size = Size(360, 393.3333333333);
+      final layout = XiangqiBoardLayout.fromSize(size);
+      const arrow = BoardArrow(from: BoardSquare(1, 2), to: BoardSquare(4, 2));
+
+      final geometry = BoardPainter.arrowGeometryForTest(layout, arrow);
+      final raw = layout.arrowSegment(arrow);
+
+      expect(geometry.start.dx, greaterThan(raw.start.dx));
+      expect(geometry.start.dy, raw.start.dy);
+      expect(geometry.end.dx, lessThan(raw.end.dx));
+      expect(geometry.end.dy, raw.end.dy);
+      expect((geometry.end - geometry.start).distance, greaterThan(0));
+    });
+
     test('keeps Chinese labels encoded as UTF-8 text', () {
       const labels = [
         '\u{5E05}',

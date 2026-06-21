@@ -25,6 +25,20 @@ class BoardArrowSegment {
   final Offset end;
 }
 
+class BoardArrowGeometry {
+  const BoardArrowGeometry({
+    required this.start,
+    required this.end,
+    required this.headLeft,
+    required this.headRight,
+  });
+
+  final Offset start;
+  final Offset end;
+  final Offset headLeft;
+  final Offset headRight;
+}
+
 class XiangqiBoardLayout {
   const XiangqiBoardLayout({
     required this.origin,
@@ -85,6 +99,13 @@ class BoardPainter extends CustomPainter {
   final Color gridColor;
   final List<BoardArrow> arrows;
   final bool drawBoard;
+
+  static BoardArrowGeometry arrowGeometryForTest(
+    XiangqiBoardLayout layout,
+    BoardArrow arrow,
+  ) {
+    return _arrowGeometry(layout, arrow);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -205,40 +226,119 @@ class BoardPainter extends CustomPainter {
         continue;
       }
 
-      final segment = layout.arrowSegment(arrow);
-      final vector = segment.end - segment.start;
-      final distance = vector.distance;
-      if (distance == 0) {
+      final geometry = _arrowGeometry(layout, arrow);
+      if ((geometry.end - geometry.start).distance == 0) {
         continue;
       }
 
-      final direction = vector / distance;
-      final arrowStart = segment.start;
-      final arrowEnd = segment.end;
-      final paint = Paint()
-        ..color = arrow.color.withValues(alpha: 1)
-        ..strokeWidth = layout.cellSize * 0.12
-        ..strokeCap = StrokeCap.round
-        ..style = PaintingStyle.stroke;
-
-      canvas.drawLine(arrowStart, arrowEnd, paint);
-
-      final angle = math.atan2(direction.dy, direction.dx);
-      final headLength = layout.cellSize * 0.32;
-      final headAngle = math.pi / 7;
-      final path = Path()
-        ..moveTo(arrowEnd.dx, arrowEnd.dy)
-        ..lineTo(
-          arrowEnd.dx - headLength * math.cos(angle - headAngle),
-          arrowEnd.dy - headLength * math.sin(angle - headAngle),
-        )
-        ..moveTo(arrowEnd.dx, arrowEnd.dy)
-        ..lineTo(
-          arrowEnd.dx - headLength * math.cos(angle + headAngle),
-          arrowEnd.dy - headLength * math.sin(angle + headAngle),
-        );
-      canvas.drawPath(path, paint);
+      _drawFilledArrowLayer(
+        canvas,
+        geometry,
+        color: arrow.color.withValues(alpha: 0.64),
+        shaftWidth: layout.cellSize * 0.21,
+        headInset: 0,
+      );
+      _drawFilledArrowLayer(
+        canvas,
+        geometry,
+        color: Colors.white.withValues(alpha: 0.20),
+        shaftWidth: layout.cellSize * 0.08,
+        headInset: layout.cellSize * 0.10,
+      );
     }
+  }
+
+  static BoardArrowGeometry _arrowGeometry(
+    XiangqiBoardLayout layout,
+    BoardArrow arrow,
+  ) {
+    final segment = layout.arrowSegment(arrow);
+    final vector = segment.end - segment.start;
+    final distance = vector.distance;
+    if (distance == 0) {
+      return BoardArrowGeometry(
+        start: segment.start,
+        end: segment.end,
+        headLeft: segment.end,
+        headRight: segment.end,
+      );
+    }
+
+    final direction = vector / distance;
+    final normal = Offset(-direction.dy, direction.dx);
+    final pieceAvoid = layout.pieceDiameter * 0.30;
+    final minDistance = layout.cellSize * 0.35;
+    final double avoid = distance > pieceAvoid * 2 + minDistance
+        ? pieceAvoid
+        : math.max(0.0, (distance - minDistance) / 2);
+    final start = segment.start + direction * avoid;
+    final end = segment.end - direction * avoid;
+    final headLength = layout.cellSize * 0.48;
+    final headWidth = layout.cellSize * 0.48;
+    final headBase = end - direction * headLength;
+
+    return BoardArrowGeometry(
+      start: start,
+      end: end,
+      headLeft: headBase + normal * (headWidth / 2),
+      headRight: headBase - normal * (headWidth / 2),
+    );
+  }
+
+  void _drawFilledArrowLayer(
+    Canvas canvas,
+    BoardArrowGeometry geometry, {
+    required Color color,
+    required double shaftWidth,
+    required double headInset,
+  }) {
+    final vector = geometry.end - geometry.start;
+    final distance = vector.distance;
+    if (distance == 0) {
+      return;
+    }
+
+    final direction = vector / distance;
+    final normal = Offset(-direction.dy, direction.dx);
+    final insetRatio = (headInset / distance).clamp(0.0, 0.85).toDouble();
+    final headLeft =
+        Offset.lerp(geometry.headLeft, geometry.end, insetRatio) ??
+        geometry.headLeft;
+    final headRight =
+        Offset.lerp(geometry.headRight, geometry.end, insetRatio) ??
+        geometry.headRight;
+    final shaftEnd = ((headLeft + headRight) / 2) - direction * headInset;
+    final halfWidth = shaftWidth / 2;
+
+    final path = Path()
+      ..moveTo(
+        geometry.start.dx + normal.dx * halfWidth,
+        geometry.start.dy + normal.dy * halfWidth,
+      )
+      ..lineTo(
+        shaftEnd.dx + normal.dx * halfWidth,
+        shaftEnd.dy + normal.dy * halfWidth,
+      )
+      ..lineTo(headLeft.dx, headLeft.dy)
+      ..lineTo(geometry.end.dx, geometry.end.dy)
+      ..lineTo(headRight.dx, headRight.dy)
+      ..lineTo(
+        shaftEnd.dx - normal.dx * halfWidth,
+        shaftEnd.dy - normal.dy * halfWidth,
+      )
+      ..lineTo(
+        geometry.start.dx - normal.dx * halfWidth,
+        geometry.start.dy - normal.dy * halfWidth,
+      )
+      ..close();
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.fill
+        ..isAntiAlias = true,
+    );
   }
 
   @override
