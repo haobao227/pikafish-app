@@ -206,9 +206,7 @@ class _DenseAnalysisTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = selected
-        ? theme.colorScheme.primary
-        : theme.colorScheme.onSurfaceVariant;
+    const color = Colors.black;
 
     return Semantics(
       button: true,
@@ -222,6 +220,8 @@ class _DenseAnalysisTab extends StatelessWidget {
           visualDensity: VisualDensity.compact,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           textStyle: theme.textTheme.titleSmall?.copyWith(
+            color: color,
+            fontSize: 16,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
           ),
         ),
@@ -238,7 +238,12 @@ class _DenseAnalysisTab extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: color, fontSize: 16),
+            ),
           ),
         ),
       ),

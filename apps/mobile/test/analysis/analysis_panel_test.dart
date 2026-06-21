@@ -235,6 +235,76 @@ void main() {
     expect(find.textContaining('\u70ae\u516b\u5e73\u4e03'), findsNothing);
   });
 
+  testWidgets('compact status values use analysis blue', (tester) async {
+    final state = AnalysisState.initial().copyWithAnalysisData(
+      enabled: true,
+      connection: AnalysisConnectionState.analyzing,
+      depth: 20,
+      elapsedMs: 2900,
+      nps: 940000,
+      lines: [
+        MoveLine(
+          multipv: 1,
+          depth: 20,
+          scoreCp: -20,
+          pv: const ['h2e2'],
+          pvCn: const ['\u8f669\u5e738'],
+          arrows: const [],
+          raw: 'info depth 20 score cp -20',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnalysisPanel(state: state, compact: true),
+        ),
+      ),
+    );
+
+    final metricSpans = tester
+        .widgetList<RichText>(find.byType(RichText))
+        .map((richText) => richText.text)
+        .whereType<TextSpan>()
+        .where((span) => span.toPlainText().contains('\u6df1\u5ea6'))
+        .toList();
+    expect(metricSpans, isNotEmpty);
+
+    final textSpans = <TextSpan>[];
+    void collectTextSpans(TextSpan span) {
+      textSpans.add(span);
+      for (final child in span.children ?? const <InlineSpan>[]) {
+        if (child is TextSpan) {
+          collectTextSpans(child);
+        }
+      }
+    }
+
+    collectTextSpans(metricSpans.first);
+    final valueSpan = textSpans.singleWhere((span) => span.text == '20');
+    expect(valueSpan.text, '20');
+    expect(valueSpan.style?.color, const Color(0xFF0611A8));
+  });
+
+  testWidgets('compact tabs use black 16sp text', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnalysisPanel(state: AnalysisState.initial(), compact: true),
+        ),
+      ),
+    );
+
+    final thinkingText = tester.widget<Text>(find.text('\u601d\u8003'));
+    final navigationText = tester.widget<Text>(find.text('\u5bfc\u822a'));
+
+    expect(thinkingText.style?.fontSize, 16);
+    expect(navigationText.style?.fontSize, 16);
+    expect(thinkingText.style?.color, Colors.black);
+    expect(navigationText.style?.color, Colors.black);
+  });
+
   testWidgets('thinking list uses B+ log rows without card borders', (
     tester,
   ) async {

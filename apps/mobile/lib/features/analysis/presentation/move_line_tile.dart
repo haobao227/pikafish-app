@@ -65,6 +65,7 @@ class MoveLineTile extends StatelessWidget {
                 overflow: TextOverflow.clip,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: Colors.black,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   height: 1.15,
                 ),

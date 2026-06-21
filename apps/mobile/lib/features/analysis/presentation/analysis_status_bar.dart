@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../domain/analysis_state.dart';
 import 'analysis_view_common.dart';
 
+const analysisMetricBlue = Color(0xFF0611A8);
+
 class AnalysisStatusBar extends StatelessWidget {
   const AnalysisStatusBar({
     super.key,
@@ -113,7 +115,10 @@ class _InlineMetric extends StatelessWidget {
             TextSpan(text: '$label: '),
             TextSpan(
               text: value,
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              style: const TextStyle(
+                color: analysisMetricBlue,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ],
         ),
