@@ -234,16 +234,14 @@ class BoardPainter extends CustomPainter {
       _drawFilledArrowLayer(
         canvas,
         geometry,
-        color: arrow.color.withValues(alpha: 0.64),
-        shaftWidth: layout.cellSize * 0.21,
-        headInset: 0,
+        color: arrow.color.withValues(alpha: 0.56),
+        shaftWidth: layout.cellSize * 0.18,
       );
-      _drawFilledArrowLayer(
-        canvas,
-        geometry,
-        color: Colors.white.withValues(alpha: 0.20),
-        shaftWidth: layout.cellSize * 0.08,
-        headInset: layout.cellSize * 0.10,
+      _drawArrowCenterLine(
+        canvas: canvas,
+        geometry: geometry,
+        cellSize: layout.cellSize,
+        color: arrow.color.withValues(alpha: 0.72),
       );
     }
   }
@@ -266,13 +264,13 @@ class BoardPainter extends CustomPainter {
 
     final direction = vector / distance;
     final normal = Offset(-direction.dy, direction.dx);
-    final pieceAvoid = layout.pieceDiameter * 0.30;
-    final minDistance = layout.cellSize * 0.35;
-    final double avoid = distance > pieceAvoid * 2 + minDistance
-        ? pieceAvoid
-        : math.max(0.0, (distance - minDistance) / 2);
-    final start = segment.start + direction * avoid;
-    final end = segment.end - direction * avoid;
+    final sourceAvoid = layout.pieceDiameter * 0.22;
+    final minVisibleDistance = layout.cellSize * 0.55;
+    final startInset = distance > sourceAvoid + minVisibleDistance
+        ? sourceAvoid
+        : math.max(0.0, distance - minVisibleDistance);
+    final start = segment.start + direction * startInset;
+    final end = segment.end;
     final headLength = layout.cellSize * 0.48;
     final headWidth = layout.cellSize * 0.48;
     final headBase = end - direction * headLength;
@@ -290,7 +288,6 @@ class BoardPainter extends CustomPainter {
     BoardArrowGeometry geometry, {
     required Color color,
     required double shaftWidth,
-    required double headInset,
   }) {
     final vector = geometry.end - geometry.start;
     final distance = vector.distance;
@@ -300,14 +297,9 @@ class BoardPainter extends CustomPainter {
 
     final direction = vector / distance;
     final normal = Offset(-direction.dy, direction.dx);
-    final insetRatio = (headInset / distance).clamp(0.0, 0.85).toDouble();
-    final headLeft =
-        Offset.lerp(geometry.headLeft, geometry.end, insetRatio) ??
-        geometry.headLeft;
-    final headRight =
-        Offset.lerp(geometry.headRight, geometry.end, insetRatio) ??
-        geometry.headRight;
-    final shaftEnd = ((headLeft + headRight) / 2) - direction * headInset;
+    final headLeft = geometry.headLeft;
+    final headRight = geometry.headRight;
+    final shaftEnd = (headLeft + headRight) / 2;
     final halfWidth = shaftWidth / 2;
 
     final path = Path()
@@ -337,6 +329,38 @@ class BoardPainter extends CustomPainter {
       Paint()
         ..color = color
         ..style = PaintingStyle.fill
+        ..isAntiAlias = true,
+    );
+  }
+
+  void _drawArrowCenterLine({
+    required Canvas canvas,
+    required BoardArrowGeometry geometry,
+    required double cellSize,
+    required Color color,
+  }) {
+    final vector = geometry.end - geometry.start;
+    final distance = vector.distance;
+    if (distance == 0) {
+      return;
+    }
+
+    final direction = vector / distance;
+    final lineStartInset = math.min(cellSize * 0.10, distance * 0.18);
+    final lineEndInset = math.min(cellSize * 0.14, distance * 0.24);
+    final start = geometry.start + direction * lineStartInset;
+    final end = geometry.end - direction * lineEndInset;
+    if ((end - start).distance <= 0) {
+      return;
+    }
+
+    canvas.drawLine(
+      start,
+      end,
+      Paint()
+        ..color = color
+        ..strokeWidth = math.max(1, cellSize * 0.035)
+        ..strokeCap = StrokeCap.butt
         ..isAntiAlias = true,
     );
   }
