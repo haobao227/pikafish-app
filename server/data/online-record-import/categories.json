@@ -8,7 +8,18 @@
       "sortOrder": 10,
       "accessTier": "free",
       "entitlementKey": null,
-      "locked": false
+      "locked": false,
+      "published": true
+    },
+    {
+      "id": "cat-6d4ac35d",
+      "title": "中局-仙人指路篇1",
+      "sourceDir": "中局-仙人指路篇",
+      "sortOrder": 1,
+      "accessTier": "free",
+      "entitlementKey": null,
+      "locked": false,
+      "published": true
     }
   ]
 }

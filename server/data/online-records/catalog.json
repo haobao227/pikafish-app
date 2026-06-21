@@ -1,7 +1,16 @@
 {
   "version": 1,
-  "updatedAt": "2026-06-14T06:18:33.744Z",
+  "updatedAt": "2026-06-17T11:50:56.311Z",
   "categories": [
+    {
+      "id": "cat-6d4ac35d",
+      "title": "中局-仙人指路篇1",
+      "sortOrder": 1,
+      "accessTier": "free",
+      "entitlementKey": null,
+      "locked": false,
+      "updatedAt": "2026-06-17T11:49:42.710Z"
+    },
     {
       "id": "cat-midgame-wuliupao",
       "title": "中局-五六炮攻杀技巧",
@@ -25,7 +34,7 @@
       "accessTier": "free",
       "entitlementKey": null,
       "locked": false,
-      "sortOrder": 10,
+      "sortOrder": 2,
       "updatedAt": "2026-06-14T06:18:33.744Z"
     },
     {
@@ -40,7 +49,7 @@
       "accessTier": "free",
       "entitlementKey": null,
       "locked": false,
-      "sortOrder": 20,
+      "sortOrder": 1,
       "updatedAt": "2026-06-14T06:18:33.744Z"
     }
   ]
