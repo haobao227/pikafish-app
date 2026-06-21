@@ -1619,10 +1619,7 @@ class _StackedAnalysisLayout extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
-            child: board,
-          ),
+          Padding(padding: const EdgeInsets.fromLTRB(2, 4, 2, 4), child: board),
           panel,
         ],
       ),

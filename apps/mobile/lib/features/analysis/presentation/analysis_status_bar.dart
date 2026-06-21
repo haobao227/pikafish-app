@@ -16,21 +16,25 @@ class AnalysisStatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (compact) {
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            _InlineMetric(
-              label: '\u6df1\u5ea6',
-              value: _formatInt(state.depth),
-            ),
-            _InlineMetric(label: '\u5206\u6570', value: _scoreLabel(state)),
-            _InlineMetric(
-              label: '\u8017\u65f6',
-              value: formatSecondsCn(state.elapsedMs),
-              isLast: true,
-            ),
-          ],
+      return SizedBox(
+        height: 30,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              _InlineMetric(
+                label: '\u6df1\u5ea6',
+                value: _formatInt(state.depth),
+              ),
+              _InlineMetric(label: '\u5206\u6570', value: _scoreLabel(state)),
+              _InlineMetric(
+                label: '\u8017\u65f6',
+                value: formatSecondsCn(state.elapsedMs),
+                isLast: true,
+              ),
+            ],
+          ),
         ),
       );
     }

@@ -176,8 +176,8 @@ void main() {
     final boardRect = tester.getRect(find.byType(BoardView));
 
     expect(tester.takeException(), isNull);
-    expect(boardRect.left, lessThanOrEqualTo(6));
-    expect(430 - boardRect.right, lessThanOrEqualTo(6));
+    expect(boardRect.left, lessThanOrEqualTo(4));
+    expect(430 - boardRect.right, lessThanOrEqualTo(4));
   });
 
   testWidgets('uses dense analysis tabs on small phones', (
@@ -260,8 +260,8 @@ void main() {
     final boardRect = tester.getRect(find.byType(BoardView));
 
     expect(appBar.actions, isNull);
-    expect(boardRect.left, lessThanOrEqualTo(6));
-    expect(430 - boardRect.right, lessThanOrEqualTo(6));
+    expect(boardRect.left, lessThanOrEqualTo(4));
+    expect(430 - boardRect.right, lessThanOrEqualTo(4));
     expect(
       find.text(
         '\u9009\u4e2d\u68cb\u5b50\u540e,\u70b9\u51fb\u4e0b\u65b9\u68cb\u76d2,\u53ef\u4ee5\u79fb\u9664\u8be5\u68cb\u5b50\u3002',

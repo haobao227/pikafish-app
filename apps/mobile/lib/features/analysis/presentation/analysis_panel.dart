@@ -57,9 +57,9 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
     final theme = Theme.of(context);
     final compact = widget.compact;
     final padding = compact
-        ? const EdgeInsets.fromLTRB(10, 8, 10, 10)
+        ? const EdgeInsets.fromLTRB(8, 6, 8, 8)
         : const EdgeInsets.fromLTRB(12, 12, 12, 16);
-    final gap = compact ? 8.0 : 12.0;
+    final gap = compact ? 6.0 : 12.0;
 
     return DecoratedBox(
       decoration: BoxDecoration(
