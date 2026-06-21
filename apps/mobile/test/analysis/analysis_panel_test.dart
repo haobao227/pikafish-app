@@ -235,6 +235,82 @@ void main() {
     expect(find.textContaining('\u70ae\u516b\u5e73\u4e03'), findsNothing);
   });
 
+  testWidgets('thinking list uses B+ log rows without card borders', (
+    tester,
+  ) async {
+    final state = AnalysisState.initial().copyWithAnalysisData(
+      enabled: true,
+      connection: AnalysisConnectionState.analyzing,
+      depth: 32,
+      elapsedMs: 11600,
+      nps: 59212000,
+      lines: [
+        MoveLine(
+          multipv: 1,
+          depth: 32,
+          scoreCp: 48,
+          pv: const [
+            'h2e2',
+            'h9g7',
+            'b0c2',
+            'i9h9',
+            'i0h0',
+            'b9c7',
+            'h0h6',
+            'c6c5',
+            'b2c2',
+          ],
+          pvCn: const [
+            '炮二平五',
+            '兵三进一',
+            '马２进３',
+            '马八进九',
+            '车１平２',
+            '车九平八',
+            '炮８平５',
+            '马二进三',
+            '炮八平七',
+          ],
+          arrows: const [],
+          raw: 'info depth 32 multipv 1 score cp 48',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 390,
+            height: 320,
+            child: AnalysisPanel(state: state, compact: true),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byKey(const ValueKey('analysis_log_line_0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('analysis_move_grid_0')), findsOneWidget);
+    expect(find.textContaining('深度: 32'), findsWidgets);
+    expect(find.text('炮二平五'), findsOneWidget);
+    expect(find.text('马二进三'), findsOneWidget);
+    expect(find.text('炮八平七'), findsNothing);
+
+    final decoratedBoxes = tester.widgetList<DecoratedBox>(
+      find.descendant(
+        of: find.byKey(const ValueKey('analysis_log_line_0')),
+        matching: find.byType(DecoratedBox),
+      ),
+    );
+    expect(
+      decoratedBoxes.any((box) {
+        final decoration = box.decoration;
+        return decoration is BoxDecoration && decoration.borderRadius != null;
+      }),
+      isFalse,
+    );
+  });
+
   testWidgets('compact thinking list scrolls beyond the first three lines', (
     tester,
   ) async {
@@ -305,7 +381,7 @@ void main() {
       );
 
       expect(find.text('\u5f00\u5c40\u5e93'), findsNothing);
-      expect(find.text('\u70ae\u4e8c\u5e73\u4e94'), findsNothing);
+      expect(find.text('\u70ae\u4e8c\u5e73\u4e94'), findsOneWidget);
     },
   );
 }

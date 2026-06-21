@@ -4,8 +4,15 @@ import '../domain/move_line.dart';
 import 'analysis_view_common.dart';
 
 class MoveLineTile extends StatelessWidget {
-  const MoveLineTile({super.key, required this.line, this.elapsedMs, this.nps});
+  const MoveLineTile({
+    super.key,
+    required this.index,
+    required this.line,
+    this.elapsedMs,
+    this.nps,
+  });
 
+  final int index;
   final MoveLine line;
   final int? elapsedMs;
   final int? nps;
@@ -13,43 +20,58 @@ class MoveLineTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final moveText = _moveText(line);
+    final moves = _moveItems(line);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          borderRadius: BorderRadius.circular(8),
+    return Container(
+      key: ValueKey('analysis_log_line_$index'),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.55),
+          ),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _summaryLabel(line, elapsedMs: elapsedMs, nps: nps),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            _summaryLabel(line, elapsedMs: elapsedMs, nps: nps),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: const Color(0xFF0611A8),
+              fontWeight: FontWeight.w800,
+              height: 1.15,
+            ),
+          ),
+          const SizedBox(height: 4),
+          GridView.builder(
+            key: ValueKey('analysis_move_grid_$index'),
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              mainAxisExtent: 20,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 0,
+            ),
+            itemCount: moves.length,
+            itemBuilder: (context, moveIndex) {
+              return Text(
+                moves[moveIndex],
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                moveText,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                overflow: TextOverflow.clip,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: Colors.black,
                   fontWeight: FontWeight.w600,
+                  height: 1.15,
                 ),
-              ),
-            ],
+              );
+            },
           ),
-        ),
+        ],
       ),
     );
   }
@@ -72,11 +94,11 @@ class MoveLineTile extends StatelessWidget {
     return '--';
   }
 
-  static String _moveText(MoveLine line) {
+  static List<String> _moveItems(MoveLine line) {
     final moves = line.pvCn.isNotEmpty ? line.pvCn : line.pv;
     if (moves.isEmpty) {
-      return '\u6682\u65e0\u62db\u6cd5';
+      return const ['\u6682\u65e0\u62db\u6cd5'];
     }
-    return moves.take(8).join('    ');
+    return moves.take(8).toList(growable: false);
   }
 }
