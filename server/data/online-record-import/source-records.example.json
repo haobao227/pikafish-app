@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "records": {
+    "category-source-dir/example.cbf": {
+      "title": "Example Record",
+      "sortOrder": 10,
+      "published": true
+    }
+  }
+}

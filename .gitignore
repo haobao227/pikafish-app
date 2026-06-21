@@ -11,6 +11,12 @@ Thumbs.db
 *.key
 *.pem
 
+# Server runtime data and generated local state
+server/data/admin/access-keys.json
+server/data/admin/audit-log.jsonl
+server/data/admin/last-import-result.json
+server/data/online-record-import/source-records.json
+
 # Provided runtime binaries and weights
 assets/engine/
 **/*.nnue

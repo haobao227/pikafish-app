@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "keys": [
+    {
+      "id": "key_example",
+      "label": "Example User",
+      "secretHash": "sha256_hash_placeholder",
+      "status": "active",
+      "entitlements": [
+        "online_engine",
+        "records_free"
+      ],
+      "expiresAt": null,
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "lastUsedAt": null,
+      "note": "Copy this file to access-keys.json for local development."
+    }
+  ]
+}
