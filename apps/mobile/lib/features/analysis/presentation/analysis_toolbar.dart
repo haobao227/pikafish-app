@@ -199,19 +199,19 @@ class _SettingsMenuButton extends StatelessWidget {
           child: const Text('\u8fde\u63a5'),
         ),
         MenuItemButton(
-          leadingIcon: const Icon(Icons.network_check),
+          leadingIcon: const _MenuSvgIcon('connection_diagnostics'),
           onPressed: () =>
               onSelected(AnalysisToolbarMenuAction.connectionDiagnostics),
           child: const Text('\u8fde\u63a5\u8bca\u65ad'),
         ),
         MenuItemButton(
-          leadingIcon: const Icon(Icons.camera_alt_outlined),
+          leadingIcon: const _MenuSvgIcon('photo_recognition'),
           onPressed: () =>
               onSelected(AnalysisToolbarMenuAction.photoRecognition),
           child: const Text('\u62cd\u7167\u8bc6\u522b'),
         ),
         SubmenuButton(
-          leadingIcon: const Icon(Icons.grid_on),
+          leadingIcon: const _MenuSvgIcon('board_theme'),
           menuChildren: [
             for (final theme in availableBoardThemes)
               MenuItemButton(
@@ -225,26 +225,26 @@ class _SettingsMenuButton extends StatelessWidget {
           child: const Text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f >'),
         ),
         MenuItemButton(
-          leadingIcon: const Icon(Icons.settings_outlined),
+          leadingIcon: const _MenuSvgIcon('settings'),
           onPressed: () => onSelected(AnalysisToolbarMenuAction.settingsMenu),
           child: const Text('\u8bbe\u7f6e >'),
         ),
         MenuItemButton(
-          leadingIcon: const Icon(Icons.edit_square),
+          leadingIcon: const _MenuSvgIcon('position_editor'),
           onPressed: () => onSelected(AnalysisToolbarMenuAction.editPosition),
           child: const Text('\u7f16\u8f91\u5c40\u9762'),
         ),
         SubmenuButton(
-          leadingIcon: const Icon(Icons.view_column_outlined),
+          leadingIcon: const _MenuSvgIcon('toolbar'),
           menuChildren: [
             MenuItemButton(
-              leadingIcon: const Icon(Icons.note_add_outlined),
+              leadingIcon: const _ToolbarMenuSvgIcon('new_position'),
               onPressed: () =>
                   onSelected(AnalysisToolbarMenuAction.toolbarResetPosition),
               child: const Text('\u91cd\u65b0\u5f00\u59cb'),
             ),
             MenuItemButton(
-              leadingIcon: const _MenuColorIcon(color: Color(0xFFFF2A2A)),
+              leadingIcon: const _ToolbarMenuSvgIcon('engine_red'),
               closeOnActivate: true,
               onPressed: () =>
                   onSelected(AnalysisToolbarMenuAction.toolbarEnginePlayRed),
@@ -255,7 +255,7 @@ class _SettingsMenuButton extends StatelessWidget {
               ),
             ),
             MenuItemButton(
-              leadingIcon: const _MenuColorIcon(color: Color(0xFF2B2B2B)),
+              leadingIcon: const _ToolbarMenuSvgIcon('engine_black'),
               closeOnActivate: true,
               onPressed: () =>
                   onSelected(AnalysisToolbarMenuAction.toolbarEnginePlayBlack),
@@ -266,9 +266,9 @@ class _SettingsMenuButton extends StatelessWidget {
               ),
             ),
             MenuItemButton(
-              leadingIcon: Icon(
-                Icons.search,
-                color: analysisEnabled ? Theme.of(context).primaryColor : null,
+              leadingIcon: _ToolbarMenuSvgIcon(
+                'analysis',
+                enabled: !isConnecting,
               ),
               onPressed: isConnecting
                   ? null
@@ -278,36 +278,36 @@ class _SettingsMenuButton extends StatelessWidget {
               child: const Text('\u5206\u6790\u6a21\u5f0f'),
             ),
             MenuItemButton(
-              leadingIcon: const Icon(Icons.chevron_left),
+              leadingIcon: _ToolbarMenuSvgIcon(
+                'previous',
+                enabled: canGoBack,
+              ),
               onPressed: canGoBack
                   ? () => onSelected(AnalysisToolbarMenuAction.toolbarPrevious)
                   : null,
               child: const Text('\u540e\u9000'),
             ),
             MenuItemButton(
-              leadingIcon: const Icon(Icons.chevron_right),
+              leadingIcon: _ToolbarMenuSvgIcon('next', enabled: canGoForward),
               onPressed: canGoForward
                   ? () => onSelected(AnalysisToolbarMenuAction.toolbarNext)
                   : null,
               child: const Text('\u524d\u8fdb'),
             ),
             MenuItemButton(
-              leadingIcon: const Icon(Icons.flash_on),
+              leadingIcon: const _ToolbarMenuSvgIcon('fast_move'),
               onPressed: () =>
                   onSelected(AnalysisToolbarMenuAction.toolbarQuickMove),
               child: const Text('\u7acb\u523b\u51fa\u62db'),
             ),
             MenuItemButton(
-              leadingIcon: const Icon(Icons.call_split),
+              leadingIcon: const _ToolbarMenuSvgIcon('variation'),
               onPressed: () =>
                   onSelected(AnalysisToolbarMenuAction.toolbarVariationMove),
               child: const Text('\u53d8\u62db'),
             ),
             MenuItemButton(
-              leadingIcon: Icon(
-                Icons.swap_vert,
-                color: boardFlipped ? Theme.of(context).primaryColor : null,
-              ),
+              leadingIcon: const _ToolbarMenuSvgIcon('flip_board'),
               onPressed: () =>
                   onSelected(AnalysisToolbarMenuAction.toolbarToggleBoardSide),
               child: const Text('\u4e0a\u4e0b\u7ffb\u8f6c\u68cb\u76d8'),
@@ -316,45 +316,45 @@ class _SettingsMenuButton extends StatelessWidget {
           child: const Text('\u5de5\u5177\u680f >'),
         ),
         SubmenuButton(
-          leadingIcon: const Icon(Icons.description_outlined),
+          leadingIcon: const _MenuSvgIcon('record_library'),
           menuChildren: [
             MenuItemButton(
-              leadingIcon: const Icon(Icons.edit_square),
+              leadingIcon: const _MenuSvgIcon('position_editor'),
               onPressed: () =>
                   onSelected(AnalysisToolbarMenuAction.editPosition),
               child: const Text('\u7f16\u8f91\u5c40\u9762'),
             ),
             MenuItemButton(
-              leadingIcon: const Icon(Icons.copy_outlined),
+              leadingIcon: const _MenuSvgIcon('copy1'),
               onPressed: () =>
                   onSelected(AnalysisToolbarMenuAction.copyPosition),
               child: const Text('\u590d\u5236\u5c40\u9762'),
             ),
             MenuItemButton(
-              leadingIcon: const Icon(Icons.copy_all_outlined),
+              leadingIcon: const _MenuSvgIcon('copy2'),
               onPressed: () => onSelected(AnalysisToolbarMenuAction.copyGame),
               child: const Text('\u590d\u5236\u68cb\u8c31'),
             ),
             MenuItemButton(
-              leadingIcon: const Icon(Icons.paste_outlined),
+              leadingIcon: const _MenuSvgIcon('paste'),
               onPressed: () =>
                   onSelected(AnalysisToolbarMenuAction.pastePositionOrGame),
               child: const Text('\u7c98\u8d34 \u5c40\u9762/\u68cb\u8c31'),
             ),
             const Divider(height: 1),
             MenuItemButton(
-              leadingIcon: const Icon(Icons.history),
+              leadingIcon: const _MenuSvgIcon('record_library'),
               onPressed: () =>
                   onSelected(AnalysisToolbarMenuAction.gameRecords),
               child: const Text('\u5bf9\u5c40\u8bb0\u5f55'),
             ),
             MenuItemButton(
-              leadingIcon: const Icon(Icons.folder_open_outlined),
+              leadingIcon: const _MenuSvgIcon('file'),
               onPressed: () => onSelected(AnalysisToolbarMenuAction.openGame),
               child: const Text('\u6253\u5f00\u68cb\u8c31'),
             ),
             MenuItemButton(
-              leadingIcon: const Icon(Icons.save_outlined),
+              leadingIcon: const _MenuSvgIcon('save'),
               onPressed: () => onSelected(AnalysisToolbarMenuAction.saveGame),
               child: const Text('\u4fdd\u5b58\u68cb\u8c31'),
             ),
@@ -363,27 +363,24 @@ class _SettingsMenuButton extends StatelessWidget {
         ),
         const Divider(height: 1),
         MenuItemButton(
-          leadingIcon: const Icon(Icons.note_add_outlined),
+          leadingIcon: const _MenuSvgIcon('new_position'),
           onPressed: () => onSelected(AnalysisToolbarMenuAction.resetPosition),
           child: const Text('\u91cd\u65b0\u5f00\u59cb'),
         ),
         MenuItemButton(
-          leadingIcon: const Icon(Icons.cloud_download_outlined),
+          leadingIcon: const _MenuSvgIcon('online_subscription'),
           onPressed: () =>
               onSelected(AnalysisToolbarMenuAction.onlineSubscriptions),
           child: const Text('线上订阅'),
         ),
         MenuItemButton(
-          leadingIcon: const Icon(Icons.app_registration),
+          leadingIcon: const _MenuSvgIcon('network_register'),
           onPressed: () =>
               onSelected(AnalysisToolbarMenuAction.onlineRegistration),
           child: const Text('\u8054\u7f51\u6ce8\u518c'),
         ),
-        _disabledItem(
-          Icons.lightbulb_outline,
-          '\u542f\u7528\u540e\u53f0\u601d\u8003',
-        ),
-        _disabledItem(Icons.info_outline, '\u5173\u4e8e'),
+        _disabledSvgItem('ponder', '\u542f\u7528\u540e\u53f0\u601d\u8003'),
+        _disabledSvgItem('about', '\u5173\u4e8e'),
       ],
       builder: (context, controller, child) {
         return Tooltip(
@@ -408,29 +405,51 @@ class _SettingsMenuButton extends StatelessWidget {
     );
   }
 
-  MenuItemButton _disabledItem(IconData icon, String label) {
+  MenuItemButton _disabledSvgItem(String assetName, String label) {
     return MenuItemButton(
-      leadingIcon: Icon(icon),
+      leadingIcon: _MenuSvgIcon(assetName, enabled: false),
       onPressed: null,
       child: Text(label),
     );
   }
 }
 
-class _MenuColorIcon extends StatelessWidget {
-  const _MenuColorIcon({required this.color});
+class _MenuSvgIcon extends StatelessWidget {
+  const _MenuSvgIcon(this.assetName, {this.enabled = true});
 
-  final Color color;
+  final String assetName;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+    return Opacity(
+      opacity: enabled ? 1 : 0.42,
+      child: SvgPicture.asset(
+        'assets/menu/$assetName.svg',
+        width: 22,
+        height: 22,
+        fit: BoxFit.contain,
       ),
-      child: const SizedBox.square(dimension: 24),
+    );
+  }
+}
+
+class _ToolbarMenuSvgIcon extends StatelessWidget {
+  const _ToolbarMenuSvgIcon(this.assetName, {this.enabled = true});
+
+  final String assetName;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: enabled ? 1 : 0.42,
+      child: SvgPicture.asset(
+        'assets/ui/toolbar/$assetName.svg',
+        width: 24,
+        height: 24,
+        fit: BoxFit.contain,
+      ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../domain/board_theme.dart';
 import '../domain/square.dart';
 
 class BoardArrow {
@@ -42,41 +43,45 @@ class BoardArrowGeometry {
 class XiangqiBoardLayout {
   const XiangqiBoardLayout({
     required this.origin,
-    required this.cellSize,
+    required this.cellWidth,
+    required this.cellHeight,
     required this.pieceDiameter,
   });
 
   static const boardAspectRatio = 432 / 472;
 
-  factory XiangqiBoardLayout.fromSize(Size size) {
-    const sourceWidth = 432.0;
-    const sourceHeight = 472.0;
-    const sourceOrigin = Offset(56, 56);
-    const sourceCellSize = 40.0;
-    const sourcePieceDiameter = 42.0;
-
+  factory XiangqiBoardLayout.fromSize(
+    Size size, {
+    BoardThemeLayout themeLayout = defaultBoardThemeLayout,
+  }) {
     final scale = math.min(
-      size.width / sourceWidth,
-      size.height / sourceHeight,
+      size.width / themeLayout.sourceWidth,
+      size.height / themeLayout.sourceHeight,
     );
     final origin = Offset(
-      (size.width - sourceWidth * scale) / 2 + sourceOrigin.dx * scale,
-      (size.height - sourceHeight * scale) / 2 + sourceOrigin.dy * scale,
+      (size.width - themeLayout.sourceWidth * scale) / 2 +
+          themeLayout.originX * scale,
+      (size.height - themeLayout.sourceHeight * scale) / 2 +
+          themeLayout.originY * scale,
     );
 
     return XiangqiBoardLayout(
       origin: origin,
-      cellSize: sourceCellSize * scale,
-      pieceDiameter: sourcePieceDiameter * scale,
+      cellWidth: themeLayout.cellWidth * scale,
+      cellHeight: themeLayout.cellHeight * scale,
+      pieceDiameter: themeLayout.pieceDiameter * scale,
     );
   }
 
   final Offset origin;
-  final double cellSize;
+  final double cellWidth;
+  final double cellHeight;
   final double pieceDiameter;
 
+  double get cellSize => math.min(cellWidth, cellHeight);
+
   Offset intersection(int file, int rank) {
-    return origin + Offset(file * cellSize, rank * cellSize);
+    return origin + Offset(file * cellWidth, rank * cellHeight);
   }
 
   BoardArrowSegment arrowSegment(BoardArrow arrow) {

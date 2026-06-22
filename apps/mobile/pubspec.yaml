@@ -24,6 +24,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/menu/
     - assets/ui/toolbar/
     - assets/themes/default/board/
     - assets/themes/default/pieces/

@@ -56,13 +56,17 @@ class _BoardViewState extends State<BoardView> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = boardThemeById(widget.boardThemeId);
+
     return AspectRatio(
-      aspectRatio: XiangqiBoardLayout.boardAspectRatio,
+      aspectRatio: theme.layout.aspectRatio,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
-          final layout = XiangqiBoardLayout.fromSize(size);
-          final theme = boardThemeById(widget.boardThemeId);
+          final layout = XiangqiBoardLayout.fromSize(
+            size,
+            themeLayout: theme.layout,
+          );
           final pieceDiameter = layout.pieceDiameter * theme.pieceScale;
           final markerDiameter = pieceDiameter * 1.12;
           final displayArrows = widget.arrows
@@ -197,8 +201,9 @@ class _BoardViewState extends State<BoardView> {
   }
 
   BoardSquare? _squareAt(Offset position, XiangqiBoardLayout layout) {
-    final file = ((position.dx - layout.origin.dx) / layout.cellSize).round();
-    final rank = ((position.dy - layout.origin.dy) / layout.cellSize).round();
+    final file = ((position.dx - layout.origin.dx) / layout.cellWidth).round();
+    final rank = ((position.dy - layout.origin.dy) / layout.cellHeight)
+        .round();
     final square = BoardSquare(file, rank);
     if (!square.isInsideBoard) {
       return null;

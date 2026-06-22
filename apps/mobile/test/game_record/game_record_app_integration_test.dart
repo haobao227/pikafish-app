@@ -119,15 +119,12 @@ void main() {
     await tester.pumpWidget(PikafishApp(gameRecordController: controller));
     await _playOpeningMove(tester);
     expect(controller.state.tree.isEmpty, isFalse);
-    final resetButtonFinder = find.ancestor(
-      of: find.byTooltip('新建局面'),
-      matching: find.byType(IconButton),
-    );
-    final resetButton = tester.widget<IconButton>(resetButtonFinder);
-    expect(resetButton.onPressed, isNotNull);
+    final resetButtonFinder = find.byKey(const ValueKey('toolbar_new_position'));
+    final resetButton = tester.widget<InkWell>(resetButtonFinder);
+    expect(resetButton.onTap, isNotNull);
     await _runActionAndWait(
       tester,
-      resetButton.onPressed!,
+      resetButton.onTap!,
       () => controller.state.historyRecords.isNotEmpty,
     );
 

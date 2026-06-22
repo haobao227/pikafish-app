@@ -8,7 +8,6 @@ import '../domain/position_state.dart';
 import '../domain/position_validator.dart';
 import '../domain/square.dart';
 import '../domain/fen_codec.dart';
-import 'board_painter.dart';
 import 'position_editor_tools.dart';
 import 'position_paste_dialog.dart';
 import 'board_view.dart';
@@ -96,8 +95,9 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
 
   Widget _buildSideBySideEditor(ThemeData theme, BoxConstraints constraints) {
     final availableHeight = math.max(0.0, constraints.maxHeight - 56);
+    final boardTheme = boardThemeById(widget.boardThemeId);
     final boardWidth = math.min(
-      availableHeight * XiangqiBoardLayout.boardAspectRatio,
+      availableHeight * boardTheme.layout.aspectRatio,
       constraints.maxWidth * 0.46,
     );
 
