@@ -385,10 +385,11 @@ void main() {
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
 
-    expect(find.text('\u8fde\u63a5'), findsOneWidget);
+    expect(find.text('\u8fde\u63a5'), findsNothing);
     expect(find.text('\u8fde\u63a5\u8bca\u65ad'), findsOneWidget);
     expect(find.text('\u8054\u7f51\u6ce8\u518c'), findsOneWidget);
     expect(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f >'), findsOneWidget);
+    expect(find.text('\u8bbe\u7f6e >'), findsOneWidget);
     expect(find.text('\u5c40\u9762 & \u68cb\u8c31 >'), findsOneWidget);
     expect(find.text('\u91cd\u65b0\u5f00\u59cb'), findsWidgets);
     expect(
@@ -398,6 +399,15 @@ void main() {
     expect(find.text('\u6d4f\u89c8\u672c\u5c40'), findsNothing);
     expect(find.text('Language'), findsNothing);
     expect(find.text('\u5b66\u6821'), findsNothing);
+
+    await tester.tap(find.text('\u8bbe\u7f6e >'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('\u5f15\u64ce\u5207\u6362'), findsOneWidget);
+    expect(find.text('\u672c\u5730\u5f15\u64ce\u8bca\u65ad'), findsOneWidget);
+    expect(find.text('\u5f00\u5c40\u5e93\u8bbe\u7f6e'), findsOneWidget);
+    expect(find.text('\u5176\u4ed6\u8bbe\u7f6e'), findsOneWidget);
+    expect(find.text('\u624b\u673a\u6743\u9650\u8bbe\u7f6e'), findsOneWidget);
   });
 
   testWidgets('opens toolbar submenu and reuses toolbar actions', (

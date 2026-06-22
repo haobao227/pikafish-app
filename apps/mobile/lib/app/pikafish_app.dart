@@ -24,6 +24,7 @@ import '../features/board/domain/uci_move.dart';
 import '../features/board/presentation/board_painter.dart';
 import '../features/board/presentation/board_view.dart';
 import '../features/board/presentation/position_editor_screen.dart';
+import '../features/common/presentation/app_ui.dart';
 import '../features/diagnostics/presentation/connection_diagnostics_screen.dart';
 import '../features/diagnostics/presentation/local_engine_diagnostics_screen.dart';
 import '../features/engine_play/domain/engine_play_settings.dart';
@@ -453,47 +454,38 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       showDragHandle: true,
       builder: (context) {
         return SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.memory_outlined),
-                title: const Text('\u5f15\u64ce\u5207\u6362'),
-                onTap: () {
-                  Navigator.of(
-                    context,
-                  ).pop(AnalysisToolbarMenuAction.engineSettings);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.health_and_safety_outlined),
-                title: const Text('\u672c\u5730\u5f15\u64ce\u8bca\u65ad'),
-                onTap: () {
-                  Navigator.of(
-                    context,
-                  ).pop(AnalysisToolbarMenuAction.localEngineDiagnostics);
-                },
-              ),
-              const ListTile(
-                enabled: false,
-                leading: Icon(Icons.menu_book_outlined),
-                title: Text('\u5f00\u5c40\u5e93\u8bbe\u7f6e'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.more_horiz),
-                title: const Text('\u5176\u4ed6\u8bbe\u7f6e'),
-                onTap: () {
-                  Navigator.of(
-                    context,
-                  ).pop(AnalysisToolbarMenuAction.otherSettings);
-                },
-              ),
-              const ListTile(
-                enabled: false,
-                leading: Icon(Icons.phone_android_outlined),
-                title: Text('\u624b\u673a\u6743\u9650\u8bbe\u7f6e'),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+            child: ListView(
+              shrinkWrap: true,
+              children: const [
+                _SettingsSubmenuRow(
+                  iconName: 'cpu',
+                  label: '\u5f15\u64ce\u5207\u6362',
+                  action: AnalysisToolbarMenuAction.engineSettings,
+                ),
+                _SettingsSubmenuRow(
+                  iconName: 'tech',
+                  label: '\u672c\u5730\u5f15\u64ce\u8bca\u65ad',
+                  action: AnalysisToolbarMenuAction.localEngineDiagnostics,
+                ),
+                _SettingsSubmenuRow(
+                  iconName: 'book',
+                  label: '\u5f00\u5c40\u5e93\u8bbe\u7f6e',
+                  enabled: false,
+                ),
+                _SettingsSubmenuRow(
+                  iconName: 'other',
+                  label: '\u5176\u4ed6\u8bbe\u7f6e',
+                  action: AnalysisToolbarMenuAction.otherSettings,
+                ),
+                _SettingsSubmenuRow(
+                  iconName: 'phone',
+                  label: '\u624b\u673a\u6743\u9650\u8bbe\u7f6e',
+                  enabled: false,
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -1602,6 +1594,48 @@ class _LocalEngineFallbackBanner extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsSubmenuRow extends StatelessWidget {
+  const _SettingsSubmenuRow({
+    required this.iconName,
+    required this.label,
+    this.action,
+    this.enabled = true,
+  });
+
+  final String iconName;
+  final String label;
+  final AnalysisToolbarMenuAction? action;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textStyle = Theme.of(context).textTheme.titleMedium?.copyWith(
+      color: enabled
+          ? colorScheme.onSurface
+          : colorScheme.onSurfaceVariant.withValues(alpha: 0.55),
+      fontWeight: FontWeight.w600,
+    );
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: enabled && action != null
+          ? () => Navigator.of(context).pop(action)
+          : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
+        child: Row(
+          children: [
+            AppMenuSvgIcon(iconName, enabled: enabled, size: 24),
+            const SizedBox(width: 18),
+            Expanded(child: Text(label, style: textStyle)),
+          ],
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../board/domain/board_theme.dart';
+import '../../common/presentation/app_ui.dart';
 import '../../engine_play/domain/engine_play_settings.dart';
 
 const _toolbarButtonSize = 40.0;
@@ -192,12 +193,6 @@ class _SettingsMenuButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return MenuAnchor(
       menuChildren: [
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.link),
-          onPressed: () =>
-              onSelected(AnalysisToolbarMenuAction.connectionSettings),
-          child: const Text('\u8fde\u63a5'),
-        ),
         MenuItemButton(
           leadingIcon: const _MenuSvgIcon('connection_diagnostics'),
           onPressed: () =>
@@ -414,24 +409,8 @@ class _SettingsMenuButton extends StatelessWidget {
   }
 }
 
-class _MenuSvgIcon extends StatelessWidget {
-  const _MenuSvgIcon(this.assetName, {this.enabled = true});
-
-  final String assetName;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    return Opacity(
-      opacity: enabled ? 1 : 0.42,
-      child: SvgPicture.asset(
-        'assets/menu/$assetName.svg',
-        width: 22,
-        height: 22,
-        fit: BoxFit.contain,
-      ),
-    );
-  }
+class _MenuSvgIcon extends AppMenuSvgIcon {
+  const _MenuSvgIcon(super.assetName, {super.enabled});
 }
 
 class _ToolbarMenuSvgIcon extends StatelessWidget {

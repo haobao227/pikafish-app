@@ -57,6 +57,7 @@ class _OnlineRecordSubscriptionDialogState
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       titlePadding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
       contentPadding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
       actionsPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),

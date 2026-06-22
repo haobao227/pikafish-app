@@ -269,14 +269,17 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
       runSpacing: 8,
       children: [
         OutlinedButton(
+          style: _editorButtonStyle(),
           onPressed: _restoreStartingPosition,
           child: const Text('\u6062\u590d\u8d77\u59cb\u5c40\u9762'),
         ),
         OutlinedButton(
+          style: _editorButtonStyle(),
           onPressed: _clearBoard,
           child: const Text('\u6e05\u7a7a\u68cb\u76d8'),
         ),
         OutlinedButton(
+          style: _editorButtonStyle(),
           onPressed: _pastePosition,
           child: const Text('\u7c98\u8d34\u5c40\u9762'),
         ),
@@ -290,8 +293,13 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
       spacing: 18,
       runSpacing: 8,
       children: [
-        FilledButton(onPressed: _save, child: const Text('\u4fdd\u5b58')),
+        FilledButton(
+          style: _editorButtonStyle(),
+          onPressed: _save,
+          child: const Text('\u4fdd\u5b58'),
+        ),
         OutlinedButton(
+          style: _editorButtonStyle(),
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('\u53d6\u6d88'),
         ),
@@ -318,6 +326,13 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
 
   double _editorBoardWidth(BoxConstraints constraints) {
     return math.max(0.0, constraints.maxWidth);
+  }
+
+  ButtonStyle _editorButtonStyle() {
+    return const ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size(104, 40)),
+      visualDensity: VisualDensity.compact,
+    );
   }
 
   void _editSquare(BoardSquare square) {
