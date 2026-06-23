@@ -4,6 +4,38 @@ import 'package:pikafish_mobile/features/board/domain/fen_codec.dart';
 import 'package:pikafish_mobile/features/board/presentation/position_editor_screen.dart';
 
 void main() {
+  testWidgets('editor keeps compact action layout and side selector labels', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PositionEditorScreen(
+          initialPosition: FenCodec.parse(
+            'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('选中棋子后,点击下方棋盒,可以移除该棋子。'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('position_editor_piece_box_blank')),
+      findsOneWidget,
+    );
+    expect(find.text('恢复起始局面'), findsOneWidget);
+    expect(find.text('清空棋盘'), findsOneWidget);
+    expect(find.text('粘贴局面'), findsOneWidget);
+    expect(find.text('红方走'), findsOneWidget);
+    expect(find.text('黑方走'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('保存'));
+    expect(find.text('保存'), findsOneWidget);
+    expect(find.text('取消'), findsOneWidget);
+  });
+
   testWidgets('blocks saving an edited position with too many red rooks', (
     tester,
   ) async {

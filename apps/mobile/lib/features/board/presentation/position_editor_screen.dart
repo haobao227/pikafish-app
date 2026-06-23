@@ -330,7 +330,7 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
 
   ButtonStyle _editorButtonStyle() {
     return const ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size(104, 40)),
+      minimumSize: WidgetStatePropertyAll(Size(104, 38)),
       visualDensity: VisualDensity.compact,
     );
   }
