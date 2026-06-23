@@ -388,9 +388,9 @@ void main() {
     expect(find.text('\u8fde\u63a5'), findsNothing);
     expect(find.text('\u8fde\u63a5\u8bca\u65ad'), findsOneWidget);
     expect(find.text('\u8054\u7f51\u6ce8\u518c'), findsOneWidget);
-    expect(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f >'), findsOneWidget);
-    expect(find.text('\u8bbe\u7f6e >'), findsOneWidget);
-    expect(find.text('\u5c40\u9762 & \u68cb\u8c31 >'), findsOneWidget);
+    expect(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f'), findsOneWidget);
+    expect(find.text('\u8bbe\u7f6e'), findsOneWidget);
+    expect(find.text('\u5c40\u9762 & \u68cb\u8c31'), findsOneWidget);
     expect(find.text('\u91cd\u65b0\u5f00\u59cb'), findsWidgets);
     expect(
       find.text('\u8fde\u63a5\u60ac\u6d6e\u5de5\u5177\u680f'),
@@ -400,7 +400,7 @@ void main() {
     expect(find.text('Language'), findsNothing);
     expect(find.text('\u5b66\u6821'), findsNothing);
 
-    await tester.tap(find.text('\u8bbe\u7f6e >'));
+    await tester.tap(find.text('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
 
     expect(find.text('\u5f15\u64ce\u5207\u6362'), findsOneWidget);
@@ -420,7 +420,7 @@ void main() {
 
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u5de5\u5177\u680f >'));
+    await tester.tap(find.text('\u5de5\u5177\u680f'));
     await tester.pumpAndSettle();
 
     expect(find.text('\u91cd\u65b0\u5f00\u59cb'), findsWidgets);
@@ -517,7 +517,7 @@ void main() {
 
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f >'));
+    await tester.tap(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f'));
     await tester.pumpAndSettle();
 
     expect(find.text('01_default'), findsOneWidget);
@@ -539,7 +539,7 @@ void main() {
 
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u8bbe\u7f6e >'));
+    await tester.tap(find.text('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u5f15\u64ce\u5207\u6362'));
     await tester.pumpAndSettle();
@@ -574,7 +574,7 @@ void main() {
 
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u8bbe\u7f6e >'));
+    await tester.tap(find.text('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u5f15\u64ce\u5207\u6362'));
     await tester.pumpAndSettle();
@@ -611,7 +611,7 @@ void main() {
 
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u8bbe\u7f6e >'));
+    await tester.tap(find.text('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u5176\u4ed6\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
@@ -627,7 +627,7 @@ void main() {
 
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u8bbe\u7f6e >'));
+    await tester.tap(find.text('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u672c\u5730\u5f15\u64ce\u8bca\u65ad'));
     await tester.pumpAndSettle();
@@ -649,7 +649,7 @@ void main() {
 
     await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u8bbe\u7f6e >'));
+    await tester.tap(find.text('\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u5176\u4ed6\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
@@ -1483,7 +1483,7 @@ Future<void> _pumpUntil(WidgetTester tester, bool Function() condition) async {
 Future<void> _selectLocalEngineWithPonder(WidgetTester tester) async {
   await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('\u8bbe\u7f6e >'));
+  await tester.tap(find.text('\u8bbe\u7f6e'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('\u5f15\u64ce\u5207\u6362'));
   await tester.pumpAndSettle();

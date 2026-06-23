@@ -217,12 +217,12 @@ class _SettingsMenuButton extends StatelessWidget {
                 child: Text(theme.menuLabel),
               ),
           ],
-          child: const Text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f >'),
+          child: const Text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f'),
         ),
         MenuItemButton(
           leadingIcon: const _MenuSvgIcon('settings'),
           onPressed: () => onSelected(AnalysisToolbarMenuAction.settingsMenu),
-          child: const Text('\u8bbe\u7f6e >'),
+          child: const Text('\u8bbe\u7f6e'),
         ),
         MenuItemButton(
           leadingIcon: const _MenuSvgIcon('position_editor'),
@@ -273,10 +273,7 @@ class _SettingsMenuButton extends StatelessWidget {
               child: const Text('\u5206\u6790\u6a21\u5f0f'),
             ),
             MenuItemButton(
-              leadingIcon: _ToolbarMenuSvgIcon(
-                'previous',
-                enabled: canGoBack,
-              ),
+              leadingIcon: _ToolbarMenuSvgIcon('previous', enabled: canGoBack),
               onPressed: canGoBack
                   ? () => onSelected(AnalysisToolbarMenuAction.toolbarPrevious)
                   : null,
@@ -308,7 +305,7 @@ class _SettingsMenuButton extends StatelessWidget {
               child: const Text('\u4e0a\u4e0b\u7ffb\u8f6c\u68cb\u76d8'),
             ),
           ],
-          child: const Text('\u5de5\u5177\u680f >'),
+          child: const Text('\u5de5\u5177\u680f'),
         ),
         SubmenuButton(
           leadingIcon: const _MenuSvgIcon('record_library'),
@@ -354,7 +351,7 @@ class _SettingsMenuButton extends StatelessWidget {
               child: const Text('\u4fdd\u5b58\u68cb\u8c31'),
             ),
           ],
-          child: const Text('\u5c40\u9762 & \u68cb\u8c31 >'),
+          child: const Text('\u5c40\u9762 & \u68cb\u8c31'),
         ),
         const Divider(height: 1),
         MenuItemButton(

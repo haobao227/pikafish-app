@@ -15,10 +15,10 @@ const defaultBoardThemeLayout = BoardThemeLayout(
 const wood2BoardThemeLayout = BoardThemeLayout(
   sourceWidth: 572,
   sourceHeight: 626,
-  originX: 68.25,
-  originY: 68.25,
-  cellWidth: 54.4375,
-  cellHeight: 54.3888888889,
+  originX: 70,
+  originY: 70,
+  cellWidth: 54,
+  cellHeight: 54,
   pieceDiameter: 52,
 );
 

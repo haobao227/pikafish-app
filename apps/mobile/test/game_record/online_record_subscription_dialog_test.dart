@@ -13,11 +13,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('\u8f7d\u5165\u5bf9\u5c40'), findsOneWidget);
+    expect(find.byKey(const Key('online_record_icon_load')), findsOneWidget);
     expect(find.text('\u8def\u5f84: /'), findsOneWidget);
     expect(
       find.text('\u4e2d\u5c40-\u4e94\u516d\u70ae\u653b\u6740\u6280\u5de7'),
       findsOneWidget,
     );
+    expect(find.byKey(const Key('online_record_icon_folder')), findsWidgets);
     expect(find.text('\u53d6\u6d88'), findsOneWidget);
     expect(find.text('\u4e0b\u8f7d'), findsNothing);
   });
@@ -38,7 +40,12 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('..'), findsOneWidget);
+    expect(
+      find.byKey(const Key('online_record_icon_folder_up')),
+      findsOneWidget,
+    );
     expect(find.text('\u4e94\u516d\u70ae\u70ae8\u8fdb4\u53d8'), findsOneWidget);
+    expect(find.byKey(const Key('online_record_icon_file')), findsWidgets);
     expect(find.text('\u4e0b\u8f7d'), findsOneWidget);
     expect(find.text('\u4fe1\u606f'), findsOneWidget);
     expect(find.text('\u53d6\u6d88'), findsOneWidget);

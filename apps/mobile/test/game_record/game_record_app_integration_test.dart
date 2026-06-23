@@ -49,9 +49,9 @@ void main() {
     await tester.tap(find.byTooltip('设置'));
     await tester.pumpAndSettle();
 
-    expect(find.text('局面 & 棋谱 >'), findsOneWidget);
+    expect(find.text('局面 & 棋谱'), findsOneWidget);
 
-    await tester.tap(find.text('局面 & 棋谱 >'));
+    await tester.tap(find.text('局面 & 棋谱'));
     await tester.pumpAndSettle();
 
     expect(find.text('复制局面'), findsOneWidget);
@@ -119,7 +119,9 @@ void main() {
     await tester.pumpWidget(PikafishApp(gameRecordController: controller));
     await _playOpeningMove(tester);
     expect(controller.state.tree.isEmpty, isFalse);
-    final resetButtonFinder = find.byKey(const ValueKey('toolbar_new_position'));
+    final resetButtonFinder = find.byKey(
+      const ValueKey('toolbar_new_position'),
+    );
     final resetButton = tester.widget<InkWell>(resetButtonFinder);
     expect(resetButton.onTap, isNotNull);
     await _runActionAndWait(
@@ -424,7 +426,7 @@ void main() {
 Future<void> _openGameRecordSubmenu(WidgetTester tester) async {
   await tester.tap(find.byTooltip('设置'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('局面 & 棋谱 >'));
+  await tester.tap(find.text('局面 & 棋谱'));
   await tester.pumpAndSettle();
 }
 

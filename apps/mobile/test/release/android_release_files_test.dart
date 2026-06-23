@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -56,20 +57,36 @@ void main() {
       expect(mainDart, isNot(contains('DeviceOrientation.landscape')));
     });
 
-    test('uses placeholder launcher and splash assets', () {
+    test('uses project launcher and splash assets', () {
       final launchBackground = File(
         'android/app/src/main/res/drawable/launch_background.xml',
       ).readAsStringSync();
       final launchBackgroundV21 = File(
         'android/app/src/main/res/drawable-v21/launch_background.xml',
       ).readAsStringSync();
+      final oldPlaceholderHashes = {
+        'mdpi':
+            'b32ef094b6c36d18ab77e3372efc10a42ff450629d055e932ffe172c825123a5',
+        'hdpi':
+            'e6b4adf89c428bb5ddb6583e3eb4aab279a6696e674548fa54da992c7ed2d766',
+        'xhdpi':
+            'f624ecebf821f6bb7f21a6731dc5d6dbf96573c55323d12ab7f4671a3db8db8d',
+        'xxhdpi':
+            'aacf3c94e1017ecd118711ae43b883759abb1e31b30255640362f00eb359263d',
+        'xxxhdpi':
+            '10ce1730e4e87659d7bfdf435bd01e61c2917c489d7199ff4ba634d5f472637f',
+      };
+
+      expect(File('assets/app_icon/app_icon.png').existsSync(), isTrue);
 
       for (final density in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+        final icon = File(
+          'android/app/src/main/res/mipmap-$density/ic_launcher.png',
+        );
+        expect(icon.existsSync(), isTrue);
         expect(
-          File(
-            'android/app/src/main/res/mipmap-$density/ic_launcher.png',
-          ).existsSync(),
-          isTrue,
+          sha256.convert(icon.readAsBytesSync()).toString(),
+          isNot(oldPlaceholderHashes[density]),
         );
       }
       expect(

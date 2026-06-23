@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../data/online_record_repository.dart';
 import '../domain/game_record.dart';
@@ -63,7 +64,10 @@ class _OnlineRecordSubscriptionDialogState
       actionsPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       title: const Row(
         children: [
-          Icon(Icons.cloud_download_outlined),
+          _RecordDialogSvgIcon(
+            assetName: 'load',
+            iconKey: Key('online_record_icon_load'),
+          ),
           SizedBox(width: 8),
           Text('载入对局'),
         ],
@@ -107,7 +111,13 @@ class _OnlineRecordSubscriptionDialogState
         itemBuilder: (context, index) {
           final category = _categories[index];
           return ListTile(
-            leading: const Icon(Icons.folder_outlined, color: Colors.amber),
+            leading: Opacity(
+              opacity: category.locked ? 0.42 : 1,
+              child: const _RecordDialogSvgIcon(
+                assetName: 'folder',
+                iconKey: Key('online_record_icon_folder'),
+              ),
+            ),
             title: Text(category.title),
             subtitle: Text('${category.recordCount} 个棋谱'),
             trailing: category.locked ? const Icon(Icons.lock_outline) : null,
@@ -123,7 +133,10 @@ class _OnlineRecordSubscriptionDialogState
       itemBuilder: (context, index) {
         if (index == 0) {
           return ListTile(
-            leading: const Icon(Icons.folder_open_outlined),
+            leading: const _RecordDialogSvgIcon(
+              assetName: 'folder_up',
+              iconKey: Key('online_record_icon_folder_up'),
+            ),
             title: const Text('..'),
             onTap: _backToCategories,
           );
@@ -137,9 +150,12 @@ class _OnlineRecordSubscriptionDialogState
         return ListTile(
           selected: selected,
           selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
-          leading: Icon(
-            Icons.insert_drive_file_outlined,
-            color: record.locked ? null : Colors.lightGreen,
+          leading: Opacity(
+            opacity: record.locked ? 0.42 : 1,
+            child: const _RecordDialogSvgIcon(
+              assetName: 'file',
+              iconKey: Key('online_record_icon_file'),
+            ),
           ),
           title: Text(record.title),
           subtitle: Text(
@@ -435,5 +451,23 @@ class _OnlineRecordSubscriptionDialogState
       return '${kb.toStringAsFixed(1)} KB';
     }
     return '${(kb / 1024).toStringAsFixed(1)} MB';
+  }
+}
+
+class _RecordDialogSvgIcon extends StatelessWidget {
+  const _RecordDialogSvgIcon({required this.assetName, required this.iconKey});
+
+  final String assetName;
+  final Key iconKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return SvgPicture.asset(
+      'assets/ui/record_dialog/$assetName.svg',
+      key: iconKey,
+      width: 24,
+      height: 24,
+      fit: BoxFit.contain,
+    );
   }
 }
