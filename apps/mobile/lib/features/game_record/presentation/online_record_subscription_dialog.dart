@@ -6,6 +6,8 @@ import '../domain/game_record.dart';
 import '../domain/online_record.dart';
 import '../domain/online_record_download_state.dart';
 
+const _dialogIconSize = 28.0;
+
 Future<OnlineRecordDownloadRequest?> showOnlineRecordSubscriptionDialog({
   required BuildContext context,
   required OnlineRecordRepository repository,
@@ -465,8 +467,8 @@ class _RecordDialogSvgIcon extends StatelessWidget {
     return SvgPicture.asset(
       'assets/ui/record_dialog/$assetName.svg',
       key: iconKey,
-      width: 24,
-      height: 24,
+      width: _dialogIconSize,
+      height: _dialogIconSize,
       fit: BoxFit.contain,
     );
   }
