@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../common/presentation/app_ui.dart';
 import '../domain/engine_play_settings.dart';
 
 class EngineOnlineSettingsSection extends StatelessWidget {
@@ -45,7 +46,7 @@ class EngineOnlineSettingsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionTitle(text: '线上引擎设置'),
+        const AppSectionTitle('线上引擎设置'),
         const SizedBox(height: 12),
         DropdownButtonFormField<EngineDifficultyType>(
           key: const ValueKey('engine_difficulty_type'),
@@ -256,17 +257,6 @@ class _OutlinedGroup extends StatelessWidget {
       ),
       child: Padding(padding: const EdgeInsets.all(12), child: child),
     );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(text, style: Theme.of(context).textTheme.titleMedium);
   }
 }
 

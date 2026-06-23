@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../common/presentation/app_ui.dart';
 import '../domain/app_settings.dart';
 
 class OtherSettingsScreen extends StatefulWidget {
@@ -98,12 +99,7 @@ class _CandidateCountRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '\u5019\u9009\u62db\u6570\u91cf',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        const AppSectionTitle('\u5019\u9009\u62db\u6570\u91cf'),
         const SizedBox(height: 10),
         SegmentedButton<int>(
           segments: const [
@@ -153,17 +149,10 @@ class _ColorSettingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        AppSectionTitle(label),
         const SizedBox(height: 10),
         Wrap(
           spacing: 10,

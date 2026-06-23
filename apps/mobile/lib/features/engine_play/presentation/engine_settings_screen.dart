@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../analysis/data/local_engine_asset_downloader.dart';
 import '../../analysis/data/local_engine_asset_store.dart';
+import '../../common/presentation/app_ui.dart';
 import '../../settings/data/user_key_repository.dart';
 import '../../settings/domain/app_settings.dart';
 import 'engine_local_settings_section.dart';
@@ -153,7 +154,7 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
-              const _SectionTitle(text: '分析来源'),
+              const AppSectionTitle('分析来源'),
               const SizedBox(height: 12),
               SegmentedButton<AnalysisSource>(
                 segments: const [
@@ -211,7 +212,7 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionTitle(text: '连接设置'),
+        const AppSectionTitle('联网注册'),
         const SizedBox(height: 12),
         TextFormField(
           key: const ValueKey('engine_server_url'),
@@ -264,6 +265,8 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
           ],
         ),
         const SizedBox(height: 24),
+        _onlineMultipvSelector(),
+        const SizedBox(height: 24),
         EngineOnlineSettingsSection(
           difficultyType: _difficultyType,
           onDifficultyTypeChanged: (value) {
@@ -291,6 +294,34 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
             setState(() => _backgroundThinkingAfterBookOnly = value);
           },
           engineStartupWaitController: _engineStartupWaitController,
+        ),
+      ],
+    );
+  }
+
+  Widget _onlineMultipvSelector() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const AppSectionTitle('候选招分析'),
+        const SizedBox(height: 10),
+        SegmentedButton<int>(
+          segments: const [
+            ButtonSegment(
+              value: 1,
+              label: Text('单一最佳招', key: ValueKey('online_engine_multipv_1')),
+              icon: Icon(Icons.looks_one_outlined),
+            ),
+            ButtonSegment(
+              value: 3,
+              label: Text('多候选招', key: ValueKey('online_engine_multipv_3')),
+              icon: Icon(Icons.done),
+            ),
+          ],
+          selected: {_multipv == 1 ? 1 : 3},
+          onSelectionChanged: (selection) {
+            setState(() => _multipv = selection.single);
+          },
         ),
       ],
     );
@@ -526,24 +557,6 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
         setState(() => _checkingKey = false);
       }
     }
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Text(
-      text,
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        color: colorScheme.onSurface,
-        fontWeight: FontWeight.w700,
-      ),
-    );
   }
 }
 

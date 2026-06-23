@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../common/presentation/app_ui.dart';
+
 class EngineLocalSettingsSection extends StatelessWidget {
   const EngineLocalSettingsSection({
     super.key,
@@ -47,7 +49,7 @@ class EngineLocalSettingsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _SectionTitle(text: '本地引擎资源'),
+        const AppSectionTitle('本地引擎资源'),
         const SizedBox(height: 12),
         Text('资源状态：$assetStatusLabel'),
         const SizedBox(height: 8),
@@ -72,7 +74,7 @@ class EngineLocalSettingsSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
-        const _SectionTitle(text: '本地引擎性能'),
+        const AppSectionTitle('本地引擎性能'),
         const SizedBox(height: 12),
         _SegmentedIntSetting(
           title: '线程数',
@@ -204,15 +206,4 @@ class _IntOption {
 
   final int value;
   final String label;
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(text, style: Theme.of(context).textTheme.titleMedium);
-  }
 }
