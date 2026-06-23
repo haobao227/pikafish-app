@@ -24,39 +24,39 @@ class PositionValidator {
   };
 
   static final _redAdvisorSquares = <BoardSquare>{
-    BoardSquare(3, 9),
-    BoardSquare(5, 9),
-    BoardSquare(4, 8),
-    BoardSquare(3, 7),
-    BoardSquare(5, 7),
+    const BoardSquare(3, 9),
+    const BoardSquare(5, 9),
+    const BoardSquare(4, 8),
+    const BoardSquare(3, 7),
+    const BoardSquare(5, 7),
   };
 
   static final _blackAdvisorSquares = <BoardSquare>{
-    BoardSquare(3, 0),
-    BoardSquare(5, 0),
-    BoardSquare(4, 1),
-    BoardSquare(3, 2),
-    BoardSquare(5, 2),
+    const BoardSquare(3, 0),
+    const BoardSquare(5, 0),
+    const BoardSquare(4, 1),
+    const BoardSquare(3, 2),
+    const BoardSquare(5, 2),
   };
 
   static final _redBishopSquares = <BoardSquare>{
-    BoardSquare(2, 9),
-    BoardSquare(6, 9),
-    BoardSquare(0, 7),
-    BoardSquare(4, 7),
-    BoardSquare(8, 7),
-    BoardSquare(2, 5),
-    BoardSquare(6, 5),
+    const BoardSquare(2, 9),
+    const BoardSquare(6, 9),
+    const BoardSquare(0, 7),
+    const BoardSquare(4, 7),
+    const BoardSquare(8, 7),
+    const BoardSquare(2, 5),
+    const BoardSquare(6, 5),
   };
 
   static final _blackBishopSquares = <BoardSquare>{
-    BoardSquare(2, 0),
-    BoardSquare(6, 0),
-    BoardSquare(0, 2),
-    BoardSquare(4, 2),
-    BoardSquare(8, 2),
-    BoardSquare(2, 4),
-    BoardSquare(6, 4),
+    const BoardSquare(2, 0),
+    const BoardSquare(6, 0),
+    const BoardSquare(0, 2),
+    const BoardSquare(4, 2),
+    const BoardSquare(8, 2),
+    const BoardSquare(2, 4),
+    const BoardSquare(6, 4),
   };
 
   static PositionValidationResult validate(PositionState position) {
