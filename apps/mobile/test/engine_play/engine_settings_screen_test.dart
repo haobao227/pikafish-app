@@ -15,7 +15,7 @@ void main() {
       ),
     );
 
-    expect(find.text('连接设置'), findsOneWidget);
+    expect(find.text('联网注册'), findsOneWidget);
     expect(find.text('服务器地址'), findsOneWidget);
     expect(find.text('用户 Key'), findsOneWidget);
     expect(find.text('校验 Key'), findsOneWidget);
@@ -26,6 +26,11 @@ void main() {
   testWidgets('shows engine timing settings and placeholder difficulty types', (
     tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
     await tester.pumpWidget(
       const MaterialApp(
         home: EngineSettingsScreen(initialSettings: AppSettings.defaults()),
