@@ -420,7 +420,7 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
     if (!validation.isValid) {
       setState(() {
         _errorText =
-            '\u5c40\u9762\u4e0d\u5408\u6cd5\uff1a${validation.errors.join(', ')}';
+            '\u5c40\u9762\u4e0d\u5408\u6cd5\uff1a${PositionValidator.messageFor(validation.errors.first)}';
       });
       return;
     }
