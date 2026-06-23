@@ -53,7 +53,7 @@ void main() {
     );
 
     await _openOperationSheet(tester);
-    await tester.tap(_operationSheetTiles().at(1));
+    await tester.tap(find.text('删除'));
     await tester.pumpAndSettle();
 
     expect(calls, ['delete:saved:r1']);
@@ -78,7 +78,7 @@ void main() {
     );
 
     await _openOperationSheet(tester);
-    await tester.tap(_operationSheetTiles().first);
+    await tester.tap(find.text('重命名'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'new-name');
     final dialogButtons = find.descendant(
@@ -91,18 +91,34 @@ void main() {
     expect(find.text('old-name.pfc'), findsNothing);
     expect(find.text('new-name.pfc'), findsOneWidget);
   });
+
+  testWidgets('operation sheet only exposes rename and delete', (tester) async {
+    final record = _record(id: 'r1', title: 'saved-record');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameRecordLibraryScreen(
+          savedRecords: [record],
+          historyRecords: const [],
+          onOpen: (_, _) {},
+          onRename: (_, _, _) async {},
+          onDelete: (_, _) async {},
+        ),
+      ),
+    );
+
+    await _openOperationSheet(tester);
+
+    expect(find.text('重命名'), findsOneWidget);
+    expect(find.text('删除'), findsOneWidget);
+    expect(find.text('分享'), findsNothing);
+    expect(find.text('复制到外部存储'), findsNothing);
+  });
 }
 
 Future<void> _openOperationSheet(WidgetTester tester) async {
   await tester.tap(find.byType(TextButton));
   await tester.pumpAndSettle();
-}
-
-Finder _operationSheetTiles() {
-  return find.descendant(
-    of: find.byType(BottomSheet),
-    matching: find.byType(ListTile),
-  );
 }
 
 GameRecord _record({required String id, required String title}) {
