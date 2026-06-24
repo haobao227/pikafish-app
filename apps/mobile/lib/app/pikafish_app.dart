@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/protocol/messages.dart';
 import '../core/protocol/ws_client.dart';
@@ -14,6 +15,9 @@ import '../features/analysis/domain/move_line.dart';
 import '../features/analysis/domain/analysis_state.dart';
 import '../features/analysis/presentation/analysis_panel.dart';
 import '../features/analysis/presentation/analysis_toolbar.dart';
+import '../features/app_update/application/app_update_controller.dart';
+import '../features/app_update/data/app_update_repository.dart';
+import '../features/app_update/presentation/app_update_dialog.dart';
 import '../features/board/domain/fen_codec.dart';
 import '../features/board/domain/move_rules.dart';
 import '../features/board/domain/piece.dart';
@@ -47,6 +51,9 @@ enum _PhotoRecognitionSource { camera, gallery }
 
 typedef LocalAnalysisClientFactory =
     AnalysisClient Function(AppSettings settings);
+typedef AppUpdateControllerFactory =
+    AppUpdateController Function(AppSettings settings);
+typedef AppUpdateLauncher = Future<bool> Function(Uri uri);
 
 const pikafishStartingFen =
     'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
@@ -59,6 +66,9 @@ class PikafishApp extends StatelessWidget {
     this.settingsController,
     this.gameRecordController,
     this.onlineRecordRepository,
+    this.appUpdateControllerFactory,
+    this.appUpdateLauncher,
+    this.enableStartupUpdateCheck = false,
     this.serverUrl = const String.fromEnvironment(
       'PIKAFISH_SERVER_URL',
       defaultValue: 'ws://10.0.2.2:8787',
@@ -74,6 +84,9 @@ class PikafishApp extends StatelessWidget {
   final SettingsController? settingsController;
   final GameRecordController? gameRecordController;
   final OnlineRecordRepository? onlineRecordRepository;
+  final AppUpdateControllerFactory? appUpdateControllerFactory;
+  final AppUpdateLauncher? appUpdateLauncher;
+  final bool enableStartupUpdateCheck;
   final String serverUrl;
   final String accessKey;
 
@@ -91,6 +104,9 @@ class PikafishApp extends StatelessWidget {
         settingsController: settingsController,
         gameRecordController: gameRecordController,
         onlineRecordRepository: onlineRecordRepository,
+        appUpdateControllerFactory: appUpdateControllerFactory,
+        appUpdateLauncher: appUpdateLauncher,
+        enableStartupUpdateCheck: enableStartupUpdateCheck,
         serverUrl: serverUrl,
         accessKey: accessKey,
       ),
@@ -105,6 +121,9 @@ class _AnalysisHome extends StatefulWidget {
     required this.settingsController,
     required this.gameRecordController,
     required this.onlineRecordRepository,
+    required this.appUpdateControllerFactory,
+    required this.appUpdateLauncher,
+    required this.enableStartupUpdateCheck,
     required this.serverUrl,
     required this.accessKey,
   });
@@ -114,6 +133,9 @@ class _AnalysisHome extends StatefulWidget {
   final SettingsController? settingsController;
   final GameRecordController? gameRecordController;
   final OnlineRecordRepository? onlineRecordRepository;
+  final AppUpdateControllerFactory? appUpdateControllerFactory;
+  final AppUpdateLauncher? appUpdateLauncher;
+  final bool enableStartupUpdateCheck;
   final String serverUrl;
   final String accessKey;
 
@@ -162,6 +184,13 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     _analysisController.setMultipv(_settings.multipv);
     _analysisController.addListener(_handleAnalysisChanged);
     widget.settingsController?.addListener(_handleSettingsChanged);
+    if (widget.enableStartupUpdateCheck) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          unawaited(_checkForAppUpdate(silent: true));
+        }
+      });
+    }
   }
 
   @override
@@ -194,6 +223,18 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     return HttpOnlineRecordRepository(
       baseUri: onlineRecordBaseUriFromServerUrl(settings.serverUrl),
       accessKey: settings.accessKey,
+    );
+  }
+
+  AppUpdateController _createAppUpdateController(AppSettings settings) {
+    final factory = widget.appUpdateControllerFactory;
+    if (factory != null) {
+      return factory(settings);
+    }
+    return AppUpdateController(
+      repository: HttpAppUpdateRepository(
+        baseUri: appReleaseBaseUriFromServerUrl(settings.serverUrl),
+      ),
     );
   }
 
@@ -444,6 +485,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         break;
       case AnalysisToolbarMenuAction.onlineSubscriptions:
         unawaited(_openOnlineSubscriptions());
+        break;
+      case AnalysisToolbarMenuAction.checkUpdates:
+        unawaited(_checkForAppUpdate(silent: false));
         break;
     }
   }
@@ -957,6 +1001,40 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       'record_not_found' => '棋谱不存在',
       _ => '棋谱下载失败',
     };
+  }
+
+  Future<void> _checkForAppUpdate({required bool silent}) async {
+    final result = await _createAppUpdateController(_settings).checkForUpdate();
+    if (!mounted) {
+      return;
+    }
+
+    final release = result.release;
+    if (result.updateAvailable && release != null) {
+      await showAppUpdateDialog(
+        context: context,
+        currentVersion: result.currentVersion,
+        release: release,
+        onDownload: () {
+          unawaited(_openAppReleaseDownload(release.apkUrl));
+        },
+      );
+      return;
+    }
+
+    if (!silent && result.message != null) {
+      _showSnackBar(result.message!);
+    }
+  }
+
+  Future<void> _openAppReleaseDownload(Uri apkUrl) async {
+    final launcher = widget.appUpdateLauncher;
+    final opened = launcher == null
+        ? await launchUrl(apkUrl, mode: LaunchMode.externalApplication)
+        : await launcher(apkUrl);
+    if (!opened) {
+      _showSnackBar('无法打开下载地址，请稍后再试');
+    }
   }
 
   void _showSnackBar(String message) {

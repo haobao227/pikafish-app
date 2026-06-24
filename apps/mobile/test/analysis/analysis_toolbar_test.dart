@@ -44,10 +44,18 @@ void main() {
     expect(find.text('连接诊断'), findsOneWidget);
     expect(find.text('设置'), findsOneWidget);
     expect(find.text('局面 & 棋谱'), findsOneWidget);
+    expect(find.text('检查更新'), findsOneWidget);
 
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
 
     expect(actions, contains(AnalysisToolbarMenuAction.settingsMenu));
+
+    await tester.tap(find.byKey(const ValueKey('toolbar_menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('检查更新'));
+    await tester.pumpAndSettle();
+
+    expect(actions, contains(AnalysisToolbarMenuAction.checkUpdates));
   });
 }

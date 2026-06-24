@@ -10,6 +10,7 @@ import { EnginePool } from './engine/enginePool.js';
 import { EngineAssetRepository } from './engineAssets/engineAssetRepository.js';
 import { WebSocketGateway } from './gateway/websocketServer.js';
 import { createEngineAssetRequestHandler } from './http/engineAssetRoutes.js';
+import { createAppReleaseRequestHandler } from './http/appReleaseRoutes.js';
 import { createMeRequestHandler } from './http/meRoutes.js';
 import { createRecordRequestHandler } from './http/recordRoutes.js';
 import { createStatusRequestHandler } from './http/statusRoutes.js';
@@ -37,6 +38,9 @@ const recordHandler = createRecordRequestHandler({
 const engineAssetHandler = createEngineAssetRequestHandler({
   repository: new EngineAssetRepository(env.ENGINE_ASSET_ROOT)
 });
+const appReleaseHandler = createAppReleaseRequestHandler({
+  root: env.APP_RELEASE_ROOT
+});
 const meHandler = createMeRequestHandler({
   legacyAccessKey: env.ACCESS_KEY,
   accessKeyService
@@ -57,6 +61,10 @@ const httpServer = createServer(async (request, response) => {
   }
 
   if (await engineAssetHandler(request, response)) {
+    return;
+  }
+
+  if (await appReleaseHandler(request, response)) {
     return;
   }
 

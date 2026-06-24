@@ -587,7 +587,6 @@ void main() {
       find.byKey(const ValueKey('local_engine_move_time_seconds_5')),
     );
     await tester.tap(find.byKey(const ValueKey('local_engine_max_depth_20')));
-    await tester.tap(find.byKey(const ValueKey('engine_multipv_1')));
     await tester.tap(find.byKey(const ValueKey('local_engine_ponder')));
     await tester.tap(find.text('\u4fdd\u5b58\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
@@ -600,7 +599,7 @@ void main() {
     expect(localClient.commands.single, {
       'type': 'start_analysis',
       'fen': 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
-      'multipv': 1,
+      'multipv': 3,
     });
   });
 

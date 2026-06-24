@@ -26,6 +26,7 @@ Future<void> main() async {
     PikafishApp(
       settingsController: settingsController,
       gameRecordController: gameRecordController,
+      enableStartupUpdateCheck: true,
     ),
   );
 }

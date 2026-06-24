@@ -55,6 +55,7 @@ const envSchema = z
     ONLINE_RECORD_IMPORT_ROOT: stringFromEnv('data/online-record-import'),
     ONLINE_RECORD_ROOT: stringFromEnv('data/online-records'),
     ENGINE_ASSET_ROOT: stringFromEnv('data/engine-assets'),
+    APP_RELEASE_ROOT: stringFromEnv('data/app-release'),
     SERVER_BASE_URL: optionalStringFromEnv(),
     PROBE_TIMEOUT_MS: integerFromEnv(5000)
   })
@@ -78,8 +79,9 @@ const envSchema = z
 
 type LoadedAppEnv = z.infer<typeof envSchema>;
 
-export type AppEnv = Omit<LoadedAppEnv, 'ENGINE_ASSET_ROOT'> & {
+export type AppEnv = Omit<LoadedAppEnv, 'ENGINE_ASSET_ROOT' | 'APP_RELEASE_ROOT'> & {
   ENGINE_ASSET_ROOT?: string;
+  APP_RELEASE_ROOT?: string;
 };
 
 export function loadEnv(env: NodeJS.ProcessEnv = process.env): LoadedAppEnv {
