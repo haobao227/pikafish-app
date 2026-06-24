@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../analysis/data/local_engine_asset_downloader.dart';
 import '../../analysis/data/local_engine_asset_store.dart';
 import '../../common/presentation/app_ui.dart';
-import '../../settings/data/user_key_repository.dart';
 import '../../settings/domain/app_settings.dart';
 import 'engine_local_settings_section.dart';
 import 'engine_online_settings_section.dart';
@@ -30,11 +29,6 @@ class EngineSettingsScreen extends StatefulWidget {
 class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
   final _formKey = GlobalKey<FormState>();
   late var _analysisSource = widget.initialSettings.analysisSource;
-  late var _multipv = _selectedValue(widget.initialSettings.multipv, [
-    1,
-    2,
-    3,
-  ], 3);
   late var _localThreads = _selectedValue(
     widget.initialSettings.engineThreads,
     [1, 2, 4],
@@ -68,8 +62,6 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
       widget.initialSettings.enginePlaySettings.backgroundThinking;
   late var _backgroundThinkingAfterBookOnly =
       widget.initialSettings.enginePlaySettings.backgroundThinkingAfterBookOnly;
-  late final TextEditingController _serverUrlController;
-  late final TextEditingController _accessKeyController;
   late final TextEditingController _maxMoveTimeController;
   late final TextEditingController _openingMoveCountController;
   late final TextEditingController _openingMoveTimeController;
@@ -82,9 +74,6 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
   var _assetStatusLabel = '未检查';
   var _assetVersionLabel = '--';
   var _assetBusy = false;
-  var _checkingKey = false;
-  String? _keyCheckMessage;
-  var _keyCheckOk = false;
 
   @override
   void initState() {
@@ -100,12 +89,6 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
     _abiDirectoryProvider =
         widget.abiDirectoryProvider ?? localEngineAbiDirectory;
     final settings = widget.initialSettings.enginePlaySettings;
-    _serverUrlController = TextEditingController(
-      text: widget.initialSettings.serverUrl,
-    );
-    _accessKeyController = TextEditingController(
-      text: widget.initialSettings.accessKey,
-    );
     _maxMoveTimeController = TextEditingController(
       text: _secondsText(settings.maxMoveTime),
     );
@@ -133,8 +116,6 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
 
   @override
   void dispose() {
-    _serverUrlController.dispose();
-    _accessKeyController.dispose();
     _maxMoveTimeController.dispose();
     _openingMoveCountController.dispose();
     _openingMoveTimeController.dispose();
@@ -209,121 +190,33 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
   }
 
   Widget _onlineSettings() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const AppSectionTitle('联网注册'),
-        const SizedBox(height: 12),
-        TextFormField(
-          key: const ValueKey('engine_server_url'),
-          controller: _serverUrlController,
-          keyboardType: TextInputType.url,
-          textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(
-            labelText: '服务器地址',
-            border: OutlineInputBorder(),
-          ),
-          validator: _validateServerUrl,
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          key: const ValueKey('engine_access_key'),
-          controller: _accessKeyController,
-          textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(
-            labelText: '用户 Key',
-            border: OutlineInputBorder(),
-          ),
-          validator: _validateAccessKey,
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            OutlinedButton.icon(
-              onPressed: _checkingKey ? null : _checkUserKey,
-              icon: _checkingKey
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.verified_user_outlined),
-              label: Text(_checkingKey ? '校验中' : '校验 Key'),
-            ),
-            const SizedBox(width: 12),
-            if (_keyCheckMessage != null)
-              Expanded(
-                child: Text(
-                  _keyCheckMessage!,
-                  style: TextStyle(
-                    color: _keyCheckOk
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.error,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 24),
-        _onlineMultipvSelector(),
-        const SizedBox(height: 24),
-        EngineOnlineSettingsSection(
-          difficultyType: _difficultyType,
-          onDifficultyTypeChanged: (value) {
-            setState(() => _difficultyType = value);
-          },
-          maxMoveTimeController: _maxMoveTimeController,
-          useOpeningMoveTime: _useOpeningMoveTime,
-          onUseOpeningMoveTimeChanged: (value) {
-            setState(() => _useOpeningMoveTime = value);
-          },
-          openingMoveCountController: _openingMoveCountController,
-          openingMoveTimeController: _openingMoveTimeController,
-          useLateMoveTime: _useLateMoveTime,
-          onUseLateMoveTimeChanged: (value) {
-            setState(() => _useLateMoveTime = value);
-          },
-          lateMoveAfterMinutesController: _lateMoveAfterMinutesController,
-          lateMoveTimeController: _lateMoveTimeController,
-          backgroundThinking: _backgroundThinking,
-          onBackgroundThinkingChanged: (value) {
-            setState(() => _backgroundThinking = value);
-          },
-          backgroundThinkingAfterBookOnly: _backgroundThinkingAfterBookOnly,
-          onBackgroundThinkingAfterBookOnlyChanged: (value) {
-            setState(() => _backgroundThinkingAfterBookOnly = value);
-          },
-          engineStartupWaitController: _engineStartupWaitController,
-        ),
-      ],
-    );
-  }
-
-  Widget _onlineMultipvSelector() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const AppSectionTitle('候选招分析'),
-        const SizedBox(height: 10),
-        SegmentedButton<int>(
-          segments: const [
-            ButtonSegment(
-              value: 1,
-              label: Text('单一最佳招', key: ValueKey('online_engine_multipv_1')),
-              icon: Icon(Icons.looks_one_outlined),
-            ),
-            ButtonSegment(
-              value: 3,
-              label: Text('多候选招', key: ValueKey('online_engine_multipv_3')),
-              icon: Icon(Icons.done),
-            ),
-          ],
-          selected: {_multipv == 1 ? 1 : 3},
-          onSelectionChanged: (selection) {
-            setState(() => _multipv = selection.single);
-          },
-        ),
-      ],
+    return EngineOnlineSettingsSection(
+      difficultyType: _difficultyType,
+      onDifficultyTypeChanged: (value) {
+        setState(() => _difficultyType = value);
+      },
+      maxMoveTimeController: _maxMoveTimeController,
+      useOpeningMoveTime: _useOpeningMoveTime,
+      onUseOpeningMoveTimeChanged: (value) {
+        setState(() => _useOpeningMoveTime = value);
+      },
+      openingMoveCountController: _openingMoveCountController,
+      openingMoveTimeController: _openingMoveTimeController,
+      useLateMoveTime: _useLateMoveTime,
+      onUseLateMoveTimeChanged: (value) {
+        setState(() => _useLateMoveTime = value);
+      },
+      lateMoveAfterMinutesController: _lateMoveAfterMinutesController,
+      lateMoveTimeController: _lateMoveTimeController,
+      backgroundThinking: _backgroundThinking,
+      onBackgroundThinkingChanged: (value) {
+        setState(() => _backgroundThinking = value);
+      },
+      backgroundThinkingAfterBookOnly: _backgroundThinkingAfterBookOnly,
+      onBackgroundThinkingAfterBookOnlyChanged: (value) {
+        setState(() => _backgroundThinkingAfterBookOnly = value);
+      },
+      engineStartupWaitController: _engineStartupWaitController,
     );
   }
 
@@ -333,7 +226,6 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
       hashMb: _localHashMb,
       moveTimeSeconds: _localMoveTimeSeconds,
       maxDepth: _localMaxDepth,
-      multipv: _multipv,
       ponder: _localPonder,
       assetStatusLabel: _assetStatusLabel,
       assetVersionLabel: _assetVersionLabel,
@@ -347,7 +239,6 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
         setState(() => _localMoveTimeSeconds = value);
       },
       onMaxDepthChanged: (value) => setState(() => _localMaxDepth = value),
-      onMultipvChanged: (value) => setState(() => _multipv = value),
       onPonderChanged: (value) => setState(() => _localPonder = value),
     );
   }
@@ -478,9 +369,6 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
     Navigator.of(context).pop(
       widget.initialSettings.copyWith(
         analysisSource: _analysisSource,
-        serverUrl: _serverUrlController.text.trim(),
-        accessKey: _accessKeyController.text.trim(),
-        multipv: _multipv,
         engineThreads: _localThreads,
         engineHashMb: _localHashMb,
         localMoveTimeSeconds: _localMoveTimeSeconds,
@@ -513,51 +401,6 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
       ),
     );
   }
-
-  Future<void> _checkUserKey() async {
-    final serverUrlError = _validateServerUrl(_serverUrlController.text);
-    final accessKeyError = _validateAccessKey(_accessKeyController.text);
-    if (serverUrlError != null || accessKeyError != null) {
-      setState(() {
-        _keyCheckOk = false;
-        _keyCheckMessage = serverUrlError ?? accessKeyError;
-      });
-      return;
-    }
-
-    setState(() {
-      _checkingKey = true;
-      _keyCheckMessage = null;
-    });
-
-    try {
-      final result = await UserKeyRepository().check(
-        serverUrl: _serverUrlController.text,
-        userKey: _accessKeyController.text,
-      );
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _keyCheckOk = result.ok;
-        _keyCheckMessage = result.ok
-            ? '${result.label ?? '用户 Key'} 可用：${result.entitlements.join('、')}'
-            : result.message;
-      });
-    } on Object catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _keyCheckOk = false;
-        _keyCheckMessage = error.toString();
-      });
-    } finally {
-      if (mounted) {
-        setState(() => _checkingKey = false);
-      }
-    }
-  }
 }
 
 Duration _secondsDuration(String value) {
@@ -585,21 +428,4 @@ String _assetErrorMessage(Object error) {
     return error.message;
   }
   return error.toString();
-}
-
-String? _validateServerUrl(String? value) {
-  final uri = Uri.tryParse(value?.trim() ?? '');
-  if (uri == null ||
-      uri.host.isEmpty ||
-      (uri.scheme != 'ws' && uri.scheme != 'wss')) {
-    return '服务器地址不合法';
-  }
-  return null;
-}
-
-String? _validateAccessKey(String? value) {
-  if ((value ?? '').trim().isEmpty) {
-    return '用户 Key 不能为空';
-  }
-  return null;
 }

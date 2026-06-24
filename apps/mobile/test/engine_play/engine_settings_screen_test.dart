@@ -8,19 +8,24 @@ import 'package:pikafish_mobile/features/engine_play/presentation/engine_setting
 import 'package:pikafish_mobile/features/settings/domain/app_settings.dart';
 
 void main() {
-  testWidgets('shows online server and user key fields', (tester) async {
+  testWidgets('does not duplicate registration settings in engine switch', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: EngineSettingsScreen(initialSettings: AppSettings.defaults()),
       ),
     );
 
-    expect(find.text('联网注册'), findsOneWidget);
-    expect(find.text('服务器地址'), findsOneWidget);
-    expect(find.text('用户 Key'), findsOneWidget);
-    expect(find.text('校验 Key'), findsOneWidget);
-    expect(find.byKey(const ValueKey('engine_server_url')), findsOneWidget);
-    expect(find.byKey(const ValueKey('engine_access_key')), findsOneWidget);
+    expect(find.text('引擎切换'), findsOneWidget);
+    expect(find.text('分析来源'), findsOneWidget);
+    expect(find.text('线上引擎设置'), findsOneWidget);
+    expect(find.text('联网注册'), findsNothing);
+    expect(find.text('服务器地址'), findsNothing);
+    expect(find.text('用户 Key'), findsNothing);
+    expect(find.text('校验 Key'), findsNothing);
+    expect(find.byKey(const ValueKey('engine_server_url')), findsNothing);
+    expect(find.byKey(const ValueKey('engine_access_key')), findsNothing);
   });
 
   testWidgets('shows engine timing settings and placeholder difficulty types', (

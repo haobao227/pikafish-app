@@ -9,13 +9,11 @@ class EngineLocalSettingsSection extends StatelessWidget {
     required this.hashMb,
     required this.moveTimeSeconds,
     required this.maxDepth,
-    required this.multipv,
     required this.ponder,
     required this.onThreadsChanged,
     required this.onHashMbChanged,
     required this.onMoveTimeSecondsChanged,
     required this.onMaxDepthChanged,
-    required this.onMultipvChanged,
     required this.onPonderChanged,
     required this.assetStatusLabel,
     required this.assetVersionLabel,
@@ -29,13 +27,11 @@ class EngineLocalSettingsSection extends StatelessWidget {
   final int hashMb;
   final int moveTimeSeconds;
   final int maxDepth;
-  final int multipv;
   final bool ponder;
   final ValueChanged<int> onThreadsChanged;
   final ValueChanged<int> onHashMbChanged;
   final ValueChanged<int> onMoveTimeSecondsChanged;
   final ValueChanged<int> onMaxDepthChanged;
-  final ValueChanged<int> onMultipvChanged;
   final ValueChanged<bool> onPonderChanged;
   final String assetStatusLabel;
   final String assetVersionLabel;
@@ -129,18 +125,6 @@ class EngineLocalSettingsSection extends StatelessWidget {
             _IntOption(0, '不限制'),
           ],
           onSelected: onMaxDepthChanged,
-        ),
-        const SizedBox(height: 18),
-        _SegmentedIntSetting(
-          title: '候选招数量',
-          settingKey: 'engine_multipv',
-          selectedValue: multipv,
-          options: const [
-            _IntOption(1, '1'),
-            _IntOption(2, '2'),
-            _IntOption(3, '3'),
-          ],
-          onSelected: onMultipvChanged,
         ),
         const SizedBox(height: 18),
         SwitchListTile.adaptive(

@@ -4,7 +4,7 @@ import 'package:pikafish_mobile/features/engine_play/presentation/engine_setting
 import 'package:pikafish_mobile/features/settings/domain/app_settings.dart';
 
 void main() {
-  testWidgets('saves online engine registration and candidate settings', (
+  testWidgets('online engine switch does not duplicate registration settings', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(430, 900));
@@ -38,22 +38,17 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.text('联网注册'), findsOneWidget);
-    expect(find.text('服务器地址'), findsOneWidget);
-    expect(find.text('用户 Key'), findsOneWidget);
-    expect(find.text('校验 Key'), findsOneWidget);
-    expect(find.text('候选招分析'), findsOneWidget);
+    expect(find.text('联网注册'), findsNothing);
+    expect(find.text('服务器地址'), findsNothing);
+    expect(find.text('用户 Key'), findsNothing);
+    expect(find.text('校验 Key'), findsNothing);
+    expect(find.text('候选招分析'), findsNothing);
+    expect(find.text('线上引擎设置'), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const ValueKey('engine_access_key')),
-      'pk_live_test',
-    );
-    await tester.tap(find.byKey(const ValueKey('online_engine_multipv_1')));
     await tester.tap(find.text('保存设置'));
     await tester.pumpAndSettle();
 
     expect(saved?.analysisSource, AnalysisSource.online);
-    expect(saved?.multipv, 1);
   });
 
   testWidgets('saves local engine source and performance settings', (
@@ -101,14 +96,7 @@ void main() {
       find.byKey(const ValueKey('local_engine_move_time_seconds_5')),
     );
     await tester.tap(find.byKey(const ValueKey('local_engine_max_depth_20')));
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('engine_multipv_1')),
-      180,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -160));
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('engine_multipv_1')));
+    expect(find.text('候选招数量'), findsNothing);
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('local_engine_ponder')),
       180,
@@ -125,7 +113,7 @@ void main() {
     expect(saved?.engineHashMb, 32);
     expect(saved?.localMoveTimeSeconds, 5);
     expect(saved?.localMaxDepth, 20);
-    expect(saved?.multipv, 1);
+    expect(saved?.multipv, const AppSettings.defaults().multipv);
     expect(saved?.localPonder, isTrue);
   });
 }
