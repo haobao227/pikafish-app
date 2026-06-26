@@ -16,6 +16,8 @@ server/data/admin/access-keys.json
 server/data/admin/audit-log.jsonl
 server/data/admin/last-import-result.json
 server/data/online-record-import/source-records.json
+# 线上 Android 最新版本配置属于环境数据，不提交真实文件
+server/data/app-release/android-latest.json
 
 # Provided runtime binaries and weights
 assets/engine/
