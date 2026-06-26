@@ -13,6 +13,8 @@
     "deploy:probe": "npm run build && node dist/deploy/serverProbeCli.js",
     "app-release:manifest": "tsx src/appRelease/createAndroidReleaseManifestCli.ts",
     "app-release:manifest:build": "npm run build && node dist/appRelease/createAndroidReleaseManifestCli.js",
+    "app-release:verify": "tsx src/appRelease/verifyAndroidReleaseCli.ts",
+    "app-release:verify:build": "npm run build && node dist/appRelease/verifyAndroidReleaseCli.js",
     "records:import": "tsx src/records/import/importOnlineRecordsCli.ts",
     "records:import:build": "npm run build && node dist/records/import/importOnlineRecordsCli.js",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
