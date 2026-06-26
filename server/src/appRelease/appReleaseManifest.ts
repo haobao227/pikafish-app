@@ -32,6 +32,18 @@ export class AppReleaseManifestError extends Error {
   }
 }
 
+export function parseAppReleaseManifest(value: unknown): AppReleaseManifest {
+  const result = appReleaseManifestSchema.safeParse(value);
+  if (!result.success) {
+    throw new AppReleaseManifestError(
+      'release_manifest_invalid',
+      'App release manifest is invalid'
+    );
+  }
+
+  return result.data;
+}
+
 export async function loadAppReleaseManifest(
   root: string,
   platform: AppReleasePlatform
@@ -59,15 +71,7 @@ export async function loadAppReleaseManifest(
     );
   }
 
-  const result = appReleaseManifestSchema.safeParse(parsed);
-  if (!result.success) {
-    throw new AppReleaseManifestError(
-      'release_manifest_invalid',
-      'App release manifest is invalid'
-    );
-  }
-
-  return result.data;
+  return parseAppReleaseManifest(parsed);
 }
 
 function isNodeError(error: unknown): error is NodeJS.ErrnoException {
