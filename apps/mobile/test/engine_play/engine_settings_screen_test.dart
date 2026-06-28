@@ -102,7 +102,10 @@ void main() {
     await tester.tap(find.text('\u672c\u5730\u5f15\u64ce'));
     await _pumpAssetWork(tester);
 
-    expect(find.text('\u672c\u5730\u5f15\u64ce\u8d44\u6e90'), findsOneWidget);
+    expect(
+      find.text('本地引擎资源（下载皮卡鱼开源软件为本地引擎）'),
+      findsOneWidget,
+    );
     expect(
       find.text('\u8d44\u6e90\u72b6\u6001\uff1a\u672a\u4e0b\u8f7d'),
       findsOneWidget,

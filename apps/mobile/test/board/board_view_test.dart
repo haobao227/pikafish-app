@@ -11,10 +11,10 @@ void main() {
     const startingFen =
         'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
 
-    test('asset extracted themes use a smaller visual piece scale', () {
+    test('asset extracted themes use calibrated visual piece scales', () {
       expect(boardThemeById('trial').pieceScale, 0.90);
       expect(boardThemeById('wood').pieceScale, 0.90);
-      expect(boardThemeById('wood2').pieceScale, 0.90);
+      expect(boardThemeById('wood2').pieceScale, 1.0);
       expect(boardThemeById(defaultBoardThemeId).pieceScale, 1.0);
     });
 

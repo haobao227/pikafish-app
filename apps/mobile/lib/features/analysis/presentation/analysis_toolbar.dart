@@ -5,8 +5,8 @@ import '../../board/domain/board_theme.dart';
 import '../../common/presentation/app_ui.dart';
 import '../../engine_play/domain/engine_play_settings.dart';
 
-const _toolbarButtonSize = 40.0;
-const _toolbarIconSize = 30.0;
+const _toolbarButtonSize = 34.0;
+const _toolbarIconSize = 24.0;
 const _toolbarSelectedGray = Color(0xFFD6D6D6);
 const _toolbarSelectedBlue = Color(0xFF8785E9);
 const _toolbarSelectedBorder = Color(0xFFB9B9B9);
@@ -84,85 +84,99 @@ class AnalysisToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _SettingsMenuButton(
-            analysisEnabled: analysisEnabled,
-            isConnecting: isConnecting,
-            canGoBack: canGoBack,
-            canGoForward: canGoForward,
-            boardFlipped: boardFlipped,
-            boardThemeId: boardThemeId,
-            enginePlaySide: enginePlaySide,
-            onSelected: onMenuAction,
-            onBoardThemeSelected: onBoardThemeSelected,
-          ),
-          _ToolbarIconButton(
-            buttonKey: 'toolbar_new_position',
-            tooltip: '\u65b0\u5efa\u5c40\u9762',
-            assetName: 'new_position',
-            onPressed: onResetPosition,
-          ),
-          _ColorToolButton(
-            buttonKey: 'toolbar_engine_red',
-            tooltip: '\u5f15\u64ce\u6301\u7ea2\uff08\u4e0b\u4e00\u6b65\uff09',
-            assetName: 'engine_red',
-            selected: enginePlaySide == EnginePlaySide.red,
-            onPressed: () => onEnginePlaySideChanged(EnginePlaySide.red),
-          ),
-          _ColorToolButton(
-            buttonKey: 'toolbar_engine_black',
-            tooltip: '\u5f15\u64ce\u6301\u9ed1\uff08\u4e0b\u4e00\u6b65\uff09',
-            assetName: 'engine_black',
-            selected: enginePlaySide == EnginePlaySide.black,
-            onPressed: () => onEnginePlaySideChanged(EnginePlaySide.black),
-          ),
-          _ToolbarIconButton(
-            buttonKey: 'toolbar_analysis',
-            tooltip: analysisEnabled
-                ? '\u505c\u6b62\u5206\u6790'
-                : '\u5f00\u59cb\u5206\u6790',
-            assetName: 'analysis',
-            selected: analysisEnabled,
-            selectedColor: _toolbarSelectedBlue,
-            onPressed: isConnecting ? null : onToggleAnalysis,
-          ),
-          _ToolbarIconButton(
-            buttonKey: 'toolbar_previous',
-            tooltip: '\u4e0a\u4e00\u6b65',
-            assetName: 'previous',
-            onPressed: canGoBack ? onPrevious : null,
-          ),
-          _ToolbarIconButton(
-            buttonKey: 'toolbar_next',
-            tooltip: '\u4e0b\u4e00\u6b65',
-            assetName: 'next',
-            onPressed: canGoForward ? onNext : null,
-          ),
-          _ToolbarIconButton(
-            buttonKey: 'toolbar_quick_move',
-            tooltip: '\u5feb\u901f\u51fa\u62db',
-            assetName: 'fast_move',
-            onPressed: onQuickMove,
-          ),
-          _ToolbarIconButton(
-            buttonKey: 'toolbar_variation',
-            tooltip: '\u53d8\u62db',
-            assetName: 'variation',
-            onPressed: onVariationMove,
-          ),
-          _ToolbarIconButton(
-            buttonKey: 'toolbar_flip_board',
-            tooltip: '\u6362\u4f4d\u7f6e',
-            assetName: 'flip_board',
-            selected: boardFlipped,
-            onPressed: onToggleBoardSide,
-          ),
-        ],
+    final buttons = [
+      _SettingsMenuButton(
+        analysisEnabled: analysisEnabled,
+        isConnecting: isConnecting,
+        canGoBack: canGoBack,
+        canGoForward: canGoForward,
+        boardFlipped: boardFlipped,
+        boardThemeId: boardThemeId,
+        enginePlaySide: enginePlaySide,
+        onSelected: onMenuAction,
+        onBoardThemeSelected: onBoardThemeSelected,
       ),
+      _ToolbarIconButton(
+        buttonKey: 'toolbar_new_position',
+        tooltip: '\u65b0\u5efa\u5c40\u9762',
+        assetName: 'new_position',
+        onPressed: onResetPosition,
+      ),
+      _ColorToolButton(
+        buttonKey: 'toolbar_engine_red',
+        tooltip: '\u5f15\u64ce\u6301\u7ea2\uff08\u4e0b\u4e00\u6b65\uff09',
+        assetName: 'engine_red',
+        selected: enginePlaySide == EnginePlaySide.red,
+        onPressed: () => onEnginePlaySideChanged(EnginePlaySide.red),
+      ),
+      _ColorToolButton(
+        buttonKey: 'toolbar_engine_black',
+        tooltip: '\u5f15\u64ce\u6301\u9ed1\uff08\u4e0b\u4e00\u6b65\uff09',
+        assetName: 'engine_black',
+        selected: enginePlaySide == EnginePlaySide.black,
+        onPressed: () => onEnginePlaySideChanged(EnginePlaySide.black),
+      ),
+      _ToolbarIconButton(
+        buttonKey: 'toolbar_analysis',
+        tooltip: analysisEnabled
+            ? '\u505c\u6b62\u5206\u6790'
+            : '\u5f00\u59cb\u5206\u6790',
+        assetName: 'analysis',
+        selected: analysisEnabled,
+        selectedColor: _toolbarSelectedBlue,
+        onPressed: isConnecting ? null : onToggleAnalysis,
+      ),
+      _ToolbarIconButton(
+        buttonKey: 'toolbar_previous',
+        tooltip: '\u4e0a\u4e00\u6b65',
+        assetName: 'previous',
+        onPressed: canGoBack ? onPrevious : null,
+      ),
+      _ToolbarIconButton(
+        buttonKey: 'toolbar_next',
+        tooltip: '\u4e0b\u4e00\u6b65',
+        assetName: 'next',
+        onPressed: canGoForward ? onNext : null,
+      ),
+      _ToolbarIconButton(
+        buttonKey: 'toolbar_quick_move',
+        tooltip: '\u5feb\u901f\u51fa\u62db',
+        assetName: 'fast_move',
+        onPressed: onQuickMove,
+      ),
+      _ToolbarIconButton(
+        buttonKey: 'toolbar_variation',
+        tooltip: '\u53d8\u62db',
+        assetName: 'variation',
+        onPressed: onVariationMove,
+      ),
+      _ToolbarIconButton(
+        buttonKey: 'toolbar_flip_board',
+        tooltip: '\u6362\u4f4d\u7f6e',
+        assetName: 'flip_board',
+        selected: boardFlipped,
+        onPressed: onToggleBoardSide,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.hasBoundedWidth &&
+            constraints.maxWidth >= _toolbarButtonSize * buttons.length) {
+          return SizedBox(
+            width: constraints.maxWidth,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: buttons,
+            ),
+          );
+        }
+
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(mainAxisSize: MainAxisSize.min, children: buttons),
+        );
+      },
     );
   }
 }

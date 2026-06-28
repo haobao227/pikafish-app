@@ -5,6 +5,80 @@
 `server/data/app-release/android-latest.json`，仓库里只提交示例文件
 `server/data/app-release/android-latest.example.json`。
 
+## 只更新 App 的最短流程
+
+如果本次只修改了 Flutter App，不涉及 server、admin、nginx、线上引擎、线上棋谱数据，按下面流程发布即可：
+
+1. 修改 App 版本号。
+
+   在 `apps/mobile/pubspec.yaml` 中递增版本号，例如：
+
+   ```yaml
+   version: 0.1.1+2
+   ```
+
+   `0.1.1` 对应服务器更新清单里的 `versionName`，`2` 对应 `versionCode`。App 只会在服务器 `versionCode` 大于本地版本时提示更新。
+
+2. 本地构建 release APK。
+
+   ```powershell
+   cd D:\js\pikafish_app\apps\mobile
+   flutter build apk --release
+   ```
+
+   默认产物：
+
+   ```text
+   D:\js\pikafish_app\apps\mobile\build\app\outputs\flutter-apk\app-release.apk
+   ```
+
+   建议上传前按版本重命名，例如：
+
+   ```text
+   pikafish-0.1.1-2.apk
+   ```
+
+3. 上传 APK 到服务器下载目录。
+
+   当前线上目录：
+
+   ```text
+   /root/pikafish_app/download/android/pikafish-0.1.1-2.apk
+   ```
+
+   对应公网下载地址：
+
+   ```text
+   http://121.37.117.12/downloads/android/pikafish-0.1.1-2.apk
+   ```
+
+4. 在服务器生成最新版本清单，并把更新说明写进 `--note`。
+
+   ```bash
+   cd /root/pikafish_app/server
+
+   node dist/appRelease/createAndroidReleaseManifestCli.js \
+     --apk /root/pikafish_app/download/android/pikafish-0.1.1-2.apk \
+     --apk-url http://121.37.117.12/downloads/android/pikafish-0.1.1-2.apk \
+     --version-name 0.1.1 \
+     --version-code 2 \
+     --note "优化线上引擎连接稳定性" \
+     --note "修复若干界面显示问题" \
+     --note "改进棋谱下载体验" \
+     --output data/app-release/android-latest.json
+   ```
+
+   每一条 `--note` 都会显示在 App 的更新说明弹框里。只更新 App 时通常不需要重启 server，也不需要 reload nginx。
+
+5. 验证 APK 和更新接口。
+
+   ```bash
+   curl -I http://121.37.117.12/downloads/android/pikafish-0.1.1-2.apk
+   curl "http://121.37.117.12/api/app-release/latest?platform=android"
+   ```
+
+   然后用旧版本 App 启动，或在菜单中手动点击“检查更新”，确认能看到新版本说明和下载入口。
+
 ## 发布前检查
 
 1. 确认本次版本号已经递增，例如 `apps/mobile/pubspec.yaml` 中为：

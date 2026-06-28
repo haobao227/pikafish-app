@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../domain/analysis_state.dart';
 import 'analysis_view_common.dart';
 
-const analysisMetricBlue = Color(0xFF0611A8);
-
 class AnalysisStatusBar extends StatelessWidget {
   const AnalysisStatusBar({
     super.key,
@@ -18,8 +16,10 @@ class AnalysisStatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (compact) {
+      final metricColor = _scoreColor(state);
+
       return SizedBox(
-        height: 30,
+        height: 24,
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -28,11 +28,17 @@ class AnalysisStatusBar extends StatelessWidget {
               _InlineMetric(
                 label: '\u6df1\u5ea6',
                 value: _formatInt(state.depth),
+                valueColor: metricColor,
               ),
-              _InlineMetric(label: '\u5206\u6570', value: _scoreLabel(state)),
+              _InlineMetric(
+                label: '\u5206\u6570',
+                value: _scoreLabel(state),
+                valueColor: metricColor,
+              ),
               _InlineMetric(
                 label: '\u8017\u65f6',
                 value: formatSecondsCn(state.elapsedMs),
+                valueColor: metricColor,
                 isLast: true,
               ),
             ],
@@ -80,6 +86,17 @@ class AnalysisStatusBar extends StatelessWidget {
     return '--';
   }
 
+  static Color _scoreColor(AnalysisState state) {
+    if (state.lines.isEmpty) {
+      return analysisMetricBlue;
+    }
+    final bestLine = state.lines.first;
+    return analysisScoreColor(
+      scoreCp: bestLine.scoreCp,
+      mate: bestLine.mate,
+    );
+  }
+
   static String _connectionLabel(AnalysisConnectionState connection) {
     return switch (connection) {
       AnalysisConnectionState.disconnected => '\u672a\u8fde\u63a5',
@@ -96,11 +113,13 @@ class _InlineMetric extends StatelessWidget {
   const _InlineMetric({
     required this.label,
     required this.value,
+    this.valueColor = analysisMetricBlue,
     this.isLast = false,
   });
 
   final String label;
   final String value;
+  final Color valueColor;
   final bool isLast;
 
   @override
@@ -108,15 +127,15 @@ class _InlineMetric extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: EdgeInsets.only(right: isLast ? 0 : 16),
+      padding: EdgeInsets.only(right: isLast ? 0 : 14),
       child: Text.rich(
         TextSpan(
           children: [
             TextSpan(text: '$label: '),
             TextSpan(
               text: value,
-              style: const TextStyle(
-                color: analysisMetricBlue,
+              style: TextStyle(
+                color: valueColor,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -126,6 +145,7 @@ class _InlineMetric extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: theme.textTheme.bodyMedium?.copyWith(
           color: theme.colorScheme.onSurface,
+          height: 1.05,
         ),
       ),
     );

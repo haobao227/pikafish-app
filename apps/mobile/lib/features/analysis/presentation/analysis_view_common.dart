@@ -1,5 +1,18 @@
 import 'package:flutter/material.dart';
 
+const analysisMetricBlue = Color(0xFF0611A8);
+const analysisMetricRed = Color(0xFFD11A1A);
+
+Color analysisScoreColor({int? scoreCp, int? mate}) {
+  if (mate != null) {
+    return mate < 0 ? analysisMetricRed : analysisMetricBlue;
+  }
+  if (scoreCp != null && scoreCp < 0) {
+    return analysisMetricRed;
+  }
+  return analysisMetricBlue;
+}
+
 class AnalysisSection extends StatelessWidget {
   const AnalysisSection({super.key, required this.title, required this.child});
 

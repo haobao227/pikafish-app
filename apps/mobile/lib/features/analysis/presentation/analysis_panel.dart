@@ -57,17 +57,12 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
     final theme = Theme.of(context);
     final compact = widget.compact;
     final padding = compact
-        ? const EdgeInsets.fromLTRB(8, 6, 8, 8)
+        ? const EdgeInsets.fromLTRB(8, 2, 8, 6)
         : const EdgeInsets.fromLTRB(12, 12, 12, 16);
-    final gap = compact ? 6.0 : 12.0;
+    final gap = compact ? 4.0 : 12.0;
 
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border(
-          top: BorderSide(color: theme.colorScheme.outlineVariant),
-        ),
-      ),
+      decoration: BoxDecoration(color: theme.colorScheme.surface),
       child: Padding(
         padding: padding,
         child: Column(
@@ -160,7 +155,7 @@ class _AnalysisTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (compact) {
       return SizedBox(
-        height: 44,
+        height: 36,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: _visibleAnalysisPanelTabs.length,
@@ -214,8 +209,8 @@ class _DenseAnalysisTab extends StatelessWidget {
       child: TextButton(
         onPressed: onTap,
         style: TextButton.styleFrom(
-          minimumSize: const Size(64, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          minimumSize: const Size(58, 34),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           foregroundColor: color,
           visualDensity: VisualDensity.compact,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -237,7 +232,7 @@ class _DenseAnalysisTab extends StatelessWidget {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.only(bottom: 4),
+            padding: const EdgeInsets.only(bottom: 2),
             child: Text(
               label,
               maxLines: 1,

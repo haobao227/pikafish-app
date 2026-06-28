@@ -46,6 +46,7 @@ import '../features/settings/application/settings_controller.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/presentation/analysis_settings_screen.dart';
 import '../features/settings/presentation/other_settings_screen.dart';
+import '../features/splash/presentation/splash_screen.dart';
 
 enum _PhotoRecognitionSource { camera, gallery }
 
@@ -77,6 +78,7 @@ class PikafishApp extends StatelessWidget {
       'PIKAFISH_ACCESS_KEY',
       defaultValue: 'local-test-key',
     ),
+    this.startupSplashDuration = Duration.zero,
   });
 
   final AnalysisClient? analysisClient;
@@ -89,27 +91,32 @@ class PikafishApp extends StatelessWidget {
   final bool enableStartupUpdateCheck;
   final String serverUrl;
   final String accessKey;
+  final Duration startupSplashDuration;
 
   @override
   Widget build(BuildContext context) {
+    final home = _AnalysisHome(
+      analysisClient: analysisClient,
+      localAnalysisClientFactory: localAnalysisClientFactory,
+      settingsController: settingsController,
+      gameRecordController: gameRecordController,
+      onlineRecordRepository: onlineRecordRepository,
+      appUpdateControllerFactory: appUpdateControllerFactory,
+      appUpdateLauncher: appUpdateLauncher,
+      enableStartupUpdateCheck: enableStartupUpdateCheck,
+      serverUrl: serverUrl,
+      accessKey: accessKey,
+    );
+
     return MaterialApp(
       title: 'Pikafish Analysis',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0EA5A4)),
         useMaterial3: true,
       ),
-      home: _AnalysisHome(
-        analysisClient: analysisClient,
-        localAnalysisClientFactory: localAnalysisClientFactory,
-        settingsController: settingsController,
-        gameRecordController: gameRecordController,
-        onlineRecordRepository: onlineRecordRepository,
-        appUpdateControllerFactory: appUpdateControllerFactory,
-        appUpdateLauncher: appUpdateLauncher,
-        enableStartupUpdateCheck: enableStartupUpdateCheck,
-        serverUrl: serverUrl,
-        accessKey: accessKey,
-      ),
+      home: startupSplashDuration > Duration.zero
+          ? SplashScreen(duration: startupSplashDuration, child: home)
+          : home,
     );
   }
 }
@@ -255,8 +262,8 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 48,
-        titleSpacing: 4,
+        toolbarHeight: 42,
+        titleSpacing: 2,
         title: AnalysisToolbar(
           analysisEnabled: analysisState.enabled,
           isConnecting: isConnecting,
@@ -284,16 +291,19 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
                 constraints.maxWidth >= 700 &&
                 constraints.maxWidth > constraints.maxHeight;
             final compactPanel = useSideBySide || constraints.maxWidth <= 520;
-            final board = BoardView(
-              position: _position,
+            final board = _BoardVisualViewport(
               boardThemeId: _settings.boardThemeId,
-              flipped: _boardFlipped,
-              selectedSquare: _selectedSquare,
-              lastMoveFromSquare: _lastMoveFromSquare,
-              lastMoveSquare: _lastMoveSquare,
-              onSquareTap: _handleSquareTap,
-              onMoveRequested: _tryMove,
-              arrows: _boardArrows(analysisState),
+              child: BoardView(
+                position: _position,
+                boardThemeId: _settings.boardThemeId,
+                flipped: _boardFlipped,
+                selectedSquare: _selectedSquare,
+                lastMoveFromSquare: _lastMoveFromSquare,
+                lastMoveSquare: _lastMoveSquare,
+                onSquareTap: _handleSquareTap,
+                onMoveRequested: _tryMove,
+                arrows: _boardArrows(analysisState),
+              ),
             );
             final panel = _analysisPanel(analysisState, compactPanel);
 
@@ -1731,13 +1741,35 @@ class _StackedAnalysisLayout extends StatelessWidget {
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: board,
-          ),
-          panel,
-        ],
+        children: [board, panel],
+      ),
+    );
+  }
+}
+
+class _BoardVisualViewport extends StatelessWidget {
+  const _BoardVisualViewport({
+    required this.boardThemeId,
+    required this.child,
+  });
+
+  static const _wood2VisualScale = 1.075;
+
+  final String boardThemeId;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (boardThemeId != 'wood2') {
+      return child;
+    }
+
+    return ClipRect(
+      key: const ValueKey('wood2_board_visual_zoom'),
+      child: Transform.scale(
+        scale: _wood2VisualScale,
+        alignment: Alignment.center,
+        child: child,
       ),
     );
   }

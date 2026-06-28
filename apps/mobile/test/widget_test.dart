@@ -79,9 +79,30 @@ void main() {
       final finder = find.byKey(ValueKey(key));
       expect(finder, findsOneWidget);
       final size = tester.getSize(finder);
-      expect(size.width, 40);
-      expect(size.height, 40);
+      expect(size.width, 34);
+      expect(size.height, 34);
     }
+  });
+
+  testWidgets('distributes top toolbar across portrait width', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(393, 852));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.pumpAndSettle();
+
+    final firstRect = tester.getRect(find.byKey(const ValueKey('toolbar_menu')));
+    final lastRect = tester.getRect(
+      find.byKey(const ValueKey('toolbar_flip_board')),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(firstRect.left, lessThanOrEqualTo(4));
+    expect(393 - lastRect.right, lessThanOrEqualTo(4));
   });
 
   testWidgets('uses side-by-side layout in landscape', (
@@ -159,7 +180,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(boardRect.width, lessThanOrEqualTo(320));
-    expect(panelRect.top, greaterThan(boardRect.bottom));
+    expect(panelRect.top, greaterThanOrEqualTo(boardRect.bottom));
   });
 
   testWidgets('uses near edge-to-edge board width in portrait', (
@@ -530,6 +551,37 @@ void main() {
 
     expect(_currentBoard(tester).boardThemeId, 'trial');
     expect(_assetImageCount(tester, 'assets/themes/trial/board/board.png'), 1);
+  });
+
+  testWidgets('zooms wood2 board visuals without changing screen width', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(393, 852));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(const PikafishApp());
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('04_wood2'));
+    await tester.pumpAndSettle();
+
+    final boardRect = tester.getRect(find.byType(BoardView));
+
+    expect(tester.takeException(), isNull);
+    expect(boardRect.left, lessThanOrEqualTo(1));
+    expect(393 - boardRect.right, lessThanOrEqualTo(1));
+    expect(find.byKey(const ValueKey('wood2_board_visual_zoom')), findsOneWidget);
+
+    final wood2Zoom = find.byKey(const ValueKey('wood2_board_visual_zoom'));
+    final zoomTransform = tester.widget<Transform>(
+      find.descendant(of: wood2Zoom, matching: find.byType(Transform)).first,
+    );
+
+    expect(zoomTransform.alignment, Alignment.center);
   });
 
   testWidgets('opens engine settings from the settings submenu', (

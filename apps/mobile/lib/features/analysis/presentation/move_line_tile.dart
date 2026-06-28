@@ -24,14 +24,7 @@ class MoveLineTile extends StatelessWidget {
 
     return Container(
       key: ValueKey('analysis_log_line_$index'),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.55),
-          ),
-        ),
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -41,21 +34,24 @@ class MoveLineTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleSmall?.copyWith(
-              color: const Color(0xFF0611A8),
+              color: analysisScoreColor(
+                scoreCp: line.scoreCp,
+                mate: line.mate,
+              ),
               fontWeight: FontWeight.w800,
               height: 1.15,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 5),
           GridView.builder(
             key: ValueKey('analysis_move_grid_$index'),
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 4,
-              mainAxisExtent: 20,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 0,
+              mainAxisExtent: 19,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 1,
             ),
             itemCount: moves.length,
             itemBuilder: (context, moveIndex) {
@@ -67,7 +63,7 @@ class MoveLineTile extends StatelessWidget {
                   color: Colors.black,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  height: 1.15,
+                  height: 1.05,
                 ),
               );
             },

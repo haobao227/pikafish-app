@@ -235,7 +235,9 @@ void main() {
     expect(find.textContaining('\u70ae\u516b\u5e73\u4e03'), findsNothing);
   });
 
-  testWidgets('compact status values use analysis blue', (tester) async {
+  testWidgets('compact status values follow the current score color', (
+    tester,
+  ) async {
     final state = AnalysisState.initial().copyWithAnalysisData(
       enabled: true,
       connection: AnalysisConnectionState.analyzing,
@@ -257,9 +259,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: AnalysisPanel(state: state, compact: true),
-        ),
+        home: Scaffold(body: AnalysisPanel(state: state, compact: true)),
       ),
     );
 
@@ -267,7 +267,6 @@ void main() {
         .widgetList<RichText>(find.byType(RichText))
         .map((richText) => richText.text)
         .whereType<TextSpan>()
-        .where((span) => span.toPlainText().contains('\u6df1\u5ea6'))
         .toList();
     expect(metricSpans, isNotEmpty);
 
@@ -281,10 +280,54 @@ void main() {
       }
     }
 
-    collectTextSpans(metricSpans.first);
-    final valueSpan = textSpans.singleWhere((span) => span.text == '20');
-    expect(valueSpan.text, '20');
-    expect(valueSpan.style?.color, const Color(0xFF0611A8));
+    for (final metricSpan in metricSpans) {
+      collectTextSpans(metricSpan);
+    }
+    final depthValueSpan = textSpans.singleWhere((span) => span.text == '20');
+    final scoreValueSpan = textSpans.singleWhere((span) => span.text == '-20');
+    final elapsedValueSpan = textSpans.singleWhere(
+      (span) => span.text == '2.9秒',
+    );
+    expect(depthValueSpan.style?.color, const Color(0xFFD11A1A));
+    expect(scoreValueSpan.style?.color, const Color(0xFFD11A1A));
+    expect(elapsedValueSpan.style?.color, const Color(0xFFD11A1A));
+  });
+
+  testWidgets('negative analysis line summary uses red score color', (
+    tester,
+  ) async {
+    final state = AnalysisState.initial().copyWithAnalysisData(
+      enabled: true,
+      connection: AnalysisConnectionState.analyzing,
+      depth: 20,
+      elapsedMs: 2900,
+      nps: 940000,
+      lines: [
+        MoveLine(
+          multipv: 1,
+          depth: 20,
+          scoreCp: -1520,
+          pv: const ['h2e2'],
+          pvCn: const ['马５进６'],
+          arrows: const [],
+          raw: 'info depth 20 score cp -1520',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: AnalysisPanel(state: state, compact: true)),
+      ),
+    );
+
+    final summaryFinder = find.descendant(
+      of: find.byKey(const ValueKey('analysis_log_line_0')),
+      matching: find.text('深度: 20  分数: -1520  2.9秒  nps: 940K'),
+    );
+
+    final summary = tester.widget<Text>(summaryFinder);
+    expect(summary.style?.color, const Color(0xFFD11A1A));
   });
 
   testWidgets('compact tabs use black 16sp text', (tester) async {
@@ -366,6 +409,11 @@ void main() {
     expect(find.text('马二进三'), findsOneWidget);
     expect(find.text('炮八平七'), findsNothing);
 
+    final tile = tester.widget<Container>(
+      find.byKey(const ValueKey('analysis_log_line_0')),
+    );
+    expect((tile.decoration as BoxDecoration?)?.border, isNull);
+
     final decoratedBoxes = tester.widgetList<DecoratedBox>(
       find.descendant(
         of: find.byKey(const ValueKey('analysis_log_line_0')),
@@ -427,6 +475,67 @@ void main() {
     await tester.pump();
 
     expect(find.text('\u7b2c6\u6761\u5019\u9009'), findsOneWidget);
+  });
+
+  testWidgets('compact thinking list fits three full candidate rows', (
+    tester,
+  ) async {
+    final state = AnalysisState.initial().copyWithAnalysisData(
+      enabled: true,
+      connection: AnalysisConnectionState.analyzing,
+      depth: 33,
+      elapsedMs: 79100,
+      nps: 887000,
+      lines: [
+        for (var index = 0; index < 3; index += 1)
+          MoveLine(
+            multipv: index + 1,
+            depth: 33 - index,
+            scoreCp: 25 - index,
+            pv: const [
+              'h2e2',
+              'h9g7',
+              'b0c2',
+              'c6c5',
+              'i0h0',
+              'i9h9',
+              'h0h6',
+              'c3c4',
+            ],
+            pvCn: [
+              '\u70ae\u516b\u5e73\u4e94',
+              '\u9a6c2\u8fdb3',
+              '\u5175\u4e03\u8fdb\u4e00',
+              '\u8f661\u5e732',
+              '\u9a6c\u516b\u8fdb\u4e03',
+              '\u53527\u8fdb1',
+              '\u8f66\u4e5d\u5e73\u516b',
+              '\u9a6c8\u8fdb7',
+            ],
+            arrows: const [],
+            raw: 'info depth ${33 - index}',
+          ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 360,
+            height: 360,
+            child: AnalysisPanel(state: state, compact: true),
+          ),
+        ),
+      ),
+    );
+
+    final listRect = tester.getRect(find.byKey(const ValueKey('analysis_move_list')));
+    final thirdRect = tester.getRect(find.byKey(const ValueKey('analysis_log_line_2')));
+    final firstRect = tester.getRect(find.byKey(const ValueKey('analysis_log_line_0')));
+
+    expect(thirdRect.bottom, lessThanOrEqualTo(listRect.bottom));
+    expect(firstRect.height, greaterThanOrEqualTo(66));
   });
 
   testWidgets(

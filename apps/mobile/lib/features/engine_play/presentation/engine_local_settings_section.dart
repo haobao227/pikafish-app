@@ -45,7 +45,7 @@ class EngineLocalSettingsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppSectionTitle('本地引擎资源'),
+        const AppSectionTitle('本地引擎资源（下载皮卡鱼开源软件为本地引擎）'),
         const SizedBox(height: 12),
         Text('资源状态：$assetStatusLabel'),
         const SizedBox(height: 8),

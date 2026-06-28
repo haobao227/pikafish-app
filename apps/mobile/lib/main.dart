@@ -27,6 +27,7 @@ Future<void> main() async {
       settingsController: settingsController,
       gameRecordController: gameRecordController,
       enableStartupUpdateCheck: true,
+      startupSplashDuration: const Duration(milliseconds: 900),
     ),
   );
 }

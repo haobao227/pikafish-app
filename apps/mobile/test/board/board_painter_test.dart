@@ -36,10 +36,11 @@ void main() {
       themeLayout: theme.layout,
     );
 
-    expect(layout.intersection(0, 0).dx, closeTo(70, 0.01));
-    expect(layout.intersection(0, 0).dy, closeTo(70, 0.01));
-    expect(layout.intersection(8, 9).dx, closeTo(502, 0.01));
-    expect(layout.intersection(8, 9).dy, closeTo(556, 0.01));
+    expect(layout.intersection(0, 0).dx, closeTo(66, 0.01));
+    expect(layout.intersection(0, 0).dy, closeTo(66, 0.01));
+    expect(layout.intersection(8, 9).dx, closeTo(505, 0.01));
+    expect(layout.intersection(8, 9).dy, closeTo(559, 0.01));
     expect(layout.pieceDiameter, closeTo(52, 0.01));
+    expect(theme.pieceScale, 1);
   });
 }

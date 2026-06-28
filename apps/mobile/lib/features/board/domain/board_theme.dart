@@ -15,10 +15,10 @@ const defaultBoardThemeLayout = BoardThemeLayout(
 const wood2BoardThemeLayout = BoardThemeLayout(
   sourceWidth: 572,
   sourceHeight: 626,
-  originX: 70,
-  originY: 70,
-  cellWidth: 54,
-  cellHeight: 54,
+  originX: 66,
+  originY: 66,
+  cellWidth: 54.875,
+  cellHeight: 54.7777777778,
   pieceDiameter: 52,
 );
 
@@ -26,12 +26,7 @@ const availableBoardThemes = [
   BoardTheme(id: defaultBoardThemeId, menuLabel: '01_default'),
   BoardTheme(id: 'trial', menuLabel: '02_trial', pieceScale: 0.90),
   BoardTheme(id: 'wood', menuLabel: '03_wood', pieceScale: 0.90),
-  BoardTheme(
-    id: 'wood2',
-    menuLabel: '04_wood2',
-    pieceScale: 0.90,
-    layout: wood2BoardThemeLayout,
-  ),
+  BoardTheme(id: 'wood2', menuLabel: '04_wood2', layout: wood2BoardThemeLayout),
 ];
 
 class BoardThemeLayout {
