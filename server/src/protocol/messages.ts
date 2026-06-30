@@ -1,6 +1,13 @@
 import { z } from 'zod';
 
-export const multiPvSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+export const multiPvSchema = z.union([
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+  z.literal(4),
+  z.literal(5),
+  z.literal(6)
+]);
 
 export const clientMessageSchema = z.discriminatedUnion('type', [
   z.object({
@@ -19,6 +26,18 @@ export const clientMessageSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('stop_analysis')
+  }),
+  z.object({
+    type: z.literal('start_ponder'),
+    fen: z.string().min(1),
+    multipv: multiPvSchema
+  }),
+  z.object({
+    type: z.literal('ponderhit'),
+    fen: z.string().min(1)
+  }),
+  z.object({
+    type: z.literal('stop_ponder')
   })
 ]);
 

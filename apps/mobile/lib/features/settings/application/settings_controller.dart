@@ -20,4 +20,12 @@ class SettingsController extends ChangeNotifier {
     _settings = settings;
     notifyListeners();
   }
+
+  String? loadLastPositionFen() {
+    return _store.loadLastPositionFen();
+  }
+
+  Future<void> saveLastPositionFen(String fen) {
+    return _store.saveLastPositionFen(fen);
+  }
 }

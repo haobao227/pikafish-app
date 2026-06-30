@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/app/pikafish_app.dart';
+import 'package:pikafish_mobile/features/board/domain/board_theme.dart';
 import 'package:pikafish_mobile/features/board/domain/fen_codec.dart';
 import 'package:pikafish_mobile/features/board/domain/square.dart';
 import 'package:pikafish_mobile/features/board/presentation/board_painter.dart';
@@ -439,10 +440,12 @@ Future<void> _playOpeningMove(WidgetTester tester) async {
 
 Offset _boardPoint(WidgetTester tester, BoardSquare square) {
   final boardFinder = find.byType(BoardView);
-  final topLeft = tester.getTopLeft(boardFinder);
+  final boardView = tester.widget<BoardView>(boardFinder);
   final size = tester.getSize(boardFinder);
-  final layout = XiangqiBoardLayout.fromSize(size);
-  return topLeft + layout.intersection(square.file, square.rank);
+  final theme = boardThemeById(boardView.boardThemeId);
+  final layout = XiangqiBoardLayout.fromSize(size, themeLayout: theme.layout);
+  final renderBox = tester.renderObject<RenderBox>(boardFinder);
+  return renderBox.localToGlobal(layout.intersection(square.file, square.rank));
 }
 
 Future<void> _runActionAndWait(

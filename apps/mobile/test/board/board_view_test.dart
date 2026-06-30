@@ -11,11 +11,18 @@ void main() {
     const startingFen =
         'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
 
-    test('asset extracted themes use calibrated visual piece scales', () {
-      expect(boardThemeById('trial').pieceScale, 0.90);
-      expect(boardThemeById('wood').pieceScale, 0.90);
+    test('visible themes use calibrated visual piece scales', () {
       expect(boardThemeById('wood2').pieceScale, 1.0);
+      expect(boardThemeById('default').pieceScale, 1.0);
       expect(boardThemeById(defaultBoardThemeId).pieceScale, 1.0);
+    });
+
+    test('hidden or unknown themes fall back to the default theme', () {
+      expect(boardThemeById('trial').id, 'wood2');
+      expect(boardThemeById('wood').id, 'wood2');
+      expect(boardThemeById('ink').id, 'wood2');
+      expect(boardAssetPath('trial'), 'assets/themes/wood2/board/board.png');
+      expect(boardAssetPath('wood'), 'assets/themes/wood2/board/board.png');
     });
 
     testWidgets(
@@ -37,34 +44,34 @@ void main() {
             matching: find.byType(AspectRatio),
           ),
         );
-        expect(aspectRatio.aspectRatio, 432 / 472);
+        expect(aspectRatio.aspectRatio, 572 / 626);
 
         expect(
-          _assetImageCount(tester, 'assets/themes/default/board/board.png'),
+          _assetImageCount(tester, 'assets/themes/wood2/board/board.png'),
           1,
         );
         expect(
-          _assetImageCount(tester, 'assets/themes/default/pieces/rr.png'),
+          _assetImageCount(tester, 'assets/themes/wood2/pieces/rr.png'),
           2,
         );
         expect(
-          _assetImageCount(tester, 'assets/themes/default/pieces/br.png'),
+          _assetImageCount(tester, 'assets/themes/wood2/pieces/br.png'),
           2,
         );
         expect(
-          _assetImageCount(tester, 'assets/themes/default/pieces/rc.png'),
+          _assetImageCount(tester, 'assets/themes/wood2/pieces/rc.png'),
           2,
         );
         expect(
-          _assetImageCount(tester, 'assets/themes/default/pieces/bc.png'),
+          _assetImageCount(tester, 'assets/themes/wood2/pieces/bc.png'),
           2,
         );
         expect(
-          _assetImageCount(tester, 'assets/themes/default/pieces/rp.png'),
+          _assetImageCount(tester, 'assets/themes/wood2/pieces/rp.png'),
           5,
         );
         expect(
-          _assetImageCount(tester, 'assets/themes/default/pieces/bp.png'),
+          _assetImageCount(tester, 'assets/themes/wood2/pieces/bp.png'),
           5,
         );
         expect(find.text('\u{8F66}'), findsNothing);
@@ -78,14 +85,20 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: Center(
-              child: BoardView(position: position, boardThemeId: 'ink'),
+              child: BoardView(position: position, boardThemeId: 'default'),
             ),
           ),
         ),
       );
 
-      expect(_assetImageCount(tester, 'assets/themes/ink/board/board.png'), 1);
-      expect(_assetImageCount(tester, 'assets/themes/ink/pieces/rr.png'), 2);
+      expect(
+        _assetImageCount(tester, 'assets/themes/default/board/board.png'),
+        1,
+      );
+      expect(
+        _assetImageCount(tester, 'assets/themes/default/pieces/rr.png'),
+        2,
+      );
     });
 
     testWidgets('uses themed masks for selected and last move squares', (
@@ -345,7 +358,11 @@ Offset _boardPoint(WidgetTester tester, BoardSquare square) {
   final boardFinder = find.byType(BoardView);
   final topLeft = tester.getTopLeft(boardFinder);
   final size = tester.getSize(boardFinder);
-  final layout = XiangqiBoardLayout.fromSize(size);
+  final boardView = tester.widget<BoardView>(boardFinder);
+  final layout = XiangqiBoardLayout.fromSize(
+    size,
+    themeLayout: boardThemeById(boardView.boardThemeId).layout,
+  );
   return topLeft + layout.intersection(square.file, square.rank);
 }
 

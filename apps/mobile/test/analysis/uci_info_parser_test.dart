@@ -33,7 +33,8 @@ void main() {
     test('ignores non info lines and invalid multipv values', () {
       expect(parseUciInfoLine('readyok'), isNull);
       expect(parseUciInfoLine('info multipv 0 score cp 78 pv h2e2'), isNull);
-      expect(parseUciInfoLine('info multipv 4 score cp 78 pv h2e2'), isNull);
+      expect(parseUciInfoLine('info multipv 6 score cp 78 pv h2e2')?.multipv, 6);
+      expect(parseUciInfoLine('info multipv 7 score cp 78 pv h2e2'), isNull);
     });
   });
 }

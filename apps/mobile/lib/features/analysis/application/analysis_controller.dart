@@ -47,7 +47,7 @@ class AnalysisController extends ChangeNotifier {
   }
 
   void setMultipv(int multipv) {
-    RangeError.checkValueInInterval(multipv, 1, 3, 'multipv');
+    RangeError.checkValueInInterval(multipv, 1, 6, 'multipv');
     _setState(_state.copyWith(multipv: multipv));
   }
 
@@ -131,10 +131,17 @@ class AnalysisController extends ChangeNotifier {
     }
 
     _setState(
-      _state.copyWith(
+      _state.copyWithAnalysisData(
+        enabled: true,
         connection: AnalysisConnectionState.analyzing,
         currentFen: fen,
+        depth: null,
+        elapsedMs: null,
+        nodes: null,
+        nps: null,
+        lines: const [],
         scoreHistory: const [],
+        errorText: null,
       ),
     );
     _client.updatePosition(fen: fen);
@@ -328,16 +335,45 @@ class AnalysisController extends ChangeNotifier {
     if (_isAuthError(message)) {
       return '当前用户 Key 没有线上引擎分析权限，请检查 Key 或权限配置';
     }
+    final localEngineMessage = _friendlyLocalEngineErrorMessage(
+      message.message,
+    );
+    if (localEngineMessage != null) {
+      return localEngineMessage;
+    }
     return message.message;
   }
 
   static String _friendlyClientErrorMessage(Object error) {
     final message = error.toString();
+    final localEngineMessage = _friendlyLocalEngineErrorMessage(message);
+    if (localEngineMessage != null) {
+      return localEngineMessage;
+    }
     if (message.contains('Unauthorized websocket client') ||
         message.contains('AUTH_REQUIRED')) {
       return '当前用户 Key 没有线上引擎分析权限，请检查 Key 或权限配置';
     }
     return message;
+  }
+
+  static String? _friendlyLocalEngineErrorMessage(String message) {
+    if (message.contains('请先下载本地引擎权重')) {
+      return '本地引擎启动失败：请先下载本地引擎权重';
+    }
+    if (message.contains('未找到内置本地引擎')) {
+      return '本地引擎启动失败：未找到内置本地引擎';
+    }
+    if (message.contains('无法设置本地引擎执行权限')) {
+      return '本地引擎启动失败：无法设置本地引擎执行权限';
+    }
+    if (message.contains('当前设备 ABI 暂不支持本地引擎')) {
+      return '本地引擎启动失败：当前设备 ABI 暂不支持本地引擎';
+    }
+    if (message.contains('/data/user/') && message.contains('本地')) {
+      return '本地引擎启动失败';
+    }
+    return null;
   }
 
   void _setState(AnalysisState nextState) {

@@ -48,6 +48,7 @@ import '../features/settings/application/settings_controller.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/presentation/analysis_settings_screen.dart';
 import '../features/settings/presentation/other_settings_screen.dart';
+import '../features/sound/domain/sound_effect_player.dart';
 import '../features/splash/presentation/splash_screen.dart';
 
 enum _PhotoRecognitionSource { camera, gallery }
@@ -72,6 +73,7 @@ class PikafishApp extends StatelessWidget {
     this.openingBookRepository,
     this.appUpdateControllerFactory,
     this.appUpdateLauncher,
+    this.soundEffectPlayer,
     this.enableStartupUpdateCheck = false,
     this.serverUrl = const String.fromEnvironment(
       'PIKAFISH_SERVER_URL',
@@ -92,6 +94,7 @@ class PikafishApp extends StatelessWidget {
   final CloudOpeningBookRepository? openingBookRepository;
   final AppUpdateControllerFactory? appUpdateControllerFactory;
   final AppUpdateLauncher? appUpdateLauncher;
+  final SoundEffectPlayer? soundEffectPlayer;
   final bool enableStartupUpdateCheck;
   final String serverUrl;
   final String accessKey;
@@ -108,13 +111,14 @@ class PikafishApp extends StatelessWidget {
       openingBookRepository: openingBookRepository,
       appUpdateControllerFactory: appUpdateControllerFactory,
       appUpdateLauncher: appUpdateLauncher,
+      soundEffectPlayer: soundEffectPlayer,
       enableStartupUpdateCheck: enableStartupUpdateCheck,
       serverUrl: serverUrl,
       accessKey: accessKey,
     );
 
     return MaterialApp(
-      title: 'Pikafish Analysis',
+      title: '\u5c0f\u9c7c\u8c61\u68cb',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0EA5A4)),
         useMaterial3: true,
@@ -133,9 +137,10 @@ class _AnalysisHome extends StatefulWidget {
     required this.settingsController,
     required this.gameRecordController,
     required this.onlineRecordRepository,
+    required this.openingBookRepository,
     required this.appUpdateControllerFactory,
     required this.appUpdateLauncher,
-    required this.openingBookRepository,
+    required this.soundEffectPlayer,
     required this.enableStartupUpdateCheck,
     required this.serverUrl,
     required this.accessKey,
@@ -149,6 +154,7 @@ class _AnalysisHome extends StatefulWidget {
   final CloudOpeningBookRepository? openingBookRepository;
   final AppUpdateControllerFactory? appUpdateControllerFactory;
   final AppUpdateLauncher? appUpdateLauncher;
+  final SoundEffectPlayer? soundEffectPlayer;
   final bool enableStartupUpdateCheck;
   final String serverUrl;
   final String accessKey;
@@ -161,6 +167,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   late PositionState _position;
   late final AnalysisController _analysisController;
   late final GameRecordController _gameRecordController;
+  late final SoundEffectPlayer _soundEffectPlayer;
   late OnlineRecordRepository _onlineRecordRepository;
   late AppSettings _settings;
   BoardSquare? _selectedSquare;
@@ -186,6 +193,10 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     _gameRecordController =
         widget.gameRecordController ?? _createTemporaryGameRecordController();
     _settings = _effectiveSettings(widget.settingsController?.settings);
+    _soundEffectPlayer = widget.soundEffectPlayer ?? AssetSoundEffectPlayer();
+    if (widget.gameRecordController == null) {
+      _restoreLastStartupPositionIfNeeded();
+    }
     _onlineRecordRepository =
         widget.onlineRecordRepository ??
         _createOnlineRecordRepository(_settings);
@@ -223,6 +234,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     }
     _analysisController.removeListener(_handleAnalysisChanged);
     _analysisController.dispose();
+    _soundEffectPlayer.dispose();
     super.dispose();
   }
 
@@ -233,6 +245,24 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       repository: GameRecordRepository(root),
       initialPosition: FenCodec.parse(pikafishStartingFen),
     );
+  }
+
+  void _restoreLastStartupPositionIfNeeded() {
+    if (!_settings.restoreLastPositionOnStartup) {
+      return;
+    }
+    final lastFen = widget.settingsController?.loadLastPositionFen();
+    if (lastFen == null || lastFen.trim().isEmpty) {
+      return;
+    }
+    try {
+      final position = FenCodec.parse(lastFen);
+      _gameRecordController.replaceCurrent(
+        GameRecordTree.initial(position).record,
+      );
+    } on FormatException {
+      // Ignore stale or malformed local cache.
+    }
   }
 
   OnlineRecordRepository _createOnlineRecordRepository(AppSettings settings) {
@@ -281,6 +311,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           boardFlipped: _boardFlipped,
           boardThemeId: _settings.boardThemeId,
           enginePlaySide: _enginePlaySide,
+          backgroundThinkingActive: _currentBackgroundThinkingActive,
           onMenuAction: _handleToolbarMenuAction,
           onBoardThemeSelected: _setBoardTheme,
           onResetPosition: _resetPosition,
@@ -344,10 +375,13 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         AnalysisPanel(
           state: analysisState,
           compact: compactPanel,
-          recordState: _gameRecordController.state,
+          hideScore: _settings.hideScore,
+          hideThinkingDetails: _settings.hideThinkingDetails,
+          maxThinkingMoveCount: _settings.maxThinkingMoveCount,
           openingBookSettings: _settings.openingBookSettings,
           openingBookRepository: widget.openingBookRepository,
           onOpeningBookPreviewMoveChanged: _setOpeningBookPreviewMove,
+          recordState: _gameRecordController.state,
           onRecordNodeSelected: _goToRecordNode,
           onRecordBranchSelected: _goToRecordBranch,
           onRecordCommentChanged: _updateRecordComment,
@@ -405,12 +439,25 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       arrowColorValues:
           settings?.arrowColorValues ??
           const AppSettings.defaults().arrowColorValues,
+      soundEffectsEnabled:
+          settings?.soundEffectsEnabled ??
+          const AppSettings.defaults().soundEffectsEnabled,
+      restoreLastPositionOnStartup:
+          settings?.restoreLastPositionOnStartup ??
+          const AppSettings.defaults().restoreLastPositionOnStartup,
+      moveHintDisplayMode:
+          settings?.moveHintDisplayMode ??
+          const AppSettings.defaults().moveHintDisplayMode,
+      hideScore: settings?.hideScore ?? const AppSettings.defaults().hideScore,
+      hideThinkingDetails:
+          settings?.hideThinkingDetails ??
+          const AppSettings.defaults().hideThinkingDetails,
+      maxThinkingMoveCount:
+          settings?.maxThinkingMoveCount ??
+          const AppSettings.defaults().maxThinkingMoveCount,
       enginePlaySettings:
           settings?.enginePlaySettings ??
           const AppSettings.defaults().enginePlaySettings,
-      openingBookSettings:
-          settings?.openingBookSettings ??
-          const AppSettings.defaults().openingBookSettings,
     );
   }
 
@@ -516,6 +563,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         break;
       case AnalysisToolbarMenuAction.checkUpdates:
         unawaited(_checkForAppUpdate(silent: false));
+        break;
+      case AnalysisToolbarMenuAction.toggleBackgroundThinking:
+        unawaited(_toggleCurrentBackgroundThinking());
         break;
     }
   }
@@ -667,6 +717,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       _variationCursor = 1;
       _lastEngineMoveFen = null;
     });
+    _persistLastPosition(FenCodec.write(startingPosition));
     unawaited(_ensureEngineAnalysis());
   }
 
@@ -678,6 +729,35 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     }
 
     await _startAnalysis();
+  }
+
+  bool get _currentBackgroundThinkingActive {
+    if (_settings.analysisSource == AnalysisSource.local) {
+      return _settings.localPonder;
+    }
+    return _enginePlaySettings.backgroundThinking;
+  }
+
+  Future<void> _toggleCurrentBackgroundThinking() async {
+    final currentlyActive = _currentBackgroundThinkingActive;
+    if (currentlyActive) {
+      _cancelPendingPonder();
+    }
+
+    final nextSettings = _settings.analysisSource == AnalysisSource.local
+        ? _settings.copyWith(localPonder: !currentlyActive)
+        : _settings.copyWith(
+            enginePlaySettings: _enginePlaySettings.copyWith(
+              backgroundThinking: !currentlyActive,
+            ),
+          );
+
+    final controller = widget.settingsController;
+    if (controller == null) {
+      _applySettings(nextSettings);
+      return;
+    }
+    await controller.save(nextSettings);
   }
 
   Future<void> _openSettings() async {
@@ -1176,6 +1256,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     bool updateAnalysis = true,
   }) {
     _stopRecordPlayback();
+    final captured = _position.pieceAt(to.file, to.rank) != null;
     final uci = UciMove(from: from, to: to).toString();
     _gameRecordController.recordMove(uci);
     final nextPosition = _gameRecordController.state.currentPosition;
@@ -1188,6 +1269,8 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       _variationCursor = 1;
       _lastEngineMoveFen = null;
     });
+    _persistLastPosition(nextFen);
+    _playMoveSound(captured: captured);
 
     if (updateAnalysis && _resolvePendingPonder(uci, nextFen)) {
       return;
@@ -1213,6 +1296,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       _variationCursor = 1;
       _lastEngineMoveFen = null;
     });
+    _persistLastPosition(nextFen);
 
     if (updateAnalysis && _analysisController.state.enabled) {
       _analysisController.updatePosition(nextFen);
@@ -1241,6 +1325,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     });
 
     final nextFen = FenCodec.write(position);
+    _persistLastPosition(nextFen);
     if (updateAnalysis && _analysisController.state.enabled) {
       _analysisController.updatePosition(nextFen);
     }
@@ -1334,7 +1419,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       return false;
     }
 
-    final shouldStartPonder = _shouldStartLocalPonder(bestLine);
+    final shouldStartPonder = _shouldStartPonder(bestLine);
     final applied = _applyCandidateUciMove(
       bestLine.pv.first,
       allowEngineSide: true,
@@ -1379,16 +1464,15 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     }
   }
 
-  bool _shouldStartLocalPonder(MoveLine bestLine) {
-    return _settings.analysisSource == AnalysisSource.local &&
-        _settings.localPonder &&
+  bool _shouldStartPonder(MoveLine bestLine) {
+    return _currentBackgroundThinkingActive &&
         _analysisController.canPonder &&
         _enginePlaySide != null &&
         bestLine.pv.length > 1;
   }
 
   bool _startPonderAfterEngineMove(MoveLine bestLine) {
-    if (!_shouldStartLocalPonder(bestLine)) {
+    if (!_shouldStartPonder(bestLine)) {
       return false;
     }
 
@@ -1428,8 +1512,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
     _pendingPonderMoveUci = null;
     if (actualMoveUci == pendingMoveUci &&
-        _settings.analysisSource == AnalysisSource.local &&
-        _settings.localPonder &&
+        _currentBackgroundThinkingActive &&
         _analysisController.canPonder &&
         _isEngineTurn) {
       _analysisController.ponderHit(actualFen);
@@ -1517,23 +1600,8 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       );
       if (failedSource == AnalysisSource.online && mounted) {
         setState(() => _showLocalFallbackAction = true);
-        _showLocalFallbackSnackBar();
       }
     }
-  }
-
-  void _showLocalFallbackSnackBar() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('\u7ebf\u4e0a\u5f15\u64ce\u8fde\u63a5\u5931\u8d25'),
-        action: SnackBarAction(
-          label: '\u5207\u5230\u672c\u5730\u5f15\u64ce',
-          onPressed: () {
-            unawaited(_switchToLocalEngineAndRestartAnalysis());
-          },
-        ),
-      ),
-    );
   }
 
   Future<void> _switchToLocalEngineAndRestartAnalysis() async {
@@ -1614,8 +1682,13 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     if (openingBookPreview != null) {
       return [openingBookPreview];
     }
+    final showAnalysisArrows = switch (_settings.moveHintDisplayMode) {
+      MoveHintDisplayMode.always => state.enabled,
+      MoveHintDisplayMode.analysisOnly => state.enabled,
+      MoveHintDisplayMode.never => false,
+    };
     return [
-      ..._analysisArrows(state),
+      if (showAnalysisArrows) ..._analysisArrows(state),
       if (_recordBranchPreviewArrow() case final arrow?) arrow,
     ];
   }
@@ -1699,6 +1772,24 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     return plyIndex.isEven
         ? _settings.ownArrowColorValue
         : _settings.opponentArrowColorValue;
+  }
+
+  void _playMoveSound({required bool captured}) {
+    if (!_settings.soundEffectsEnabled) {
+      return;
+    }
+    final sound = captured
+        ? _soundEffectPlayer.playCapture()
+        : _soundEffectPlayer.playMove();
+    unawaited(sound.catchError((_) {}));
+  }
+
+  void _persistLastPosition(String fen) {
+    final controller = widget.settingsController;
+    if (controller == null) {
+      return;
+    }
+    unawaited(controller.saveLastPositionFen(fen));
   }
 }
 
@@ -1822,10 +1913,7 @@ class _StackedAnalysisLayout extends StatelessWidget {
 }
 
 class _BoardVisualViewport extends StatelessWidget {
-  const _BoardVisualViewport({
-    required this.boardThemeId,
-    required this.child,
-  });
+  const _BoardVisualViewport({required this.boardThemeId, required this.child});
 
   static const _wood2VisualScale = 1.075;
 

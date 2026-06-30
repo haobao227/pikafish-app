@@ -49,10 +49,10 @@ ParsedUciInfoLine? parseUciInfoLine(String raw) {
         break;
       case 'multipv':
         final parsedMultipv = _parseInt(_next(tokens, index));
-        if (parsedMultipv != 1 && parsedMultipv != 2 && parsedMultipv != 3) {
+        if (parsedMultipv == null || parsedMultipv < 1 || parsedMultipv > 6) {
           return null;
         }
-        multipv = parsedMultipv!;
+        multipv = parsedMultipv;
         index += 1;
         break;
       case 'score':

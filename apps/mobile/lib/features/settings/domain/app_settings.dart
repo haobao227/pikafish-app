@@ -11,6 +11,8 @@ enum AnalysisSource {
   bool get isOnline => this == AnalysisSource.online;
 }
 
+enum MoveHintDisplayMode { always, analysisOnly, never }
+
 class AppSettings {
   const AppSettings({
     required this.serverUrl,
@@ -24,8 +26,14 @@ class AppSettings {
     this.localPonder = false,
     this.boardThemeId = defaultBoardThemeId,
     this.arrowColorValues = defaultArrowColorValues,
-    this.openingBookSettings = const OpeningBookSettings.defaults(),
+    this.soundEffectsEnabled = false,
+    this.restoreLastPositionOnStartup = true,
+    this.moveHintDisplayMode = MoveHintDisplayMode.always,
+    this.hideScore = false,
+    this.hideThinkingDetails = false,
+    this.maxThinkingMoveCount = 8,
     this.enginePlaySettings = const EnginePlaySettings.defaults(),
+    this.openingBookSettings = const OpeningBookSettings.defaults(),
   });
 
   const AppSettings.defaults()
@@ -40,6 +48,12 @@ class AppSettings {
       localPonder = false,
       boardThemeId = defaultBoardThemeId,
       arrowColorValues = defaultArrowColorValues,
+      soundEffectsEnabled = false,
+      restoreLastPositionOnStartup = true,
+      moveHintDisplayMode = MoveHintDisplayMode.always,
+      hideScore = false,
+      hideThinkingDetails = false,
+      maxThinkingMoveCount = 8,
       enginePlaySettings = const EnginePlaySettings.defaults(),
       openingBookSettings = const OpeningBookSettings.defaults();
 
@@ -83,6 +97,34 @@ class AppSettings {
         'arrowColorValues',
         defaults.arrowColorValues,
       ),
+      soundEffectsEnabled: _boolField(
+        json,
+        'soundEffectsEnabled',
+        defaults.soundEffectsEnabled,
+      ),
+      restoreLastPositionOnStartup: _boolField(
+        json,
+        'restoreLastPositionOnStartup',
+        defaults.restoreLastPositionOnStartup,
+      ),
+      moveHintDisplayMode: _moveHintDisplayModeField(
+        json,
+        'moveHintDisplayMode',
+        defaults.moveHintDisplayMode,
+      ),
+      hideScore: _boolField(json, 'hideScore', defaults.hideScore),
+      hideThinkingDetails: _boolField(
+        json,
+        'hideThinkingDetails',
+        defaults.hideThinkingDetails,
+      ),
+      maxThinkingMoveCount: _boundedIntegerField(
+        json,
+        'maxThinkingMoveCount',
+        defaults.maxThinkingMoveCount,
+        min: 1,
+        max: 16,
+      ),
       enginePlaySettings: _enginePlaySettingsField(
         json,
         'enginePlaySettings',
@@ -107,8 +149,14 @@ class AppSettings {
   final bool localPonder;
   final String boardThemeId;
   final List<int> arrowColorValues;
-  final OpeningBookSettings openingBookSettings;
+  final bool soundEffectsEnabled;
+  final bool restoreLastPositionOnStartup;
+  final MoveHintDisplayMode moveHintDisplayMode;
+  final bool hideScore;
+  final bool hideThinkingDetails;
+  final int maxThinkingMoveCount;
   final EnginePlaySettings enginePlaySettings;
+  final OpeningBookSettings openingBookSettings;
 
   int get ownArrowColorValue => arrowColorValueForRank(1);
 
@@ -134,8 +182,14 @@ class AppSettings {
     bool? localPonder,
     String? boardThemeId,
     List<int>? arrowColorValues,
-    OpeningBookSettings? openingBookSettings,
+    bool? soundEffectsEnabled,
+    bool? restoreLastPositionOnStartup,
+    MoveHintDisplayMode? moveHintDisplayMode,
+    bool? hideScore,
+    bool? hideThinkingDetails,
+    int? maxThinkingMoveCount,
     EnginePlaySettings? enginePlaySettings,
+    OpeningBookSettings? openingBookSettings,
   }) {
     return AppSettings(
       serverUrl: serverUrl ?? this.serverUrl,
@@ -149,6 +203,13 @@ class AppSettings {
       localPonder: localPonder ?? this.localPonder,
       boardThemeId: boardThemeId ?? this.boardThemeId,
       arrowColorValues: arrowColorValues ?? this.arrowColorValues,
+      soundEffectsEnabled: soundEffectsEnabled ?? this.soundEffectsEnabled,
+      restoreLastPositionOnStartup:
+          restoreLastPositionOnStartup ?? this.restoreLastPositionOnStartup,
+      moveHintDisplayMode: moveHintDisplayMode ?? this.moveHintDisplayMode,
+      hideScore: hideScore ?? this.hideScore,
+      hideThinkingDetails: hideThinkingDetails ?? this.hideThinkingDetails,
+      maxThinkingMoveCount: maxThinkingMoveCount ?? this.maxThinkingMoveCount,
       enginePlaySettings: enginePlaySettings ?? this.enginePlaySettings,
       openingBookSettings: openingBookSettings ?? this.openingBookSettings,
     );
@@ -167,8 +228,14 @@ class AppSettings {
       'localPonder': localPonder,
       'boardThemeId': boardThemeId,
       'arrowColorValues': arrowColorValues,
-      'openingBookSettings': openingBookSettings.toJson(),
+      'soundEffectsEnabled': soundEffectsEnabled,
+      'restoreLastPositionOnStartup': restoreLastPositionOnStartup,
+      'moveHintDisplayMode': moveHintDisplayMode.name,
+      'hideScore': hideScore,
+      'hideThinkingDetails': hideThinkingDetails,
+      'maxThinkingMoveCount': maxThinkingMoveCount,
       'enginePlaySettings': enginePlaySettings.toJson(),
+      'openingBookSettings': openingBookSettings.toJson(),
     };
   }
 }
@@ -203,10 +270,30 @@ int _multipvField(Map<String, dynamic> json, String key, int fallback) {
   if (value is! int) {
     throw FormatException('Expected integer field "$key"');
   }
-  if (value == 1 || value == 2 || value == 3) {
+  if (value >= 1 && value <= 6) {
     return value;
   }
-  throw FormatException('Expected "$key" to be 1, 2, or 3');
+  throw FormatException('Expected "$key" to be 1 through 6');
+}
+
+int _boundedIntegerField(
+  Map<String, dynamic> json,
+  String key,
+  int fallback, {
+  required int min,
+  required int max,
+}) {
+  final value = json[key];
+  if (value == null) {
+    return fallback;
+  }
+  if (value is! int) {
+    throw FormatException('Expected integer field "$key"');
+  }
+  if (value >= min && value <= max) {
+    return value;
+  }
+  throw FormatException('Expected "$key" to be $min through $max');
 }
 
 int _positiveIntegerField(Map<String, dynamic> json, String key, int fallback) {
@@ -279,6 +366,25 @@ AnalysisSource _analysisSourceField(
     }
   }
   throw FormatException('Expected valid analysis source in "$key"');
+}
+
+MoveHintDisplayMode _moveHintDisplayModeField(
+  Map<String, dynamic> json,
+  String key,
+  MoveHintDisplayMode fallback,
+) {
+  final value = json[key];
+  if (value == null) {
+    return fallback;
+  }
+  if (value is String) {
+    for (final mode in MoveHintDisplayMode.values) {
+      if (mode.name == value) {
+        return mode;
+      }
+    }
+  }
+  throw FormatException('Expected valid move hint display mode in "$key"');
 }
 
 List<int> _arrowColorValuesField(

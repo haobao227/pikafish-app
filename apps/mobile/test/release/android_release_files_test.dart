@@ -42,7 +42,11 @@ void main() {
         ),
       );
       expect(manifest, contains('android:usesCleartextTraffic="true"'));
-      expect(manifest, contains('android:label="Pikafish"'));
+      expect(manifest, contains('android:label="@string/app_name"'));
+      expect(
+        File('android/app/src/main/res/values/strings.xml').readAsStringSync(),
+        contains('<string name="app_name">\u5c0f\u9c7c\u8c61\u68cb</string>'),
+      );
     });
 
     test('locks the MVP mobile app to portrait orientation', () {
@@ -57,12 +61,24 @@ void main() {
       expect(mainDart, isNot(contains('DeviceOrientation.landscape')));
     });
 
-    test('uses project launcher and splash assets', () {
+    test('uses project launcher and keeps native splash as plain white', () {
       final launchBackground = File(
         'android/app/src/main/res/drawable/launch_background.xml',
       ).readAsStringSync();
       final launchBackgroundV21 = File(
         'android/app/src/main/res/drawable-v21/launch_background.xml',
+      ).readAsStringSync();
+      final launchStylesV31 = File(
+        'android/app/src/main/res/values-v31/styles.xml',
+      ).readAsStringSync();
+      final launchStylesNightV31 = File(
+        'android/app/src/main/res/values-night-v31/styles.xml',
+      ).readAsStringSync();
+      final blankSplashIcon = File(
+        'android/app/src/main/res/drawable/blank_splash_icon.xml',
+      ).readAsStringSync();
+      final iosLaunchScreen = File(
+        'ios/Runner/Base.lproj/LaunchScreen.storyboard',
       ).readAsStringSync();
       final oldPlaceholderHashes = {
         'mdpi':
@@ -93,8 +109,27 @@ void main() {
         File('android/app/src/main/res/drawable/launch_logo.png').existsSync(),
         isTrue,
       );
-      expect(launchBackground, contains('@drawable/launch_logo'));
-      expect(launchBackgroundV21, contains('@drawable/launch_logo'));
+      expect(launchBackground, isNot(contains('@drawable/launch_logo')));
+      expect(launchBackgroundV21, isNot(contains('@drawable/launch_logo')));
+      expect(
+        launchStylesV31,
+        contains('android:windowSplashScreenAnimatedIcon'),
+      );
+      expect(launchStylesV31, contains('@drawable/blank_splash_icon'));
+      expect(launchStylesV31, isNot(contains('@drawable/launch_logo')));
+      expect(launchStylesV31, isNot(contains('android:postSplashScreenTheme')));
+      expect(
+        launchStylesNightV31,
+        contains('android:windowSplashScreenAnimatedIcon'),
+      );
+      expect(launchStylesNightV31, contains('@drawable/blank_splash_icon'));
+      expect(
+        launchStylesNightV31,
+        isNot(contains('android:postSplashScreenTheme')),
+      );
+      expect(blankSplashIcon, contains('#00FFFFFF'));
+      expect(iosLaunchScreen, isNot(contains('LaunchImage')));
+      expect(iosLaunchScreen, isNot(contains('imageView')));
     });
 
     test('documents release build and install commands', () {

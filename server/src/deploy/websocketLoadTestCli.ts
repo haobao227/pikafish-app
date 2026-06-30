@@ -88,13 +88,13 @@ function resolveWebSocketUrl(args: Map<string, string>, env: NodeJS.ProcessEnv):
   return url.toString();
 }
 
-function readMultiPv(args: Map<string, string>, env: NodeJS.ProcessEnv): 1 | 2 | 3 {
+function readMultiPv(args: Map<string, string>, env: NodeJS.ProcessEnv): 1 | 2 | 3 | 4 | 5 | 6 {
   const value = Number(getOption(args, 'multipv') ?? env.WS_LOAD_MULTIPV ?? 1);
-  if (value !== 1 && value !== 2 && value !== 3) {
-    throw new Error('--multipv must be 1, 2, or 3');
+  if (!Number.isInteger(value) || value < 1 || value > 6) {
+    throw new Error('--multipv must be 1 through 6');
   }
 
-  return value;
+  return value as 1 | 2 | 3 | 4 | 5 | 6;
 }
 
 function readPositiveInteger(
@@ -140,7 +140,7 @@ function helpText(): string {
     '  --access-key     旧版服务访问 Key，仅用于内部巡检',
     '  --clients        并发客户端数量，默认 3',
     '  --target-depth   每个客户端等到的目标深度，默认 8',
-    '  --multipv        候选招数量，只能是 1、2、3，默认 1',
+    '  --multipv        候选招数量，只能是 1 到 6，默认 1',
     '  --timeout-ms     单个客户端超时时间，默认 15000',
     '  --stagger-ms     客户端错峰启动间隔，默认 250',
     '  --fen            自定义测试局面 FEN'

@@ -19,6 +19,10 @@ const mockState = vi.hoisted(() => {
 
     async setPositionAndGo(): Promise<void> {}
 
+    async startPonder(): Promise<void> {}
+
+    async ponderHit(): Promise<void> {}
+
     async stop(): Promise<void> {}
 
     async dispose(): Promise<void> {

@@ -2,6 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import readline from 'node:readline';
 
 import type { EngineLease } from '../engine/engineLease.js';
+import type { MultiPv } from '../protocol/messages.js';
 
 export interface UciAdapterOptions {
   bin: string;
@@ -10,7 +11,7 @@ export interface UciAdapterOptions {
   evalFile: string;
   threads: number;
   hashMb: number;
-  multipv: 1 | 2 | 3;
+  multipv: MultiPv;
   explainMode?: boolean;
   readyTimeoutMs?: number;
   onLine: (line: string) => void;
@@ -38,6 +39,18 @@ export class UciAdapter implements EngineLease {
     await this.start();
     this.write(`position fen ${fen}`);
     this.write('go infinite');
+  }
+
+  async startPonder(fen: string): Promise<void> {
+    await this.start();
+    this.write(`position fen ${fen}`);
+    this.write('go ponder');
+  }
+
+  async ponderHit(fen: string): Promise<void> {
+    void fen;
+    await this.start();
+    this.write('ponderhit');
   }
 
   async stop(): Promise<void> {

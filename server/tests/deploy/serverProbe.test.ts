@@ -79,6 +79,12 @@ class FakeSession {
 
   updatePosition(): void {}
 
+  startPonder(): void {}
+
+  ponderHit(): void {}
+
+  stopPonder(): void {}
+
   stop(): void {}
 
   dispose(): void {}

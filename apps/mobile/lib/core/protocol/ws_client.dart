@@ -29,7 +29,7 @@ abstract interface class PonderCapableAnalysisClient implements AnalysisClient {
   void stopPonder();
 }
 
-class AnalysisWsClient implements AnalysisClient {
+class AnalysisWsClient implements PonderCapableAnalysisClient {
   AnalysisWsClient({WebSocketChannelFactory? channelFactory})
     : _channelFactory = channelFactory ?? WebSocketChannel.connect;
 
@@ -105,6 +105,21 @@ class AnalysisWsClient implements AnalysisClient {
   @override
   void stopAnalysis() {
     send({'type': 'stop_analysis'});
+  }
+
+  @override
+  void startPonder({required String fen, required int multipv}) {
+    send({'type': 'start_ponder', 'fen': fen, 'multipv': multipv});
+  }
+
+  @override
+  void ponderHit({required String fen}) {
+    send({'type': 'ponderhit', 'fen': fen});
+  }
+
+  @override
+  void stopPonder() {
+    send({'type': 'stop_ponder'});
   }
 
   void send(Map<String, dynamic> message) {

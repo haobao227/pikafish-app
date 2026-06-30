@@ -43,4 +43,20 @@ void main() {
     expect(layout.pieceDiameter, closeTo(52, 0.01));
     expect(theme.pieceScale, 1);
   });
+
+  test('arrow painter can use selected theme geometry', () {
+    final theme = boardThemeById('wood2');
+    final layout = XiangqiBoardLayout.fromSize(
+      const Size(572, 626),
+      themeLayout: theme.layout,
+    );
+    const arrow = BoardArrow(from: BoardSquare(7, 7), to: BoardSquare(4, 7));
+
+    final segment = layout.arrowSegment(arrow);
+
+    expect(segment.start.dx, closeTo(450.125, 0.01));
+    expect(segment.end.dx, closeTo(285.5, 0.01));
+    expect(segment.start.dy, closeTo(449.4444444446, 0.01));
+    expect(segment.end.dy, closeTo(449.4444444446, 0.01));
+  });
 }

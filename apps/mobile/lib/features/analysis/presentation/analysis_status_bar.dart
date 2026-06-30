@@ -8,10 +8,12 @@ class AnalysisStatusBar extends StatelessWidget {
     super.key,
     required this.state,
     this.compact = false,
+    this.hideScore = false,
   });
 
   final AnalysisState state;
   final bool compact;
+  final bool hideScore;
 
   @override
   Widget build(BuildContext context) {
@@ -30,11 +32,12 @@ class AnalysisStatusBar extends StatelessWidget {
                 value: _formatInt(state.depth),
                 valueColor: metricColor,
               ),
-              _InlineMetric(
-                label: '\u5206\u6570',
-                value: _scoreLabel(state),
-                valueColor: metricColor,
-              ),
+              if (!hideScore)
+                _InlineMetric(
+                  label: '\u5206\u6570',
+                  value: _scoreLabel(state),
+                  valueColor: metricColor,
+                ),
               _InlineMetric(
                 label: '\u8017\u65f6',
                 value: formatSecondsCn(state.elapsedMs),
@@ -91,10 +94,7 @@ class AnalysisStatusBar extends StatelessWidget {
       return analysisMetricBlue;
     }
     final bestLine = state.lines.first;
-    return analysisScoreColor(
-      scoreCp: bestLine.scoreCp,
-      mate: bestLine.mate,
-    );
+    return analysisScoreColor(scoreCp: bestLine.scoreCp, mate: bestLine.mate);
   }
 
   static String _connectionLabel(AnalysisConnectionState connection) {
@@ -134,10 +134,7 @@ class _InlineMetric extends StatelessWidget {
             TextSpan(text: '$label: '),
             TextSpan(
               text: value,
-              style: TextStyle(
-                color: valueColor,
-                fontWeight: FontWeight.w800,
-              ),
+              style: TextStyle(color: valueColor, fontWeight: FontWeight.w800),
             ),
           ],
         ),

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../game_record/application/game_record_state.dart';
+import '../../game_record/presentation/game_record_navigation_view.dart';
 import '../../opening_book/data/cloud_opening_book_repository.dart';
 import '../../opening_book/domain/opening_book_settings.dart';
-import '../../game_record/presentation/game_record_navigation_view.dart';
 import '../domain/analysis_state.dart';
 import 'analysis_error_banner.dart';
 import 'analysis_status_bar.dart';
@@ -28,6 +28,9 @@ class AnalysisPanel extends StatefulWidget {
     this.onRecordGoNext,
     this.onRecordGoLast,
     this.onErrorDismissed,
+    this.hideScore = false,
+    this.hideThinkingDetails = false,
+    this.maxThinkingMoveCount = 8,
     this.openingBookSettings = const OpeningBookSettings.defaults(),
     this.openingBookRepository,
     this.onOpeningBookPreviewMoveChanged,
@@ -46,6 +49,9 @@ class AnalysisPanel extends StatefulWidget {
   final VoidCallback? onRecordGoNext;
   final VoidCallback? onRecordGoLast;
   final VoidCallback? onErrorDismissed;
+  final bool hideScore;
+  final bool hideThinkingDetails;
+  final int maxThinkingMoveCount;
   final OpeningBookSettings openingBookSettings;
   final CloudOpeningBookRepository? openingBookRepository;
   final ValueChanged<String?>? onOpeningBookPreviewMoveChanged;
@@ -77,7 +83,11 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            AnalysisStatusBar(state: state, compact: compact),
+            AnalysisStatusBar(
+              state: state,
+              compact: compact,
+              hideScore: widget.hideScore,
+            ),
             SizedBox(height: gap),
             if (state.errorText case final errorText?) ...[
               AnalysisErrorBanner(
@@ -101,7 +111,12 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
 
   Widget _buildSelectedView() {
     return switch (_selectedTab) {
-      _AnalysisPanelTab.thinking => ThinkingAnalysisView(state: state),
+      _AnalysisPanelTab.thinking => ThinkingAnalysisView(
+        state: state,
+        hideScore: widget.hideScore,
+        hideThinkingDetails: widget.hideThinkingDetails,
+        maxThinkingMoveCount: widget.maxThinkingMoveCount,
+      ),
       _AnalysisPanelTab.book => OpeningBookView(
         state: state,
         settings: widget.openingBookSettings,

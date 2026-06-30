@@ -6,13 +6,23 @@ import '../domain/analysis_state.dart';
 import 'move_line_tile.dart';
 
 class ThinkingAnalysisView extends StatelessWidget {
-  const ThinkingAnalysisView({super.key, required this.state});
+  const ThinkingAnalysisView({
+    super.key,
+    required this.state,
+    this.hideScore = false,
+    this.hideThinkingDetails = false,
+    this.maxThinkingMoveCount = 8,
+  });
 
   final AnalysisState state;
+  final bool hideScore;
+  final bool hideThinkingDetails;
+  final int maxThinkingMoveCount;
 
   @override
   Widget build(BuildContext context) {
-    final listHeight = math.min(230.0, state.lines.length * 74.0);
+    final lineHeight = hideThinkingDetails ? 34.0 : 74.0;
+    final listHeight = math.min(230.0, state.lines.length * lineHeight);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -32,6 +42,9 @@ class ThinkingAnalysisView extends StatelessWidget {
                   line: state.lines[index],
                   elapsedMs: state.elapsedMs,
                   nps: state.nps,
+                  hideScore: hideScore,
+                  hideThinkingDetails: hideThinkingDetails,
+                  maxMoveCount: maxThinkingMoveCount,
                 );
               },
             ),

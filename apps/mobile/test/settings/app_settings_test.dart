@@ -8,10 +8,9 @@ void main() {
   group('AppSettings', () {
     test('exposes installed board themes in menu order', () {
       expect(availableBoardThemes.map((theme) => theme.menuLabel), [
-        '01_default',
-        '02_trial',
-        '03_wood',
-        '04_wood2',
+        '01_wood2',
+        '02_default',
+        '03_chess',
       ]);
     });
 
@@ -27,8 +26,14 @@ void main() {
       expect(settings.localMoveTimeSeconds, 2);
       expect(settings.localMaxDepth, 16);
       expect(settings.localPonder, isFalse);
-      expect(settings.boardThemeId, 'default');
+      expect(settings.boardThemeId, 'wood2');
       expect(settings.arrowColorValues, const [0xFF2E7D32, 0xFF1D4ED8]);
+      expect(settings.soundEffectsEnabled, isFalse);
+      expect(settings.restoreLastPositionOnStartup, isTrue);
+      expect(settings.moveHintDisplayMode, MoveHintDisplayMode.always);
+      expect(settings.hideScore, isFalse);
+      expect(settings.hideThinkingDetails, isFalse);
+      expect(settings.maxThinkingMoveCount, 8);
       expect(
         settings.enginePlaySettings.difficultyType,
         EngineDifficultyType.maxMoveTime,
@@ -66,8 +71,14 @@ void main() {
         localMoveTimeSeconds: 5,
         localMaxDepth: 20,
         localPonder: true,
-        boardThemeId: 'ink',
+        boardThemeId: 'default',
         arrowColorValues: [0xFF2E7D32, 0xFF1D4ED8],
+        soundEffectsEnabled: true,
+        restoreLastPositionOnStartup: false,
+        moveHintDisplayMode: MoveHintDisplayMode.analysisOnly,
+        hideScore: true,
+        hideThinkingDetails: true,
+        maxThinkingMoveCount: 16,
         enginePlaySettings: EnginePlaySettings(
           difficultyType: EngineDifficultyType.fixedMoveTimeOrDepth,
           maxMoveTime: Duration(seconds: 8),
@@ -108,6 +119,15 @@ void main() {
       expect(decoded.localPonder, settings.localPonder);
       expect(decoded.boardThemeId, settings.boardThemeId);
       expect(decoded.arrowColorValues, settings.arrowColorValues);
+      expect(decoded.soundEffectsEnabled, settings.soundEffectsEnabled);
+      expect(
+        decoded.restoreLastPositionOnStartup,
+        settings.restoreLastPositionOnStartup,
+      );
+      expect(decoded.moveHintDisplayMode, settings.moveHintDisplayMode);
+      expect(decoded.hideScore, settings.hideScore);
+      expect(decoded.hideThinkingDetails, settings.hideThinkingDetails);
+      expect(decoded.maxThinkingMoveCount, settings.maxThinkingMoveCount);
       expect(
         decoded.enginePlaySettings.toJson(),
         settings.enginePlaySettings.toJson(),
@@ -131,8 +151,14 @@ void main() {
       expect(empty.localMoveTimeSeconds, 2);
       expect(empty.localMaxDepth, 16);
       expect(empty.localPonder, isFalse);
-      expect(empty.boardThemeId, 'default');
+      expect(empty.boardThemeId, 'wood2');
       expect(empty.arrowColorValues, const [0xFF2E7D32, 0xFF1D4ED8]);
+      expect(empty.soundEffectsEnabled, isFalse);
+      expect(empty.restoreLastPositionOnStartup, isTrue);
+      expect(empty.moveHintDisplayMode, MoveHintDisplayMode.always);
+      expect(empty.hideScore, isFalse);
+      expect(empty.hideThinkingDetails, isFalse);
+      expect(empty.maxThinkingMoveCount, 8);
       expect(empty.enginePlaySettings.maxMoveTime, const Duration(seconds: 10));
       expect(
         empty.openingBookSettings.cloudBookUrl,
@@ -140,7 +166,6 @@ void main() {
       );
       expect(empty.openingBookSettings.timeoutSeconds, 2);
       expect(empty.openingBookSettings.outOfBookPlyLimit, 5);
-      expect(partial.openingBookSettings.useCloudBook, isTrue);
       expect(partial.serverUrl, 'ws://server:8787');
       expect(partial.accessKey, isEmpty);
       expect(partial.multipv, 3);
@@ -150,8 +175,43 @@ void main() {
       expect(partial.localMoveTimeSeconds, 2);
       expect(partial.localMaxDepth, 16);
       expect(partial.localPonder, isFalse);
-      expect(partial.boardThemeId, 'default');
+      expect(partial.boardThemeId, 'wood2');
+      expect(partial.openingBookSettings.useCloudBook, isTrue);
     });
+
+    test(
+      'accepts multipv one through six and move display count one through sixteen',
+      () {
+        for (final multipv in [1, 2, 3, 4, 5, 6]) {
+          expect(AppSettings.fromJson({'multipv': multipv}).multipv, multipv);
+        }
+        for (final count in [1, 8, 16]) {
+          expect(
+            AppSettings.fromJson({
+              'maxThinkingMoveCount': count,
+            }).maxThinkingMoveCount,
+            count,
+          );
+        }
+
+        expect(
+          () => AppSettings.fromJson({'multipv': 0}),
+          throwsFormatException,
+        );
+        expect(
+          () => AppSettings.fromJson({'multipv': 7}),
+          throwsFormatException,
+        );
+        expect(
+          () => AppSettings.fromJson({'maxThinkingMoveCount': 0}),
+          throwsFormatException,
+        );
+        expect(
+          () => AppSettings.fromJson({'maxThinkingMoveCount': 17}),
+          throwsFormatException,
+        );
+      },
+    );
 
     test(
       'accepts opening book out-of-book ply limits from zero through 200',
@@ -179,6 +239,21 @@ void main() {
         );
       },
     );
+
+    test('migrates hidden or unknown board themes back to default theme', () {
+      expect(
+        AppSettings.fromJson({'boardThemeId': 'trial'}).boardThemeId,
+        'wood2',
+      );
+      expect(
+        AppSettings.fromJson({'boardThemeId': 'wood'}).boardThemeId,
+        'wood2',
+      );
+      expect(
+        AppSettings.fromJson({'boardThemeId': 'ink'}).boardThemeId,
+        'wood2',
+      );
+    });
 
     test('accepts old three-arrow color settings by using the first two', () {
       final settings = AppSettings.fromJson({

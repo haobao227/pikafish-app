@@ -339,19 +339,54 @@ class _PositionEditorScreenState extends State<PositionEditorScreen> {
     final currentPiece = _draft.pieceAt(square.file, square.rank);
     if (currentPiece != null) {
       setState(() {
-        _selectedPiece = currentPiece;
+        _selectedPiece = null;
         _selectedBoardSquare = square;
         _errorText = null;
       });
       return;
     }
 
+    final selectedBoardSquare = _selectedBoardSquare;
+    if (selectedBoardSquare != null && _selectedPiece == null) {
+      _moveSelectedBoardPiece(from: selectedBoardSquare, to: square);
+      return;
+    }
+
+    final selectedPiece = _selectedPiece;
+    if (selectedPiece == null) {
+      return;
+    }
+
     final nextBoard = [for (final rank in _draft.board) List<Piece?>.of(rank)];
-    nextBoard[square.rank][square.file] = _selectedPiece;
+    nextBoard[square.rank][square.file] = selectedPiece;
 
     setState(() {
       _draft = _draft.copyWith(board: nextBoard, mode: BoardMode.edit);
       _selectedBoardSquare = square;
+      _errorText = null;
+    });
+  }
+
+  void _moveSelectedBoardPiece({
+    required BoardSquare from,
+    required BoardSquare to,
+  }) {
+    final movingPiece = _draft.pieceAt(from.file, from.rank);
+    if (movingPiece == null) {
+      setState(() {
+        _selectedBoardSquare = null;
+        _errorText = null;
+      });
+      return;
+    }
+
+    final nextBoard = [for (final rank in _draft.board) List<Piece?>.of(rank)];
+    nextBoard[from.rank][from.file] = null;
+    nextBoard[to.rank][to.file] = movingPiece;
+
+    setState(() {
+      _draft = _draft.copyWith(board: nextBoard, mode: BoardMode.edit);
+      _selectedBoardSquare = to;
       _errorText = null;
     });
   }

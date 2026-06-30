@@ -2,7 +2,7 @@ export interface ParsedInfoLine {
   kind: 'info';
   raw: string;
   depth?: number;
-  multipv: 1 | 2 | 3;
+  multipv: 1 | 2 | 3 | 4 | 5 | 6;
   scoreCp?: number;
   mate?: number;
   nodes?: number;
@@ -44,11 +44,11 @@ export function parseUciInfoLine(raw: string): ParsedInfoLine | null {
       }
       case 'multipv': {
         const multipv = parseInteger(tokens[index + 1]);
-        if (multipv !== 1 && multipv !== 2 && multipv !== 3) {
+        if (multipv === undefined || multipv < 1 || multipv > 6) {
           return null;
         }
 
-        parsed.multipv = multipv;
+        parsed.multipv = multipv as ParsedInfoLine['multipv'];
         index += 1;
         break;
       }

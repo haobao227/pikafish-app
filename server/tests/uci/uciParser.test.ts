@@ -41,7 +41,10 @@ describe('parseUciInfoLine', () => {
 
   test('returns null for invalid explicit multipv values', () => {
     expect(parseUciInfoLine('info multipv 0 score cp 78 pv h2e2')).toBeNull();
-    expect(parseUciInfoLine('info multipv 4 score cp 78 pv h2e2')).toBeNull();
+    expect(parseUciInfoLine('info multipv 6 score cp 78 pv h2e2')).toMatchObject({
+      multipv: 6
+    });
+    expect(parseUciInfoLine('info multipv 7 score cp 78 pv h2e2')).toBeNull();
     expect(parseUciInfoLine('info multipv nope score cp 78 pv h2e2')).toBeNull();
   });
 

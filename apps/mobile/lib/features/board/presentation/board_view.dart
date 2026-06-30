@@ -98,11 +98,13 @@ class _BoardViewState extends State<BoardView> {
                   _BoardBackground(
                     backgroundColor: widget.backgroundColor,
                     boardThemeId: widget.boardThemeId,
+                    theme: theme,
                   )
                 else
                   CustomPaint(
                     painter: BoardPainter(
                       backgroundColor: widget.backgroundColor,
+                      themeLayout: theme.layout,
                     ),
                   ),
                 for (var rank = 0; rank < BoardSquare.rankCount; rank += 1)
@@ -123,6 +125,7 @@ class _BoardViewState extends State<BoardView> {
                       arrows: displayArrows,
                       backgroundColor: widget.backgroundColor,
                       drawBoard: false,
+                      themeLayout: theme.layout,
                     ),
                   ),
                 if (widget.lastMoveFromSquare case final lastMoveFrom?)
@@ -202,8 +205,7 @@ class _BoardViewState extends State<BoardView> {
 
   BoardSquare? _squareAt(Offset position, XiangqiBoardLayout layout) {
     final file = ((position.dx - layout.origin.dx) / layout.cellWidth).round();
-    final rank = ((position.dy - layout.origin.dy) / layout.cellHeight)
-        .round();
+    final rank = ((position.dy - layout.origin.dy) / layout.cellHeight).round();
     final square = BoardSquare(file, rank);
     if (!square.isInsideBoard) {
       return null;
@@ -236,20 +238,80 @@ class _BoardBackground extends StatelessWidget {
   const _BoardBackground({
     required this.backgroundColor,
     required this.boardThemeId,
+    required this.theme,
   });
 
   final Color backgroundColor;
   final String boardThemeId;
+  final BoardTheme theme;
+
+  @override
+  Widget build(BuildContext context) {
+    final crop = theme.backgroundCrop;
+    final path = boardAssetPath(boardThemeId);
+    if (crop.isEmpty) {
+      return _BoardImage(
+        path: path,
+        backgroundColor: backgroundColor,
+        themeLayout: theme.layout,
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final croppedWidth = theme.assetSourceWidth - crop.left - crop.right;
+        final croppedHeight = theme.assetSourceHeight - crop.top - crop.bottom;
+        final imageWidth =
+            constraints.maxWidth * (theme.assetSourceWidth / croppedWidth);
+        final imageHeight =
+            constraints.maxHeight * (theme.assetSourceHeight / croppedHeight);
+        final offset = Offset(
+          -constraints.maxWidth * (crop.left / croppedWidth),
+          -constraints.maxHeight * (crop.top / croppedHeight),
+        );
+
+        return ClipRect(
+          child: Transform.translate(
+            offset: offset,
+            child: SizedBox(
+              width: imageWidth,
+              height: imageHeight,
+              child: _BoardImage(
+                path: path,
+                backgroundColor: backgroundColor,
+                themeLayout: theme.layout,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _BoardImage extends StatelessWidget {
+  const _BoardImage({
+    required this.path,
+    required this.backgroundColor,
+    required this.themeLayout,
+  });
+
+  final String path;
+  final Color backgroundColor;
+  final BoardThemeLayout themeLayout;
 
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      boardAssetPath(boardThemeId),
+      path,
       fit: BoxFit.fill,
       filterQuality: FilterQuality.high,
       errorBuilder: (context, error, stackTrace) {
         return CustomPaint(
-          painter: BoardPainter(backgroundColor: backgroundColor),
+          painter: BoardPainter(
+            backgroundColor: backgroundColor,
+            themeLayout: themeLayout,
+          ),
         );
       },
     );

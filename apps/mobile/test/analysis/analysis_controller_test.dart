@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/core/protocol/messages.dart';
 import 'package:pikafish_mobile/core/protocol/ws_client.dart';
 import 'package:pikafish_mobile/features/analysis/application/analysis_controller.dart';
+import 'package:pikafish_mobile/features/analysis/data/local_engine_runtime.dart';
 import 'package:pikafish_mobile/features/analysis/domain/analysis_state.dart';
 import 'package:pikafish_mobile/features/analysis/domain/move_line.dart';
 
@@ -65,12 +66,14 @@ void main() {
       expect(controller.state.currentFen, _fenA);
     });
 
-    test('rejects multipv values outside one through three', () {
+    test('rejects multipv values outside one through six', () {
       final controller = AnalysisController();
       addTearDown(controller.dispose);
 
+      controller.setMultipv(6);
+      expect(controller.state.multipv, 6);
       expect(() => controller.setMultipv(0), throwsRangeError);
-      expect(() => controller.setMultipv(4), throwsRangeError);
+      expect(() => controller.setMultipv(7), throwsRangeError);
     });
 
     test('notifies listeners when state changes', () {
@@ -300,6 +303,27 @@ void main() {
       expect(controller.state.errorText, isNull);
     });
 
+    test('updatePosition clears stale analysis data before next update', () {
+      final client = _FakeAnalysisClient();
+      final controller = AnalysisController(client: client);
+      addTearDown(controller.dispose);
+
+      controller.startAnalysis(_fenA);
+      controller.handleServerMessage(_updateWithMetrics(_fenA));
+
+      controller.updatePosition(_fenB);
+
+      expect(controller.state.enabled, isTrue);
+      expect(controller.state.connection, AnalysisConnectionState.analyzing);
+      expect(controller.state.currentFen, _fenB);
+      expect(controller.state.depth, isNull);
+      expect(controller.state.elapsedMs, isNull);
+      expect(controller.state.nodes, isNull);
+      expect(controller.state.nps, isNull);
+      expect(controller.state.lines, isEmpty);
+      expect(controller.state.errorText, isNull);
+    });
+
     test('subscribes to client messages after connecting', () async {
       final client = _FakeAnalysisClient();
       final controller = AnalysisController(client: client);
@@ -369,6 +393,23 @@ void main() {
       controller.stopPonder();
 
       expect(client.commands.last, {'type': 'stop_ponder'});
+    });
+
+    test('shortens local engine weight path errors for display', () async {
+      final client = _FakeAnalysisClient();
+      final controller = AnalysisController(client: client);
+      addTearDown(controller.dispose);
+
+      await controller.connect(Uri.parse('local://pikafish'), accessKey: '');
+
+      client.emitError(
+        const LocalEngineRuntimeException(
+          '请先下载本地引擎权重：/data/user/0/com.pikafish.analysis/files/engine-assets/pikafish.nnue',
+        ),
+      );
+      await pumpEventQueue();
+
+      expect(controller.state.errorText, '本地引擎启动失败：请先下载本地引擎权重');
     });
   });
 
@@ -510,6 +551,10 @@ class _FakeAnalysisClient implements AnalysisClient {
 
   void emit(ServerMessage message) {
     _messages.add(message);
+  }
+
+  void emitError(Object error) {
+    _messages.addError(error);
   }
 
   @override

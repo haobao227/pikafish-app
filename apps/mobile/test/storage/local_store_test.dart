@@ -63,5 +63,15 @@ void main() {
 
       expect(LocalStore(preferences).loadPositionFens(), positions);
     });
+
+    test('persists the last active position fen', () async {
+      final preferences = await SharedPreferences.getInstance();
+      final store = LocalStore(preferences);
+
+      expect(store.loadLastPositionFen(), isNull);
+
+      await store.saveLastPositionFen('last fen');
+      expect(LocalStore(preferences).loadLastPositionFen(), 'last fen');
+    });
   });
 }

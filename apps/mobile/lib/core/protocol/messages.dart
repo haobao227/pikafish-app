@@ -270,10 +270,10 @@ int? _optionalMultiPv(Map<String, dynamic> json, String key) {
 }
 
 int _validateMultiPv(int value, String key) {
-  if (value == 1 || value == 2 || value == 3) {
+  if (value >= 1 && value <= 6) {
     return value;
   }
-  throw FormatException('Expected "$key" to be 1, 2, or 3');
+  throw FormatException('Expected "$key" to be 1 through 6');
 }
 
 List<T> _requiredList<T>(

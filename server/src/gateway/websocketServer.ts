@@ -13,6 +13,9 @@ interface GatewaySession {
   start(fen: string, multipv: MultiPv): Promise<void> | void;
   updatePosition(fen: string): Promise<void> | void;
   stop(): Promise<void> | void;
+  startPonder(fen: string, multipv: MultiPv): Promise<void> | void;
+  ponderHit(fen: string): Promise<void> | void;
+  stopPonder(): Promise<void> | void;
   dispose(): Promise<void> | void;
 }
 
@@ -186,6 +189,18 @@ export class WebSocketGateway {
           break;
         case 'stop_analysis':
           await session.stop();
+          runtimeConnection.markIdle();
+          break;
+        case 'start_ponder':
+          await session.startPonder(message.fen, message.multipv);
+          runtimeConnection.markActive(message.fen, message.multipv);
+          break;
+        case 'ponderhit':
+          await session.ponderHit(message.fen);
+          runtimeConnection.markPosition(message.fen);
+          break;
+        case 'stop_ponder':
+          await session.stopPonder();
           runtimeConnection.markIdle();
           break;
       }

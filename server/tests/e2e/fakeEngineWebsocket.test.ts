@@ -138,6 +138,14 @@ class TrackedEngineLease implements EngineLease {
     await this.inner.setPositionAndGo(fen);
   }
 
+  async startPonder(fen: string): Promise<void> {
+    await this.inner.startPonder(fen);
+  }
+
+  async ponderHit(fen: string): Promise<void> {
+    await this.inner.ponderHit(fen);
+  }
+
   async stop(): Promise<void> {
     await this.inner.stop();
   }

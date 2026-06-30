@@ -63,14 +63,14 @@ void main() {
         'type': 'analysis_state',
         'active': true,
         'fen': '9/9/9/9/9/9/9/9/9/9 b',
-        'multipv': 3,
+        'multipv': 6,
       });
 
       expect(message, isA<AnalysisStateMessage>());
       final state = message as AnalysisStateMessage;
       expect(state.active, isTrue);
       expect(state.fen, '9/9/9/9/9/9/9/9/9/9 b');
-      expect(state.multipv, 3);
+      expect(state.multipv, 6);
     });
 
     test('parses analysis errors with diagnostic fields', () {

@@ -17,6 +17,7 @@ export class AnalysisSession {
   private currentFen: string | undefined;
   private multipv: MultiPv = 1;
   private explainMode = false;
+  private pondering = false;
   private generation = 0;
   private disposed = false;
   private pendingLeaseAbort: AbortController | undefined;
@@ -34,6 +35,7 @@ export class AnalysisSession {
     this.currentFen = fen;
     this.multipv = multipv;
     this.explainMode = explainMode;
+    this.pondering = false;
 
     const aggregator = new AnalysisAggregator(fen);
     this.aggregator = aggregator;
@@ -86,6 +88,101 @@ export class AnalysisSession {
     this.safeSend({ type: 'analysis_state', active: true, fen, multipv });
   }
 
+  async startPonder(fen: string, multipv: MultiPv, explainMode = false): Promise<void> {
+    if (this.disposed) {
+      throw new Error('Analysis session has been disposed');
+    }
+
+    const generation = this.nextGeneration();
+    await this.clearActiveLease();
+
+    this.currentFen = fen;
+    this.multipv = multipv;
+    this.explainMode = explainMode;
+    this.pondering = true;
+
+    const aggregator = new AnalysisAggregator(fen);
+    this.aggregator = aggregator;
+    const leaseAbort = new AbortController();
+    this.pendingLeaseAbort = leaseAbort;
+    let lease: EngineLease | undefined;
+    let searchStarted = false;
+
+    try {
+      lease = await this.options.enginePool.lease({
+        multipv,
+        explainMode,
+        signal: leaseAbort.signal,
+        onQueued: (position, maxQueue) => {
+          if (this.isCurrentGeneration(generation)) {
+            this.safeSend({ type: 'analysis_queued', position, maxQueue });
+          }
+        },
+        onLine: (line) => this.acceptEngineLine(line, generation, aggregator)
+      });
+      this.clearPendingLeaseAbort(leaseAbort);
+
+      if (!this.isCurrentGeneration(generation)) {
+        await this.disposeStaleLease(lease, searchStarted);
+        return;
+      }
+
+      await lease.startPonder(fen);
+      searchStarted = true;
+
+      if (!this.isCurrentGeneration(generation)) {
+        await this.disposeStaleLease(lease, searchStarted);
+        return;
+      }
+    } catch (error) {
+      this.clearPendingLeaseAbort(leaseAbort);
+      await this.disposeLeaseQuietly(lease);
+      if (this.isCurrentGeneration(generation)) {
+        this.aggregator = undefined;
+        this.lease = undefined;
+        this.pondering = false;
+        this.stopTimer();
+        this.safeSendError(error);
+        this.safeSend({ type: 'analysis_state', active: false, fen, multipv });
+      }
+      throw error;
+    }
+
+    this.lease = lease;
+  }
+
+  async ponderHit(fen: string): Promise<void> {
+    this.currentFen = fen;
+
+    const lease = this.lease;
+    const aggregator = this.aggregator;
+    if (lease === undefined || aggregator === undefined || !this.pondering) {
+      await this.start(fen, this.multipv, this.explainMode);
+      return;
+    }
+
+    const generation = this.generation;
+    this.pondering = false;
+    try {
+      await lease.ponderHit(fen);
+      if (!this.isCurrentGeneration(generation)) {
+        return;
+      }
+      this.startTimer(generation, aggregator);
+      this.safeSend({ type: 'analysis_state', active: true, fen, multipv: this.multipv });
+    } catch (error) {
+      await this.failCurrentAnalysis(generation, error);
+      throw error;
+    }
+  }
+
+  async stopPonder(): Promise<void> {
+    if (!this.pondering) {
+      return;
+    }
+    await this.stop();
+  }
+
   async updatePosition(fen: string): Promise<void> {
     this.currentFen = fen;
 
@@ -99,6 +196,7 @@ export class AnalysisSession {
   async stop(): Promise<void> {
     this.nextGeneration();
     this.stopTimer();
+    this.pondering = false;
     await this.clearActiveLease();
     this.safeSend({ type: 'analysis_state', active: false, fen: this.currentFen });
   }
@@ -107,6 +205,7 @@ export class AnalysisSession {
     this.disposed = true;
     this.nextGeneration();
     this.stopTimer();
+    this.pondering = false;
     await this.clearActiveLease();
   }
 
@@ -160,6 +259,7 @@ export class AnalysisSession {
     const lease = this.lease;
     this.lease = undefined;
     this.aggregator = undefined;
+    this.pondering = false;
 
     if (lease === undefined) {
       return;

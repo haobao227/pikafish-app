@@ -166,21 +166,7 @@ void main() {
     });
 
     test('allows consecutive UCI writes without binding stdin', () async {
-      final tempRoot = await Directory.systemTemp.createTemp(
-        'pikafish-stdin-test-',
-      );
-      addTearDown(() => tempRoot.delete(recursive: true));
-      final script = File('${tempRoot.path}/echo_stdin.dart');
-      await script.writeAsString('''
-import 'dart:io';
-
-Future<void> main() async {
-  await stdin.drain<void>();
-}
-''');
-      final process = await Process.start(Platform.resolvedExecutable, [
-        script.path,
-      ]);
+      final process = await _startStdinDrainingProcess();
       final uciProcess = IoUciProcess(process);
       addTearDown(uciProcess.kill);
 
@@ -188,6 +174,16 @@ Future<void> main() async {
         uciProcess.writeLine('uci');
         uciProcess.writeLine('isready');
       }, returnsNormally);
+      await process.stdin.flush().timeout(const Duration(seconds: 5));
+      await process.stdin.close().timeout(const Duration(seconds: 5));
+      expect(await process.exitCode.timeout(const Duration(seconds: 5)), 0);
     });
   });
+}
+
+Future<Process> _startStdinDrainingProcess() {
+  if (Platform.isWindows) {
+    return Process.start('cmd', ['/c', 'more > NUL']);
+  }
+  return Process.start('/bin/sh', ['-c', 'cat >/dev/null']);
 }

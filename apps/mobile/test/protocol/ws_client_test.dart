@@ -44,6 +44,9 @@ void main() {
       );
       client.startAnalysis(fen: '9/9/9/9/9/9/9/9/9/9 w', multipv: 2);
       client.updatePosition(fen: '9/9/9/9/9/9/9/9/9/9 b');
+      client.startPonder(fen: '9/9/9/9/9/9/9/9/9/9 w', multipv: 2);
+      client.ponderHit(fen: '9/9/9/9/9/9/9/9/9/9 b');
+      client.stopPonder();
       client.stopAnalysis();
 
       await pumpEventQueue();
@@ -56,6 +59,9 @@ void main() {
           'multipv': 2,
         },
         {'type': 'update_position', 'fen': '9/9/9/9/9/9/9/9/9/9 b'},
+        {'type': 'start_ponder', 'fen': '9/9/9/9/9/9/9/9/9/9 w', 'multipv': 2},
+        {'type': 'ponderhit', 'fen': '9/9/9/9/9/9/9/9/9/9 b'},
+        {'type': 'stop_ponder'},
         {'type': 'stop_analysis'},
       ]);
 

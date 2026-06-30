@@ -13,42 +13,106 @@ class OtherSettingsScreen extends StatefulWidget {
 }
 
 class _OtherSettingsScreenState extends State<OtherSettingsScreen> {
+  final _formKey = GlobalKey<FormState>();
+
   late final List<int> _arrowColorValues = List<int>.of(
     _normalizedArrowColors(widget.initialSettings.arrowColorValues),
   );
   late var _multipv = widget.initialSettings.multipv;
+  late var _soundEffectsEnabled = widget.initialSettings.soundEffectsEnabled;
+  late var _restoreLastPositionOnStartup =
+      widget.initialSettings.restoreLastPositionOnStartup;
+  late var _moveHintDisplayMode = widget.initialSettings.moveHintDisplayMode;
+  late var _hideScore = widget.initialSettings.hideScore;
+  late var _hideThinkingDetails = widget.initialSettings.hideThinkingDetails;
+  late final TextEditingController _maxThinkingMoveCountController =
+      TextEditingController(
+        text: widget.initialSettings.maxThinkingMoveCount.toString(),
+      );
+
+  @override
+  void dispose() {
+    _maxThinkingMoveCountController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('\u5176\u4ed6\u8bbe\u7f6e')),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-          children: [
-            _CandidateCountRow(
-              selectedValue: _multipv,
-              onSelected: (value) => setState(() => _multipv = value),
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 240),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _MaxThinkingDetailsRow(
+                  selectedValue: _multipv,
+                  onSelected: (value) => setState(() => _multipv = value),
+                ),
+                const SizedBox(height: 16),
+                _MaxThinkingMoveCountField(
+                  controller: _maxThinkingMoveCountController,
+                ),
+                const SizedBox(height: 20),
+                _SwitchSettingRow(
+                  title: '\u5f00\u542f\u97f3\u6548',
+                  value: _soundEffectsEnabled,
+                  settingKey: 'settings_sound_enabled',
+                  onChanged: (value) =>
+                      setState(() => _soundEffectsEnabled = value),
+                ),
+                _SwitchSettingRow(
+                  title:
+                      '\u7a0b\u5e8f\u542f\u52a8\u540e\uff0c\u81ea\u52a8\u6062\u590d\u4e0a\u6b21\u5c40\u9762',
+                  value: _restoreLastPositionOnStartup,
+                  settingKey: 'settings_restore_last_position',
+                  onChanged: (value) =>
+                      setState(() => _restoreLastPositionOnStartup = value),
+                ),
+                const SizedBox(height: 16),
+                _MoveHintDisplayRow(
+                  selectedValue: _moveHintDisplayMode,
+                  onSelected: (value) =>
+                      setState(() => _moveHintDisplayMode = value),
+                ),
+                const SizedBox(height: 20),
+                _SwitchSettingRow(
+                  title: '\u9690\u85cf\u5206\u6570',
+                  value: _hideScore,
+                  settingKey: 'settings_hide_score',
+                  onChanged: (value) => setState(() => _hideScore = value),
+                ),
+                _SwitchSettingRow(
+                  title: '\u9690\u85cf\u601d\u8003\u7ec6\u8282',
+                  value: _hideThinkingDetails,
+                  settingKey: 'settings_hide_thinking_details',
+                  onChanged: (value) =>
+                      setState(() => _hideThinkingDetails = value),
+                ),
+                const SizedBox(height: 24),
+                _ColorSettingRow(
+                  label: '\u5df1\u65b9\u7bad\u5934\u989c\u8272',
+                  settingKey: 'own',
+                  selectedValue: _arrowColorValues[0],
+                  onSelected: (value) => setState(() {
+                    _arrowColorValues[0] = value;
+                  }),
+                ),
+                const SizedBox(height: 18),
+                _ColorSettingRow(
+                  label: '\u5bf9\u65b9\u7bad\u5934\u989c\u8272',
+                  settingKey: 'opponent',
+                  selectedValue: _arrowColorValues[1],
+                  onSelected: (value) => setState(() {
+                    _arrowColorValues[1] = value;
+                  }),
+                ),
+              ],
             ),
-            const SizedBox(height: 24),
-            _ColorSettingRow(
-              label: '\u5df1\u65b9\u7bad\u5934\u989c\u8272',
-              settingKey: 'own',
-              selectedValue: _arrowColorValues[0],
-              onSelected: (value) => setState(() {
-                _arrowColorValues[0] = value;
-              }),
-            ),
-            const SizedBox(height: 18),
-            _ColorSettingRow(
-              label: '\u5bf9\u65b9\u7bad\u5934\u989c\u8272',
-              settingKey: 'opponent',
-              selectedValue: _arrowColorValues[1],
-              onSelected: (value) => setState(() {
-                _arrowColorValues[1] = value;
-              }),
-            ),
-          ],
+          ),
         ),
       ),
       bottomNavigationBar: SafeArea(
@@ -74,17 +138,29 @@ class _OtherSettingsScreenState extends State<OtherSettingsScreen> {
   }
 
   void _save() {
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+    final maxThinkingMoveCount = int.parse(
+      _maxThinkingMoveCountController.text.trim(),
+    );
     Navigator.of(context).pop(
       widget.initialSettings.copyWith(
         multipv: _multipv,
         arrowColorValues: List<int>.unmodifiable(_arrowColorValues),
+        soundEffectsEnabled: _soundEffectsEnabled,
+        restoreLastPositionOnStartup: _restoreLastPositionOnStartup,
+        moveHintDisplayMode: _moveHintDisplayMode,
+        hideScore: _hideScore,
+        hideThinkingDetails: _hideThinkingDetails,
+        maxThinkingMoveCount: maxThinkingMoveCount,
       ),
     );
   }
 }
 
-class _CandidateCountRow extends StatelessWidget {
-  const _CandidateCountRow({
+class _MaxThinkingDetailsRow extends StatelessWidget {
+  const _MaxThinkingDetailsRow({
     required this.selectedValue,
     required this.onSelected,
   });
@@ -99,35 +175,131 @@ class _CandidateCountRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppSectionTitle('\u5019\u9009\u62db\u6570\u91cf'),
+        const AppSectionTitle('\u6700\u5927\u601d\u8003\u7ec6\u8282'),
         const SizedBox(height: 10),
-        SegmentedButton<int>(
-          segments: const [
-            ButtonSegment(
-              value: 1,
-              label: Text('1', key: ValueKey('candidate_line_count_1')),
-              icon: Icon(Icons.looks_one_outlined),
-            ),
-            ButtonSegment(
-              value: 2,
-              label: Text('2', key: ValueKey('candidate_line_count_2')),
-              icon: Icon(Icons.looks_two_outlined),
-            ),
-            ButtonSegment(
-              value: 3,
-              label: Text('3', key: ValueKey('candidate_line_count_3')),
-              icon: Icon(Icons.looks_3_outlined),
-            ),
+        DropdownButtonFormField<int>(
+          key: const ValueKey('max_thinking_details_dropdown'),
+          initialValue: selectedValue.clamp(1, 6),
+          items: [
+            for (var value = 1; value <= 6; value += 1)
+              DropdownMenuItem(value: value, child: Text('$value')),
           ],
-          selected: {selectedValue.clamp(1, 3)},
-          onSelectionChanged: (selection) => onSelected(selection.single),
+          decoration: const InputDecoration(
+            border: OutlineInputBorder(),
+            isDense: true,
+          ),
+          onChanged: (value) {
+            if (value != null) {
+              onSelected(value);
+            }
+          },
         ),
         const SizedBox(height: 8),
         Text(
-          '\u63a7\u5236\u5206\u6790\u65f6\u670d\u52a1\u7aef MultiPV \u8f93\u51fa 1-3 \u6761\u5019\u9009\u62db\u3002',
+          '\u63a7\u5236\u5206\u6790\u65f6\u5f15\u64ce MultiPV \u8f93\u51fa 1-6 \u6761\u601d\u8003\u7ec6\u8282\u3002',
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SwitchSettingRow extends StatelessWidget {
+  const _SwitchSettingRow({
+    required this.title,
+    required this.value,
+    required this.settingKey,
+    required this.onChanged,
+  });
+
+  final String title;
+  final bool value;
+  final String settingKey;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return CheckboxListTile(
+      key: ValueKey(settingKey),
+      value: value,
+      onChanged: (next) => onChanged(next ?? false),
+      controlAffinity: ListTileControlAffinity.leading,
+      contentPadding: EdgeInsets.zero,
+      title: Text(title),
+    );
+  }
+}
+
+class _MoveHintDisplayRow extends StatelessWidget {
+  const _MoveHintDisplayRow({
+    required this.selectedValue,
+    required this.onSelected,
+  });
+
+  final MoveHintDisplayMode selectedValue;
+  final ValueChanged<MoveHintDisplayMode> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const AppSectionTitle('\u663e\u793a\u68cb\u6b65\u63d0\u793a'),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<MoveHintDisplayMode>(
+          key: const ValueKey('move_hint_display_dropdown'),
+          initialValue: selectedValue,
+          items: [
+            for (final mode in MoveHintDisplayMode.values)
+              DropdownMenuItem(value: mode, child: Text(_moveHintLabel(mode))),
+          ],
+          decoration: const InputDecoration(
+            border: OutlineInputBorder(),
+            isDense: true,
+          ),
+          onChanged: (value) {
+            if (value != null) {
+              onSelected(value);
+            }
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _MaxThinkingMoveCountField extends StatelessWidget {
+  const _MaxThinkingMoveCountField({required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const AppSectionTitle(
+          '\u6700\u5927\u601d\u8003\u7ec6\u8282\u663e\u793a\u62db\u6cd5',
+        ),
+        const SizedBox(height: 10),
+        TextFormField(
+          key: const ValueKey('max_thinking_move_count_field'),
+          controller: controller,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            border: OutlineInputBorder(),
+            helperText:
+                '\u5141\u8bb8 1-16 \u4e2a\u62db\u6cd5\uff0c\u9ed8\u8ba4 8 \u4e2a\u3002',
+          ),
+          validator: (value) {
+            final parsed = int.tryParse(value?.trim() ?? '');
+            if (parsed == null || parsed < 1 || parsed > 16) {
+              return '\u8bf7\u8f93\u5165 1-16 \u4e4b\u95f4\u7684\u6574\u6570';
+            }
+            return null;
+          },
         ),
       ],
     );
@@ -171,6 +343,15 @@ class _ColorSettingRow extends StatelessWidget {
       ],
     );
   }
+}
+
+String _moveHintLabel(MoveHintDisplayMode mode) {
+  return switch (mode) {
+    MoveHintDisplayMode.always => '\u603b\u662f\u663e\u793a',
+    MoveHintDisplayMode.analysisOnly =>
+      '\u5206\u6790\u6a21\u5f0f\u65f6\u663e\u793a',
+    MoveHintDisplayMode.never => '\u4e0d\u663e\u793a',
+  };
 }
 
 class _ColorSwatchButton extends StatelessWidget {

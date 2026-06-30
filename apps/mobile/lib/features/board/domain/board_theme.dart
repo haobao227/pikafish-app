@@ -1,12 +1,22 @@
 import 'piece.dart';
 
-const defaultBoardThemeId = 'default';
+const defaultBoardThemeId = 'wood2';
 
 const defaultBoardThemeLayout = BoardThemeLayout(
   sourceWidth: 432,
   sourceHeight: 472,
   originX: 56,
   originY: 56,
+  cellWidth: 40,
+  cellHeight: 40,
+  pieceDiameter: 42,
+);
+
+const coordinateCroppedBoardThemeLayout = BoardThemeLayout(
+  sourceWidth: 432,
+  sourceHeight: 416,
+  originX: 56,
+  originY: 28,
   cellWidth: 40,
   cellHeight: 40,
   pieceDiameter: 42,
@@ -22,11 +32,25 @@ const wood2BoardThemeLayout = BoardThemeLayout(
   pieceDiameter: 52,
 );
 
+const chessBoardThemeLayout = BoardThemeLayout(
+  sourceWidth: 484,
+  sourceHeight: 558,
+  originX: 31,
+  originY: 43,
+  cellWidth: 52.625,
+  cellHeight: 52.3333333333,
+  pieceDiameter: 50,
+);
+
+const coordinateCroppedBackgroundCrop = BoardThemeBackgroundCrop(
+  top: 28,
+  bottom: 28,
+);
+
 const availableBoardThemes = [
-  BoardTheme(id: defaultBoardThemeId, menuLabel: '01_default'),
-  BoardTheme(id: 'trial', menuLabel: '02_trial', pieceScale: 0.90),
-  BoardTheme(id: 'wood', menuLabel: '03_wood', pieceScale: 0.90),
-  BoardTheme(id: 'wood2', menuLabel: '04_wood2', layout: wood2BoardThemeLayout),
+  BoardTheme(id: 'wood2', menuLabel: '01_wood2', layout: wood2BoardThemeLayout),
+  BoardTheme(id: 'default', menuLabel: '02_default'),
+  BoardTheme(id: 'chess', menuLabel: '03_chess', layout: chessBoardThemeLayout),
 ];
 
 class BoardThemeLayout {
@@ -51,18 +75,44 @@ class BoardThemeLayout {
   double get aspectRatio => sourceWidth / sourceHeight;
 }
 
+class BoardThemeBackgroundCrop {
+  const BoardThemeBackgroundCrop({
+    this.left = 0,
+    this.top = 0,
+    this.right = 0,
+    this.bottom = 0,
+  });
+
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+
+  bool get isEmpty => left == 0 && top == 0 && right == 0 && bottom == 0;
+}
+
 class BoardTheme {
   const BoardTheme({
     required this.id,
     required this.menuLabel,
     this.pieceScale = 1.0,
     this.layout = defaultBoardThemeLayout,
+    this.backgroundSourceWidth,
+    this.backgroundSourceHeight,
+    this.backgroundCrop = const BoardThemeBackgroundCrop(),
   });
 
   final String id;
   final String menuLabel;
   final double pieceScale;
   final BoardThemeLayout layout;
+  final double? backgroundSourceWidth;
+  final double? backgroundSourceHeight;
+  final BoardThemeBackgroundCrop backgroundCrop;
+
+  double get assetSourceWidth => backgroundSourceWidth ?? layout.sourceWidth;
+
+  double get assetSourceHeight => backgroundSourceHeight ?? layout.sourceHeight;
 }
 
 BoardTheme boardThemeById(String id) {
@@ -110,5 +160,13 @@ String normalizeBoardThemeId(String? themeId) {
 String _safeThemeId(String themeId) {
   final normalized = themeId.trim();
   final valid = RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(normalized);
-  return valid ? normalized : defaultBoardThemeId;
+  if (!valid) {
+    return defaultBoardThemeId;
+  }
+  for (final theme in availableBoardThemes) {
+    if (theme.id == normalized) {
+      return normalized;
+    }
+  }
+  return defaultBoardThemeId;
 }

@@ -100,6 +100,31 @@ describe('WebSocketGateway', () => {
     await closeSocket(socket);
   });
 
+  test('forwards ponder lifecycle commands through the session queue', async () => {
+    const socket = await connect(baseUrl, sockets);
+
+    socket.send(JSON.stringify({ type: 'hello', accessKey: 'secret-key' }));
+    await readJson(socket);
+
+    const session = manager.sessions[0];
+    if (session === undefined) {
+      throw new Error('Expected session to be created on connect');
+    }
+
+    socket.send(JSON.stringify({ type: 'start_ponder', fen: 'fen-a', multipv: 2 }));
+    socket.send(JSON.stringify({ type: 'ponderhit', fen: 'fen-b' }));
+    socket.send(JSON.stringify({ type: 'stop_ponder' }));
+
+    await expectEventually(() => {
+      expect(session.ponders).toEqual([{ fen: 'fen-a', multipv: 2 }]);
+      expect(session.ponderHits).toEqual(['fen-b']);
+      expect(session.stopPonder).toHaveBeenCalledTimes(1);
+    });
+
+    await closeSocket(socket);
+  });
+
+
   test('rejects an incorrect access key and closes the socket', async () => {
     const socket = await connect(baseUrl, sockets);
 
@@ -292,9 +317,12 @@ class FakeSessionManager {
 
 class FakeSession {
   readonly starts: Array<{ fen: string; multipv: MultiPv }> = [];
+  readonly ponders: Array<{ fen: string; multipv: MultiPv }> = [];
+  readonly ponderHits: string[] = [];
   readonly updates: string[] = [];
   nextStartPromise: Promise<void> | undefined;
   stop = vi.fn(async () => {});
+  stopPonder = vi.fn(async () => {});
   dispose = vi.fn(async () => {});
 
   constructor(private readonly send: (message: ServerMessage) => void) {}
@@ -310,6 +338,14 @@ class FakeSession {
 
   async updatePosition(fen: string): Promise<void> {
     this.updates.push(fen);
+  }
+
+  async startPonder(fen: string, multipv: MultiPv): Promise<void> {
+    this.ponders.push({ fen, multipv });
+  }
+
+  async ponderHit(fen: string): Promise<void> {
+    this.ponderHits.push(fen);
   }
 }
 

@@ -19,6 +19,7 @@ void main() {
             boardFlipped: false,
             boardThemeId: 'default',
             enginePlaySide: null,
+            backgroundThinkingActive: false,
             onMenuAction: actions.add,
             onBoardThemeSelected: (_) {},
             onResetPosition: () {},

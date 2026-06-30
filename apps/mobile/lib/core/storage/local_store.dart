@@ -8,6 +8,7 @@ class LocalStore {
 
   static const _settingsKey = 'settings';
   static const _positionsKey = 'positions';
+  static const _lastPositionFenKey = 'lastPositionFen';
 
   final SharedPreferences _preferences;
 
@@ -34,5 +35,13 @@ class LocalStore {
 
   Future<bool> savePositionFens(List<String> fens) {
     return _preferences.setStringList(_positionsKey, fens);
+  }
+
+  String? loadLastPositionFen() {
+    return _preferences.getString(_lastPositionFenKey);
+  }
+
+  Future<bool> saveLastPositionFen(String fen) {
+    return _preferences.setString(_lastPositionFenKey, fen);
   }
 }

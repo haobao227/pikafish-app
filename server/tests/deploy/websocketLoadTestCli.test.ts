@@ -49,8 +49,8 @@ describe('websocket load test CLI options', () => {
     expect(() => parseWebSocketLoadTestCliOptions(['--clients', '0'], {})).toThrow(
       '--clients must be a positive integer'
     );
-    expect(() => parseWebSocketLoadTestCliOptions(['--multipv', '4'], {})).toThrow(
-      '--multipv must be 1, 2, or 3'
+    expect(() => parseWebSocketLoadTestCliOptions(['--multipv', '7'], {})).toThrow(
+      '--multipv must be 1 through 6'
     );
   });
 });

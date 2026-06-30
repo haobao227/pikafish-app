@@ -17,8 +17,8 @@ describe('client protocol messages', () => {
     });
   });
 
-  test('accepts start_analysis with multipv 1 to 3', () => {
-    for (const multipv of [1, 2, 3] as const) {
+  test('accepts start_analysis with multipv 1 to 6', () => {
+    for (const multipv of [1, 2, 3, 4, 5, 6] as const) {
       expect(
         parseClientMessage({
           type: 'start_analysis',
@@ -33,8 +33,36 @@ describe('client protocol messages', () => {
     }
   });
 
-  test('rejects multipv outside 1..3', () => {
-    for (const multipv of [0, 4]) {
+  test('accepts ponder lifecycle messages', () => {
+    expect(
+      parseClientMessage({
+        type: 'start_ponder',
+        fen: 'startpos',
+        multipv: 2
+      })
+    ).toEqual({
+      type: 'start_ponder',
+      fen: 'startpos',
+      multipv: 2
+    });
+
+    expect(
+      parseClientMessage({
+        type: 'ponderhit',
+        fen: 'startpos'
+      })
+    ).toEqual({
+      type: 'ponderhit',
+      fen: 'startpos'
+    });
+
+    expect(parseClientMessage({ type: 'stop_ponder' })).toEqual({
+      type: 'stop_ponder'
+    });
+  });
+
+  test('rejects multipv outside 1..6', () => {
+    for (const multipv of [0, 7]) {
       expect(() =>
         parseClientMessage({
           type: 'start_analysis',
@@ -48,7 +76,7 @@ describe('client protocol messages', () => {
   test('rejects unknown message types', () => {
     expect(() =>
       parseClientMessage({
-        type: 'ponder',
+        type: 'ponder_unknown',
         fen: 'startpos'
       })
     ).toThrow(/^Invalid client message:/);

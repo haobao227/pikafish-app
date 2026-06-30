@@ -41,6 +41,7 @@ enum AnalysisToolbarMenuAction {
   resetPosition,
   onlineSubscriptions,
   checkUpdates,
+  toggleBackgroundThinking,
 }
 
 class AnalysisToolbar extends StatelessWidget {
@@ -53,6 +54,7 @@ class AnalysisToolbar extends StatelessWidget {
     required this.boardFlipped,
     required this.boardThemeId,
     required this.enginePlaySide,
+    required this.backgroundThinkingActive,
     required this.onMenuAction,
     required this.onBoardThemeSelected,
     required this.onResetPosition,
@@ -72,6 +74,7 @@ class AnalysisToolbar extends StatelessWidget {
   final bool boardFlipped;
   final String boardThemeId;
   final EnginePlaySide? enginePlaySide;
+  final bool backgroundThinkingActive;
   final ValueChanged<AnalysisToolbarMenuAction> onMenuAction;
   final ValueChanged<String> onBoardThemeSelected;
   final VoidCallback onResetPosition;
@@ -94,6 +97,7 @@ class AnalysisToolbar extends StatelessWidget {
         boardFlipped: boardFlipped,
         boardThemeId: boardThemeId,
         enginePlaySide: enginePlaySide,
+        backgroundThinkingActive: backgroundThinkingActive,
         onSelected: onMenuAction,
         onBoardThemeSelected: onBoardThemeSelected,
       ),
@@ -191,6 +195,7 @@ class _SettingsMenuButton extends StatelessWidget {
     required this.boardFlipped,
     required this.boardThemeId,
     required this.enginePlaySide,
+    required this.backgroundThinkingActive,
     required this.onSelected,
     required this.onBoardThemeSelected,
   });
@@ -202,6 +207,7 @@ class _SettingsMenuButton extends StatelessWidget {
   final bool boardFlipped;
   final String boardThemeId;
   final EnginePlaySide? enginePlaySide;
+  final bool backgroundThinkingActive;
   final ValueChanged<AnalysisToolbarMenuAction> onSelected;
   final ValueChanged<String> onBoardThemeSelected;
 
@@ -392,7 +398,19 @@ class _SettingsMenuButton extends StatelessWidget {
               onSelected(AnalysisToolbarMenuAction.onlineRegistration),
           child: const Text('\u8054\u7f51\u6ce8\u518c'),
         ),
-        _disabledSvgItem('ponder', '\u542f\u7528\u540e\u53f0\u601d\u8003'),
+        MenuItemButton(
+          leadingIcon: _MenuSvgIcon(
+            'ponder',
+            enabled: backgroundThinkingActive,
+          ),
+          onPressed: () =>
+              onSelected(AnalysisToolbarMenuAction.toggleBackgroundThinking),
+          child: Text(
+            backgroundThinkingActive
+                ? '\u5173\u95ed\u540e\u53f0\u601d\u8003'
+                : '\u542f\u7528\u540e\u53f0\u601d\u8003',
+          ),
+        ),
         _disabledSvgItem('about', '\u5173\u4e8e'),
       ],
       builder: (context, controller, child) {

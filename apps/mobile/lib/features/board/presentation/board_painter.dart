@@ -98,12 +98,14 @@ class BoardPainter extends CustomPainter {
     this.gridColor = const Color(0xFF3E2F20),
     this.arrows = const <BoardArrow>[],
     this.drawBoard = true,
+    this.themeLayout = defaultBoardThemeLayout,
   });
 
   final Color backgroundColor;
   final Color gridColor;
   final List<BoardArrow> arrows;
   final bool drawBoard;
+  final BoardThemeLayout themeLayout;
 
   static BoardArrowGeometry arrowGeometryForTest(
     XiangqiBoardLayout layout,
@@ -114,7 +116,7 @@ class BoardPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final layout = XiangqiBoardLayout.fromSize(size);
+    final layout = XiangqiBoardLayout.fromSize(size, themeLayout: themeLayout);
 
     if (drawBoard) {
       final bounds = Offset.zero & size;
@@ -239,14 +241,14 @@ class BoardPainter extends CustomPainter {
       _drawFilledArrowLayer(
         canvas,
         geometry,
-        color: arrow.color.withValues(alpha: 0.56),
+        color: arrow.color.withValues(alpha: 0.70),
         shaftWidth: layout.cellSize * 0.18,
       );
       _drawArrowCenterLine(
         canvas: canvas,
         geometry: geometry,
         cellSize: layout.cellSize,
-        color: arrow.color.withValues(alpha: 0.72),
+        color: arrow.color.withValues(alpha: 0.88),
       );
     }
   }
@@ -375,6 +377,7 @@ class BoardPainter extends CustomPainter {
     return backgroundColor != oldDelegate.backgroundColor ||
         gridColor != oldDelegate.gridColor ||
         drawBoard != oldDelegate.drawBoard ||
+        themeLayout != oldDelegate.themeLayout ||
         arrows != oldDelegate.arrows;
   }
 }

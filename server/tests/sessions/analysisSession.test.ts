@@ -459,6 +459,15 @@ class FakeEngineLease implements EngineLease {
     this.onSetPosition();
   }
 
+  async startPonder(fen: string): Promise<void> {
+    this.positions.push(fen);
+    this.onSetPosition();
+  }
+
+  async ponderHit(fen: string): Promise<void> {
+    void fen;
+  }
+
   emit(line: string): void {
     this.onLine(line);
   }

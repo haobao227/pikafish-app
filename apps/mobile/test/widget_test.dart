@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,12 +7,19 @@ import 'package:pikafish_mobile/app/pikafish_app.dart';
 import 'package:pikafish_mobile/core/protocol/messages.dart';
 import 'package:pikafish_mobile/core/protocol/ws_client.dart';
 import 'package:pikafish_mobile/features/analysis/presentation/analysis_panel.dart';
+import 'package:pikafish_mobile/features/board/domain/board_theme.dart';
+import 'package:pikafish_mobile/features/board/domain/fen_codec.dart';
 import 'package:pikafish_mobile/features/board/domain/piece.dart';
 import 'package:pikafish_mobile/features/board/domain/position_state.dart';
 import 'package:pikafish_mobile/features/board/domain/square.dart';
 import 'package:pikafish_mobile/features/board/presentation/board_painter.dart';
 import 'package:pikafish_mobile/features/board/presentation/board_view.dart';
 import 'package:pikafish_mobile/features/engine_play/domain/engine_play_settings.dart';
+import 'package:pikafish_mobile/features/game_record/application/game_record_controller.dart';
+import 'package:pikafish_mobile/features/game_record/data/game_record_repository.dart';
+import 'package:pikafish_mobile/features/opening_book/data/cloud_opening_book_repository.dart';
+import 'package:pikafish_mobile/features/opening_book/domain/opening_book_candidate.dart';
+import 'package:pikafish_mobile/features/sound/domain/sound_effect_player.dart';
 
 void main() {
   test('engine play settings reserve future control hooks', () {
@@ -26,6 +34,10 @@ void main() {
   testWidgets('shows analysis screen prototype', (WidgetTester tester) async {
     await tester.pumpWidget(const PikafishApp());
 
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
+      '\u5c0f\u9c7c\u8c61\u68cb',
+    );
     expect(find.byTooltip('\u8bbe\u7f6e'), findsOneWidget);
     expect(find.byTooltip('\u65b0\u5efa\u5c40\u9762'), findsOneWidget);
     expect(
@@ -42,11 +54,8 @@ void main() {
     expect(find.byTooltip('\u5feb\u901f\u51fa\u62db'), findsOneWidget);
     expect(find.byTooltip('\u53d8\u62db'), findsOneWidget);
     expect(find.byTooltip('\u6362\u4f4d\u7f6e'), findsOneWidget);
-    expect(
-      _assetImageCount(tester, 'assets/themes/default/board/board.png'),
-      1,
-    );
-    expect(_assetImageCount(tester, 'assets/themes/default/pieces/rr.png'), 2);
+    expect(_assetImageCount(tester, 'assets/themes/wood2/board/board.png'), 1);
+    expect(_assetImageCount(tester, 'assets/themes/wood2/pieces/rr.png'), 2);
     expect(find.textContaining('\u6df1\u5ea6'), findsOneWidget);
     expect(find.text('\u6682\u65e0\u5206\u6790'), findsOneWidget);
   });
@@ -95,7 +104,9 @@ void main() {
     await tester.pumpWidget(const PikafishApp());
     await tester.pumpAndSettle();
 
-    final firstRect = tester.getRect(find.byKey(const ValueKey('toolbar_menu')));
+    final firstRect = tester.getRect(
+      find.byKey(const ValueKey('toolbar_menu')),
+    );
     final lastRect = tester.getRect(
       find.byKey(const ValueKey('toolbar_flip_board')),
     );
@@ -116,7 +127,7 @@ void main() {
     await tester.pumpWidget(const PikafishApp());
     await tester.pumpAndSettle();
 
-    final boardRect = tester.getRect(find.byType(BoardView));
+    final boardRect = _boardViewportRect(tester);
     final panelRect = tester.getRect(find.byType(AnalysisPanel));
 
     expect(tester.takeException(), isNull);
@@ -175,7 +186,7 @@ void main() {
     await tester.pumpWidget(const PikafishApp());
     await tester.pumpAndSettle();
 
-    final boardRect = tester.getRect(find.byType(BoardView));
+    final boardRect = _boardViewportRect(tester);
     final panelRect = tester.getRect(find.byType(AnalysisPanel));
 
     expect(tester.takeException(), isNull);
@@ -194,7 +205,7 @@ void main() {
     await tester.pumpWidget(const PikafishApp());
     await tester.pumpAndSettle();
 
-    final boardRect = tester.getRect(find.byType(BoardView));
+    final boardRect = _boardViewportRect(tester);
 
     expect(tester.takeException(), isNull);
     expect(boardRect.left, lessThanOrEqualTo(1));
@@ -217,6 +228,76 @@ void main() {
     expect(find.text('\u601d\u8003'), findsOneWidget);
     expect(find.text('\u5bfc\u822a'), findsOneWidget);
     expect(find.text('\u5f00\u5c40\u5e93'), findsOneWidget);
+  });
+
+  testWidgets('opens opening book settings from settings sheet', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const PikafishApp());
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('\u5f00\u5c40\u5e93\u8bbe\u7f6e'), findsOneWidget);
+    await tester.tap(find.text('\u5f00\u5c40\u5e93\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('\u5f00\u5c40\u5e93\u8bbe\u7f6e'), findsOneWidget);
+    expect(
+      find.text('\u4f7f\u7528\u4e91\u5f15\u64ce\u5f00\u5c40\u5e93'),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('opening_book_cloud_url')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('previews opening book candidate on board without moving', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+
+    await tester.pumpWidget(
+      PikafishApp(
+        analysisClient: client,
+        openingBookRepository: _FakeCloudOpeningBookRepository([
+          const OpeningBookCandidate(
+            move: 'c3c4',
+            rawScore: '1',
+            scoreCp: 1,
+            rank: 2,
+            winrate: 50.08,
+            note: '! (44-02)',
+          ),
+        ]),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+    await tester.tap(find.text('\u5f00\u5c40\u5e93'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('opening_book_candidate_c3c4')));
+    await tester.pump();
+
+    final board = _currentBoard(tester);
+    expect(board.arrows, hasLength(1));
+    expect(board.arrows.single.from, const BoardSquare(2, 6));
+    expect(board.arrows.single.to, const BoardSquare(2, 5));
+    expect(
+      board.position.pieceAt(2, 6),
+      const Piece(PieceColor.red, PieceRole.pawn),
+    );
+    expect(board.position.pieceAt(2, 5), isNull);
+
+    await tester.tap(find.text('\u601d\u8003'));
+    await tester.pump();
+
+    expect(_currentBoard(tester).arrows, isEmpty);
   });
 
   testWidgets('keeps settings usable on small phones', (
@@ -541,16 +622,19 @@ void main() {
     await tester.tap(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f'));
     await tester.pumpAndSettle();
 
-    expect(find.text('01_default'), findsOneWidget);
-    expect(find.text('02_trial'), findsOneWidget);
-    expect(find.text('03_wood'), findsOneWidget);
-    expect(find.text('04_wood2'), findsOneWidget);
+    expect(find.text('01_wood2'), findsOneWidget);
+    expect(find.text('02_default'), findsOneWidget);
+    expect(find.text('02_trial'), findsNothing);
+    expect(find.text('03_wood'), findsNothing);
 
-    await tester.tap(find.text('02_trial'));
+    await tester.tap(find.text('02_default'));
     await tester.pumpAndSettle();
 
-    expect(_currentBoard(tester).boardThemeId, 'trial');
-    expect(_assetImageCount(tester, 'assets/themes/trial/board/board.png'), 1);
+    expect(_currentBoard(tester).boardThemeId, 'default');
+    expect(
+      _assetImageCount(tester, 'assets/themes/default/board/board.png'),
+      1,
+    );
   });
 
   testWidgets('zooms wood2 board visuals without changing screen width', (
@@ -566,7 +650,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u68cb\u76d8\u68cb\u5b50\u6837\u5f0f'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('04_wood2'));
+    await tester.tap(find.text('01_wood2'));
     await tester.pumpAndSettle();
 
     final boardRect = tester.getRect(find.byType(BoardView));
@@ -574,7 +658,10 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(boardRect.left, lessThanOrEqualTo(1));
     expect(393 - boardRect.right, lessThanOrEqualTo(1));
-    expect(find.byKey(const ValueKey('wood2_board_visual_zoom')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('wood2_board_visual_zoom')),
+      findsOneWidget,
+    );
 
     final wood2Zoom = find.byKey(const ValueKey('wood2_board_visual_zoom'));
     final zoomTransform = tester.widget<Transform>(
@@ -704,7 +791,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u5176\u4ed6\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('own_arrow_color_0xffef4444')));
+    _tapInkWellDirectly(
+      tester,
+      find.byKey(const ValueKey('own_arrow_color_0xffef4444')),
+    );
     await tester.tap(find.text('\u4fdd\u5b58\u8bbe\u7f6e'));
     await tester.pumpAndSettle();
 
@@ -727,6 +817,65 @@ void main() {
     expect(board.arrows[1].from, const BoardSquare(7, 0));
     expect(board.arrows[1].to, const BoardSquare(6, 2));
     expect(board.arrows[1].color, const Color(0xFF1D4ED8));
+  });
+
+  testWidgets('can hide analysis move hint arrows from other settings', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+
+    await tester.pumpWidget(PikafishApp(analysisClient: client));
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u5176\u4ed6\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('move_hint_display_dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u4e0d\u663e\u793a').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u4fdd\u5b58\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+    client.emit(
+      _analysisUpdateFromLines([
+        ['h2e2', 'h9g7'],
+      ]),
+    );
+    await tester.pump();
+
+    expect(_currentBoard(tester).arrows, isEmpty);
+  });
+
+  testWidgets('hides stale analysis arrows when analysis is stopped', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+
+    await tester.pumpWidget(PikafishApp(analysisClient: client));
+
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+    client.emit(
+      _analysisUpdateFromLines([
+        ['h2e2', 'h9g7'],
+      ]),
+    );
+    await tester.pump();
+
+    expect(_currentBoard(tester).arrows, isNotEmpty);
+
+    await tester.tap(find.byTooltip('\u505c\u6b62\u5206\u6790'));
+    await tester.pump();
+
+    expect(_currentBoard(tester).arrows, isEmpty);
+    expect(find.textContaining('\u6df1\u5ea6: 12'), findsWidgets);
   });
 
   testWidgets('new position resets the board and stops analysis', (
@@ -765,6 +914,46 @@ void main() {
     expect(client.commands.last, {'type': 'stop_analysis'});
     expect(find.textContaining('\u6df1\u5ea6: 12'), findsNothing);
     expect(find.text('\u6682\u65e0\u5206\u6790'), findsOneWidget);
+  });
+
+  testWidgets('plays capture sound effect when sound is enabled', (
+    WidgetTester tester,
+  ) async {
+    final soundPlayer = _FakeSoundEffectPlayer();
+    final root = Directory.systemTemp.createTempSync('pikafish_sound_test_');
+    addTearDown(() async {
+      await root.delete(recursive: true);
+    });
+    final controller = GameRecordController(
+      repository: GameRecordRepository(root),
+      initialPosition: FenCodec.parse('4k4/9/9/9/9/p8/4P4/9/9/R3K4 w'),
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      PikafishApp(
+        gameRecordController: controller,
+        soundEffectPlayer: soundPlayer,
+      ),
+    );
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u5176\u4ed6\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings_sound_enabled')));
+    await tester.tap(find.text('\u4fdd\u5b58\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(0, 9)));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(0, 5)));
+    await tester.pump();
+
+    expect(soundPlayer.moveCount, 0);
+    expect(soundPlayer.captureCount, 1);
   });
 
   testWidgets('previous and next navigate move history and update analysis', (
@@ -1111,9 +1300,10 @@ void main() {
 
     expect(
       find.text('\u7ebf\u4e0a\u5f15\u64ce\u8fde\u63a5\u5931\u8d25'),
-      findsWidgets,
+      findsOneWidget,
     );
-    expect(find.text('\u5207\u5230\u672c\u5730\u5f15\u64ce'), findsWidgets);
+    expect(find.text('\u5207\u5230\u672c\u5730\u5f15\u64ce'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
 
     final fallbackButton = tester.widget<TextButton>(
       find.byKey(const ValueKey('local_engine_fallback_action')),
@@ -1308,6 +1498,40 @@ void main() {
       'fen': 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b',
     });
   });
+
+  testWidgets(
+    'clears stale analysis arrows and list immediately after moving',
+    (WidgetTester tester) async {
+      final client = _FakeAnalysisClient();
+      addTearDown(client.close);
+      await tester.binding.setSurfaceSize(const Size(430, 900));
+      addTearDown(() async {
+        await tester.binding.setSurfaceSize(null);
+      });
+
+      await tester.pumpWidget(PikafishApp(analysisClient: client));
+      await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+      await tester.pump();
+      client.emit(
+        _analysisUpdateFromLines([
+          ['h2e2', 'h9g7'],
+        ]),
+      );
+      await tester.pump();
+
+      expect(_currentBoard(tester).arrows, isNotEmpty);
+      expect(find.textContaining('\u6df1\u5ea6: 12'), findsWidgets);
+
+      await tester.tapAt(_boardPoint(tester, const BoardSquare(7, 7)));
+      await tester.pump();
+      await tester.tapAt(_boardPoint(tester, const BoardSquare(4, 7)));
+      await tester.pump();
+
+      expect(_currentBoard(tester).arrows, isEmpty);
+      expect(find.textContaining('\u6df1\u5ea6: 12'), findsNothing);
+      expect(find.text('\u6682\u65e0\u5206\u6790'), findsOneWidget);
+    },
+  );
 
   testWidgets('opens the position editor and saves a custom position', (
     WidgetTester tester,
@@ -1516,10 +1740,20 @@ BoardView _currentBoard(WidgetTester tester) {
 
 Offset _boardPoint(WidgetTester tester, BoardSquare square) {
   final boardFinder = find.byType(BoardView);
-  final topLeft = tester.getTopLeft(boardFinder);
+  final boardView = tester.widget<BoardView>(boardFinder);
   final size = tester.getSize(boardFinder);
-  final layout = XiangqiBoardLayout.fromSize(size);
-  return topLeft + layout.intersection(square.file, square.rank);
+  final theme = boardThemeById(boardView.boardThemeId);
+  final layout = XiangqiBoardLayout.fromSize(size, themeLayout: theme.layout);
+  final renderBox = tester.renderObject<RenderBox>(boardFinder);
+  return renderBox.localToGlobal(layout.intersection(square.file, square.rank));
+}
+
+Rect _boardViewportRect(WidgetTester tester) {
+  final wood2Viewport = find.byKey(const ValueKey('wood2_board_visual_zoom'));
+  if (wood2Viewport.evaluate().isNotEmpty) {
+    return tester.getRect(wood2Viewport);
+  }
+  return tester.getRect(find.byType(BoardView));
 }
 
 Future<void> _pumpUntil(WidgetTester tester, bool Function() condition) async {
@@ -1614,6 +1848,56 @@ class _FakePonderAnalysisClient extends _FakeAnalysisClient
   @override
   void stopPonder() {
     commands.add({'type': 'stop_ponder'});
+  }
+}
+
+class _FakeCloudOpeningBookRepository extends CloudOpeningBookRepository {
+  _FakeCloudOpeningBookRepository(this._candidates)
+    : super(
+        endpoint: Uri.parse('http://example.test/chessdb.php'),
+        timeout: const Duration(seconds: 2),
+      );
+
+  final List<OpeningBookCandidate> _candidates;
+
+  @override
+  Future<CloudBookQueryResult> queryAll(String fen) async {
+    return CloudBookQueryResult.moves(_candidates);
+  }
+
+  @override
+  Future<CloudBookQueryResult> queryCandidates(
+    String fen, {
+    required bool includeKnownMoves,
+    required bool includeEndgameBook,
+  }) async {
+    return CloudBookQueryResult.moves(_candidates);
+  }
+}
+
+void _tapInkWellDirectly(WidgetTester tester, Finder finder) {
+  final inkWell = tester.widget<InkWell>(finder);
+  inkWell.onTap?.call();
+}
+
+class _FakeSoundEffectPlayer implements SoundEffectPlayer {
+  var moveCount = 0;
+  var captureCount = 0;
+  var disposed = false;
+
+  @override
+  Future<void> playMove() async {
+    moveCount += 1;
+  }
+
+  @override
+  Future<void> playCapture() async {
+    captureCount += 1;
+  }
+
+  @override
+  void dispose() {
+    disposed = true;
   }
 }
 

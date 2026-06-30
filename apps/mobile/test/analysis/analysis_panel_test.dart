@@ -237,6 +237,93 @@ void main() {
     expect(find.textContaining('\u70ae\u516b\u5e73\u4e03'), findsNothing);
   });
 
+  testWidgets('can hide score and thinking move details', (tester) async {
+    final state = AnalysisState.initial().copyWithAnalysisData(
+      enabled: true,
+      connection: AnalysisConnectionState.analyzing,
+      depth: 40,
+      elapsedMs: 9500,
+      nps: 63466000,
+      lines: [
+        MoveLine(
+          multipv: 1,
+          depth: 40,
+          scoreCp: -31,
+          pv: const ['h2e2', 'h9g7'],
+          pvCn: const ['\u70ae\u4e8c\u5e73\u4e94', '\u9a6c\uff18\u8fdb\uff17'],
+          arrows: const [],
+          raw: 'info depth 40 multipv 1 score cp -31',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnalysisPanel(
+            state: state,
+            compact: true,
+            hideScore: true,
+            hideThinkingDetails: true,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('\u5206\u6570'), findsNothing);
+    expect(find.textContaining('\u70ae\u4e8c\u5e73\u4e94'), findsNothing);
+    expect(find.textContaining('\u9a6c\uff18\u8fdb\uff17'), findsNothing);
+    expect(find.textContaining('\u6df1\u5ea6: 40'), findsWidgets);
+    expect(find.textContaining('9.5\u79d2'), findsWidgets);
+    expect(find.textContaining('nps: 63,466K'), findsOneWidget);
+  });
+
+  testWidgets('uses max thinking move count for candidate move text', (
+    tester,
+  ) async {
+    final state = AnalysisState.initial().copyWithAnalysisData(
+      enabled: true,
+      connection: AnalysisConnectionState.analyzing,
+      depth: 18,
+      elapsedMs: 1400,
+      nps: 995000,
+      lines: [
+        MoveLine(
+          multipv: 1,
+          depth: 18,
+          scoreCp: 30,
+          pv: const ['a0a1'],
+          pvCn: const [
+            '\u7b2c\u4e00\u62db',
+            '\u7b2c\u4e8c\u62db',
+            '\u7b2c\u4e09\u62db',
+            '\u7b2c\u56db\u62db',
+            '\u7b2c\u4e94\u62db',
+          ],
+          arrows: const [],
+          raw: 'info depth 18 multipv 1 score cp 30',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnalysisPanel(
+            state: state,
+            compact: true,
+            maxThinkingMoveCount: 3,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('\u7b2c\u4e00\u62db'), findsOneWidget);
+    expect(find.text('\u7b2c\u4e09\u62db'), findsOneWidget);
+    expect(find.text('\u7b2c\u56db\u62db'), findsNothing);
+    expect(find.text('\u7b2c\u4e94\u62db'), findsNothing);
+  });
+
   testWidgets('compact status values follow the current score color', (
     tester,
   ) async {
@@ -532,39 +619,44 @@ void main() {
       ),
     );
 
-    final listRect = tester.getRect(find.byKey(const ValueKey('analysis_move_list')));
-    final thirdRect = tester.getRect(find.byKey(const ValueKey('analysis_log_line_2')));
-    final firstRect = tester.getRect(find.byKey(const ValueKey('analysis_log_line_0')));
+    final listRect = tester.getRect(
+      find.byKey(const ValueKey('analysis_move_list')),
+    );
+    final thirdRect = tester.getRect(
+      find.byKey(const ValueKey('analysis_log_line_2')),
+    );
+    final firstRect = tester.getRect(
+      find.byKey(const ValueKey('analysis_log_line_0')),
+    );
 
     expect(thirdRect.bottom, lessThanOrEqualTo(listRect.bottom));
     expect(firstRect.height, greaterThanOrEqualTo(66));
   });
 
-  testWidgets(
-    'exposes opening book tab for cloud book candidates',
-    (tester) async {
-      final state = AnalysisState.initial().copyWithAnalysisData(
-        enabled: true,
-        connection: AnalysisConnectionState.analyzing,
-        currentFen:
-            'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b',
-        depth: 18,
-        elapsedMs: 6100,
-        nps: 49686000,
-        nodes: 301748000,
-        lines: [_line()],
-      );
+  testWidgets('exposes opening book tab for cloud book candidates', (
+    tester,
+  ) async {
+    final state = AnalysisState.initial().copyWithAnalysisData(
+      enabled: true,
+      connection: AnalysisConnectionState.analyzing,
+      currentFen:
+          'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR b',
+      depth: 18,
+      elapsedMs: 6100,
+      nps: 49686000,
+      nodes: 301748000,
+      lines: [_line()],
+    );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(body: AnalysisPanel(state: state)),
-        ),
-      );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: AnalysisPanel(state: state)),
+      ),
+    );
 
-      expect(find.text('\u5f00\u5c40\u5e93'), findsOneWidget);
-      expect(find.text('\u70ae\u4e8c\u5e73\u4e94'), findsOneWidget);
-    },
-  );
+    expect(find.text('\u5f00\u5c40\u5e93'), findsOneWidget);
+    expect(find.text('\u70ae\u4e8c\u5e73\u4e94'), findsOneWidget);
+  });
 
   testWidgets('passes current record ply to opening book tab', (tester) async {
     const startFen =
