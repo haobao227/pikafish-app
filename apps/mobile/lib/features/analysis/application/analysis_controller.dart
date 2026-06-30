@@ -200,6 +200,29 @@ class AnalysisController extends ChangeNotifier {
     _setState(_state.clearErrorText());
   }
 
+  void showTerminalResult({
+    required String fen,
+    required String message,
+    required int scoreCp,
+  }) {
+    _setState(
+      _state.copyWithAnalysisData(
+        enabled: false,
+        connection: AnalysisConnectionState.ready,
+        currentFen: fen,
+        depth: null,
+        elapsedMs: null,
+        nodes: null,
+        nps: null,
+        lines: const [],
+        scoreHistory: const [],
+        errorText: null,
+        terminalMessage: message,
+        terminalScoreCp: scoreCp,
+      ),
+    );
+  }
+
   void handleServerMessage(ServerMessage message) {
     switch (message) {
       case AnalysisStateMessage():

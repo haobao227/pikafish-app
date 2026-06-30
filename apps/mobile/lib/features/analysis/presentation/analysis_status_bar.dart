@@ -75,6 +75,9 @@ class AnalysisStatusBar extends StatelessWidget {
   static String _formatInt(int? value) => value == null ? '--' : '$value';
 
   static String _scoreLabel(AnalysisState state) {
+    if (state.terminalScoreCp case final terminalScoreCp?) {
+      return formatScoreCp(terminalScoreCp);
+    }
     if (state.lines.isEmpty) {
       return '--';
     }
@@ -90,6 +93,9 @@ class AnalysisStatusBar extends StatelessWidget {
   }
 
   static Color _scoreColor(AnalysisState state) {
+    if (state.terminalScoreCp case final terminalScoreCp?) {
+      return analysisScoreColor(scoreCp: terminalScoreCp);
+    }
     if (state.lines.isEmpty) {
       return analysisMetricBlue;
     }

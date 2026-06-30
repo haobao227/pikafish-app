@@ -26,6 +26,8 @@ class AnalysisState {
     this.queuePosition,
     this.queueMax,
     this.errorText,
+    this.terminalMessage,
+    this.terminalScoreCp,
   }) : lines = List<MoveLine>.unmodifiable(lines),
        scoreHistory = List<ScoreHistoryPoint>.unmodifiable(scoreHistory);
 
@@ -51,6 +53,8 @@ class AnalysisState {
   final List<MoveLine> lines;
   final List<ScoreHistoryPoint> scoreHistory;
   final String? errorText;
+  final String? terminalMessage;
+  final int? terminalScoreCp;
 
   AnalysisState copyWith({
     bool? enabled,
@@ -66,6 +70,8 @@ class AnalysisState {
     List<MoveLine>? lines,
     List<ScoreHistoryPoint>? scoreHistory,
     String? errorText,
+    Object? terminalMessage = _unset,
+    Object? terminalScoreCp = _unset,
   }) {
     return AnalysisState(
       enabled: enabled ?? this.enabled,
@@ -83,6 +89,12 @@ class AnalysisState {
       lines: lines ?? this.lines,
       scoreHistory: scoreHistory ?? this.scoreHistory,
       errorText: errorText ?? this.errorText,
+      terminalMessage: identical(terminalMessage, _unset)
+          ? this.terminalMessage
+          : terminalMessage as String?,
+      terminalScoreCp: identical(terminalScoreCp, _unset)
+          ? this.terminalScoreCp
+          : terminalScoreCp as int?,
     );
   }
 
@@ -97,6 +109,8 @@ class AnalysisState {
     required List<MoveLine> lines,
     List<ScoreHistoryPoint> scoreHistory = const [],
     String? errorText,
+    String? terminalMessage,
+    int? terminalScoreCp,
   }) {
     return AnalysisState(
       enabled: enabled ?? this.enabled,
@@ -112,6 +126,8 @@ class AnalysisState {
       lines: lines,
       scoreHistory: scoreHistory,
       errorText: errorText,
+      terminalMessage: terminalMessage,
+      terminalScoreCp: terminalScoreCp,
     );
   }
 
@@ -130,6 +146,8 @@ class AnalysisState {
       lines: const [],
       scoreHistory: const [],
       errorText: null,
+      terminalMessage: null,
+      terminalScoreCp: null,
     );
   }
 
@@ -148,6 +166,8 @@ class AnalysisState {
       lines: lines,
       scoreHistory: scoreHistory,
       errorText: null,
+      terminalMessage: terminalMessage,
+      terminalScoreCp: terminalScoreCp,
     );
   }
 }

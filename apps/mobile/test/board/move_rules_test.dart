@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/features/board/domain/fen_codec.dart';
 import 'package:pikafish_mobile/features/board/domain/move_rules.dart';
+import 'package:pikafish_mobile/features/board/domain/piece.dart';
 import 'package:pikafish_mobile/features/board/domain/square.dart';
 
 void main() {
@@ -113,6 +114,58 @@ void main() {
       const fen = '4k4/9/9/9/9/9/9/9/3K5/9 w';
 
       expect(legal(fen, sq(3, 8), sq(4, 8)), isFalse);
+    });
+
+    test('rejects moves that leave the moving side in check', () {
+      const kingMovesIntoRookFile = '3rk4/9/9/9/9/9/9/9/9/4K4 w';
+      const kingCapturesScreenAndExposesRook = '3rk4/9/9/9/9/9/9/9/9/3cK4 w';
+
+      expect(legal(kingMovesIntoRookFile, sq(4, 9), sq(3, 9)), isFalse);
+      expect(
+        MoveRules.isLegalShapeMove(
+          FenCodec.parse(kingMovesIntoRookFile),
+          sq(4, 9),
+          sq(3, 9),
+        ),
+        isTrue,
+      );
+      expect(
+        MoveRules.leavesMovingSideInCheck(
+          FenCodec.parse(kingMovesIntoRookFile),
+          sq(4, 9),
+          sq(3, 9),
+        ),
+        isTrue,
+      );
+
+      expect(
+        legal(kingCapturesScreenAndExposesRook, sq(4, 9), sq(3, 9)),
+        isFalse,
+      );
+    });
+
+    test('detects checkmate for either side', () {
+      const blackCheckmated = '4k4/3PRP3/9/9/9/9/9/9/9/4K4 b';
+      const redCheckmated = '4k4/9/9/9/9/9/9/9/3prp3/4K4 w';
+
+      expect(
+        MoveRules.isKingInCheck(
+          FenCodec.parse(blackCheckmated),
+          PieceColor.black,
+        ),
+        isTrue,
+      );
+      expect(
+        MoveRules.isCheckmate(
+          FenCodec.parse(blackCheckmated),
+          PieceColor.black,
+        ),
+        isTrue,
+      );
+      expect(
+        MoveRules.isCheckmate(FenCodec.parse(redCheckmated), PieceColor.red),
+        isTrue,
+      );
     });
 
     test(

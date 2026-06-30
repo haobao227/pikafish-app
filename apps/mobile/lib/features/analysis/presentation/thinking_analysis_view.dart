@@ -28,7 +28,12 @@ class ThinkingAnalysisView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (state.lines.isEmpty)
+        if (state.terminalMessage != null)
+          _TerminalAnalysis(
+            message: state.terminalMessage!,
+            scoreCp: state.terminalScoreCp,
+          )
+        else if (state.lines.isEmpty)
           const _EmptyAnalysis()
         else
           SizedBox(
@@ -50,6 +55,33 @@ class ThinkingAnalysisView extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _TerminalAnalysis extends StatelessWidget {
+  const _TerminalAnalysis({required this.message, required this.scoreCp});
+
+  final String message;
+  final int? scoreCp;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = scoreCp != null && scoreCp! < 0
+        ? const Color(0xFFD11A1A)
+        : const Color(0xFF9B2E42);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 14, 0, 28),
+      child: Text(
+        message,
+        key: const ValueKey('terminal_analysis_message'),
+        style: theme.textTheme.titleMedium?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     );
   }
 }

@@ -1,12 +1,20 @@
 import 'piece.dart';
 import 'position_state.dart';
-import 'position_validator.dart';
 import 'square.dart';
 
 class MoveRules {
   const MoveRules._();
 
   static bool isLegalMove(
+    PositionState position,
+    BoardSquare from,
+    BoardSquare to,
+  ) {
+    return isLegalShapeMove(position, from, to) &&
+        !leavesMovingSideInCheck(position, from, to);
+  }
+
+  static bool isLegalShapeMove(
     PositionState position,
     BoardSquare from,
     BoardSquare to,
@@ -63,7 +71,76 @@ class MoveRules {
       ),
     };
 
-    return hasLegalShape && !_exposesFacingKings(position, from, to, piece);
+    return hasLegalShape;
+  }
+
+  static bool leavesMovingSideInCheck(
+    PositionState position,
+    BoardSquare from,
+    BoardSquare to,
+  ) {
+    final piece = position.pieceAt(from.file, from.rank);
+    if (piece == null) {
+      return false;
+    }
+    return isKingInCheck(
+      _positionAfterMove(position, from, to, piece),
+      piece.color,
+    );
+  }
+
+  static bool isKingInCheck(PositionState position, PieceColor color) {
+    final kingSquare = _kingSquare(position, color);
+    if (kingSquare == null) {
+      return false;
+    }
+
+    final attackerColor = switch (color) {
+      PieceColor.red => PieceColor.black,
+      PieceColor.black => PieceColor.red,
+    };
+    for (var rank = 0; rank < BoardSquare.rankCount; rank += 1) {
+      for (var file = 0; file < BoardSquare.fileCount; file += 1) {
+        final attacker = position.pieceAt(file, rank);
+        if (attacker == null || attacker.color != attackerColor) {
+          continue;
+        }
+        if (_canAttackKing(
+          position,
+          BoardSquare(file, rank),
+          kingSquare,
+          attacker,
+        )) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  static bool isCheckmate(PositionState position, PieceColor color) {
+    if (!isKingInCheck(position, color)) {
+      return false;
+    }
+
+    for (var fromRank = 0; fromRank < BoardSquare.rankCount; fromRank += 1) {
+      for (var fromFile = 0; fromFile < BoardSquare.fileCount; fromFile += 1) {
+        final piece = position.pieceAt(fromFile, fromRank);
+        if (piece == null || piece.color != color) {
+          continue;
+        }
+
+        final from = BoardSquare(fromFile, fromRank);
+        for (var toRank = 0; toRank < BoardSquare.rankCount; toRank += 1) {
+          for (var toFile = 0; toFile < BoardSquare.fileCount; toFile += 1) {
+            if (isLegalMove(position, from, BoardSquare(toFile, toRank))) {
+              return false;
+            }
+          }
+        }
+      }
+    }
+    return true;
   }
 
   static bool _isRookMove(
@@ -214,7 +291,75 @@ class MoveRules {
     };
   }
 
-  static bool _exposesFacingKings(
+  static bool _canAttackKing(
+    PositionState position,
+    BoardSquare from,
+    BoardSquare kingSquare,
+    Piece attacker,
+  ) {
+    final fileDelta = kingSquare.file - from.file;
+    final rankDelta = kingSquare.rank - from.rank;
+    final absFileDelta = fileDelta.abs();
+    final absRankDelta = rankDelta.abs();
+
+    return switch (attacker.role) {
+      PieceRole.rook => _isRookMove(position, from, kingSquare),
+      PieceRole.cannon => _isCannonMove(position, from, kingSquare, true),
+      PieceRole.knight => _isKnightMove(position, from, fileDelta, rankDelta),
+      PieceRole.king => _isFlyingKingAttack(
+        position,
+        from,
+        kingSquare,
+        attacker,
+      ),
+      PieceRole.advisor => _isAdvisorMove(
+        attacker.color,
+        kingSquare,
+        absFileDelta,
+        absRankDelta,
+      ),
+      PieceRole.bishop => _isBishopMove(
+        position,
+        attacker.color,
+        from,
+        kingSquare,
+        absFileDelta,
+        absRankDelta,
+      ),
+      PieceRole.pawn => _isPawnMove(
+        attacker.color,
+        from,
+        kingSquare,
+        fileDelta,
+        rankDelta,
+      ),
+    };
+  }
+
+  static bool _isFlyingKingAttack(
+    PositionState position,
+    BoardSquare from,
+    BoardSquare to,
+    Piece attacker,
+  ) {
+    return attacker.role == PieceRole.king &&
+        from.file == to.file &&
+        _countPiecesBetween(position, from, to) == 0;
+  }
+
+  static BoardSquare? _kingSquare(PositionState position, PieceColor color) {
+    for (var rank = 0; rank < BoardSquare.rankCount; rank += 1) {
+      for (var file = 0; file < BoardSquare.fileCount; file += 1) {
+        final piece = position.pieceAt(file, rank);
+        if (piece?.color == color && piece?.role == PieceRole.king) {
+          return BoardSquare(file, rank);
+        }
+      }
+    }
+    return null;
+  }
+
+  static PositionState _positionAfterMove(
     PositionState position,
     BoardSquare from,
     BoardSquare to,
@@ -224,13 +369,10 @@ class MoveRules {
     board[from.rank][from.file] = null;
     board[to.rank][to.file] = piece;
 
-    final afterMove = PositionState(
+    return PositionState(
       board: board,
       sideToMove: position.sideToMove,
       mode: position.mode,
     );
-    return PositionValidator.validate(
-      afterMove,
-    ).errors.contains('facing_kings');
   }
 }

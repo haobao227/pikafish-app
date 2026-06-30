@@ -1274,6 +1274,120 @@ void main() {
     expect(client.commands.last, {'type': 'stop_analysis'});
   });
 
+  testWidgets('blocks self-checking moves with a snackbar', (
+    WidgetTester tester,
+  ) async {
+    final root = Directory.systemTemp.createTempSync('pikafish_self_check_');
+    addTearDown(() async {
+      await root.delete(recursive: true);
+    });
+    final controller = GameRecordController(
+      repository: GameRecordRepository(root),
+      initialPosition: FenCodec.parse('3rk4/9/9/9/9/9/9/9/9/3cK4 w'),
+    );
+    addTearDown(controller.dispose);
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(PikafishApp(gameRecordController: controller));
+
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(4, 9)));
+    await tester.pump();
+    await tester.tapAt(_boardPoint(tester, const BoardSquare(3, 9)));
+    await tester.pump();
+
+    expect(find.text('\u7981\u6b62\u9001\u5c06'), findsOneWidget);
+    final boardView = _currentBoard(tester);
+    expect(
+      boardView.position.pieceAt(4, 9),
+      const Piece(PieceColor.red, PieceRole.king),
+    );
+    expect(
+      boardView.position.pieceAt(3, 9),
+      const Piece(PieceColor.black, PieceRole.cannon),
+    );
+  });
+
+  testWidgets('shows red win terminal message instead of starting analysis', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+    final root = Directory.systemTemp.createTempSync('pikafish_red_win_');
+    addTearDown(() async {
+      await root.delete(recursive: true);
+    });
+    final controller = GameRecordController(
+      repository: GameRecordRepository(root),
+      initialPosition: FenCodec.parse('4k4/3PRP3/9/9/9/9/9/9/9/4K4 b'),
+    );
+    addTearDown(controller.dispose);
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(
+      PikafishApp(
+        analysisClient: client,
+        gameRecordController: controller,
+        serverUrl: 'ws://10.0.2.2:8787',
+        accessKey: 'local-test-key',
+      ),
+    );
+
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+
+    expect(client.commands, isEmpty);
+    expect(
+      find.text('\u606d\u559c\u4f60\uff0c\u4f60\u8d62\u4e86\uff01'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('\u5206\u6570: 31999'), findsWidgets);
+  });
+
+  testWidgets('shows red loss terminal message instead of starting analysis', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+    final root = Directory.systemTemp.createTempSync('pikafish_red_loss_');
+    addTearDown(() async {
+      await root.delete(recursive: true);
+    });
+    final controller = GameRecordController(
+      repository: GameRecordRepository(root),
+      initialPosition: FenCodec.parse('4k4/9/9/9/9/9/9/9/3prp3/4K4 w'),
+    );
+    addTearDown(controller.dispose);
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(
+      PikafishApp(
+        analysisClient: client,
+        gameRecordController: controller,
+        serverUrl: 'ws://10.0.2.2:8787',
+        accessKey: 'local-test-key',
+      ),
+    );
+
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+
+    expect(client.commands, isEmpty);
+    expect(
+      find.text('\u4f60\u8f93\u4e86\uff0c\u8bf7\u518d\u63a5\u518d\u5389\u3002'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('\u5206\u6570: -31999'), findsWidgets);
+  });
+
   testWidgets('offers local engine fallback when online analysis fails', (
     WidgetTester tester,
   ) async {

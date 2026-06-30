@@ -61,6 +61,14 @@ typedef AppUpdateLauncher = Future<bool> Function(Uri uri);
 
 const pikafishStartingFen =
     'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
+const _terminalWinScore = 31999;
+
+class _TerminalAnalysisResult {
+  const _TerminalAnalysisResult({required this.message, required this.scoreCp});
+
+  final String message;
+  final int scoreCp;
+}
 
 class PikafishApp extends StatelessWidget {
   const PikafishApp({
@@ -1202,7 +1210,13 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   void _tryMove(BoardSquare from, BoardSquare to) {
     final piece = _position.pieceAt(from.file, from.rank);
     if (!_canSelect(piece, allowEngineSide: false) ||
-        !MoveRules.isLegalMove(_position, from, to)) {
+        !MoveRules.isLegalShapeMove(_position, from, to)) {
+      return;
+    }
+
+    if (MoveRules.leavesMovingSideInCheck(_position, from, to)) {
+      setState(() => _selectedSquare = null);
+      _showSnackBar('\u7981\u6b62\u9001\u5c06');
       return;
     }
 
@@ -1272,6 +1286,12 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     _persistLastPosition(nextFen);
     _playMoveSound(captured: captured);
 
+    if (updateAnalysis && _showTerminalResultIfAny(nextPosition)) {
+      return;
+    }
+    if (updateAnalysis) {
+      _clearTerminalResultIfNeeded();
+    }
     if (updateAnalysis && _resolvePendingPonder(uci, nextFen)) {
       return;
     }
@@ -1298,6 +1318,12 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     });
     _persistLastPosition(nextFen);
 
+    if (updateAnalysis && _showTerminalResultIfAny(nextPosition)) {
+      return;
+    }
+    if (updateAnalysis) {
+      _clearTerminalResultIfNeeded();
+    }
     if (updateAnalysis && _analysisController.state.enabled) {
       _analysisController.updatePosition(nextFen);
     }
@@ -1326,6 +1352,12 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
     final nextFen = FenCodec.write(position);
     _persistLastPosition(nextFen);
+    if (updateAnalysis && _showTerminalResultIfAny(position)) {
+      return;
+    }
+    if (updateAnalysis) {
+      _clearTerminalResultIfNeeded();
+    }
     if (updateAnalysis && _analysisController.state.enabled) {
       _analysisController.updatePosition(nextFen);
     }
@@ -1559,6 +1591,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       );
       return;
     }
+    if (_showTerminalResultIfAny(_position)) {
+      return;
+    }
 
     try {
       if (_settings.analysisSource == AnalysisSource.local) {
@@ -1602,6 +1637,53 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         setState(() => _showLocalFallbackAction = true);
       }
     }
+  }
+
+  bool _showTerminalResultIfAny(PositionState position) {
+    final result = _terminalResult(position);
+    if (result == null) {
+      return false;
+    }
+
+    _cancelPendingPonder();
+    if (_analysisController.state.enabled) {
+      _analysisController.stopAnalysis();
+    }
+    _analysisController.showTerminalResult(
+      fen: FenCodec.write(position),
+      message: result.message,
+      scoreCp: result.scoreCp,
+    );
+    return true;
+  }
+
+  void _clearTerminalResultIfNeeded() {
+    if (_analysisController.state.terminalMessage == null) {
+      return;
+    }
+    _analysisController.disable();
+  }
+
+  _TerminalAnalysisResult? _terminalResult(PositionState position) {
+    final losingColor = _pieceColorForSide(position.sideToMove);
+    if (!MoveRules.isCheckmate(position, losingColor)) {
+      return null;
+    }
+
+    final redWon = losingColor == PieceColor.black;
+    return _TerminalAnalysisResult(
+      message: redWon
+          ? '\u606d\u559c\u4f60\uff0c\u4f60\u8d62\u4e86\uff01'
+          : '\u4f60\u8f93\u4e86\uff0c\u8bf7\u518d\u63a5\u518d\u5389\u3002',
+      scoreCp: redWon ? _terminalWinScore : -_terminalWinScore,
+    );
+  }
+
+  PieceColor _pieceColorForSide(SideToMove side) {
+    return switch (side) {
+      SideToMove.red => PieceColor.red,
+      SideToMove.black => PieceColor.black,
+    };
   }
 
   Future<void> _switchToLocalEngineAndRestartAnalysis() async {
