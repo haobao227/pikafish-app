@@ -1274,7 +1274,7 @@ void main() {
     expect(client.commands.last, {'type': 'stop_analysis'});
   });
 
-  testWidgets('blocks self-checking moves with a snackbar', (
+  testWidgets('blocks self-checking moves with an in-app tip', (
     WidgetTester tester,
   ) async {
     final root = Directory.systemTemp.createTempSync('pikafish_self_check_');
@@ -1299,6 +1299,8 @@ void main() {
     await tester.pump();
 
     expect(find.text('\u7981\u6b62\u9001\u5c06'), findsOneWidget);
+    expect(find.byKey(const ValueKey('in_app_tip')), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     final boardView = _currentBoard(tester);
     expect(
       boardView.position.pieceAt(4, 9),

@@ -82,14 +82,7 @@ class AnalysisStatusBar extends StatelessWidget {
       return '--';
     }
     final bestLine = state.lines.first;
-    if (bestLine.mate case final mate?) {
-      final sign = mate > 0 ? '+' : '';
-      return 'Mate $sign$mate';
-    }
-    if (bestLine.scoreCp case final scoreCp?) {
-      return formatScoreCp(scoreCp);
-    }
-    return '--';
+    return formatAnalysisScore(scoreCp: bestLine.scoreCp, mate: bestLine.mate);
   }
 
   static Color _scoreColor(AnalysisState state) {

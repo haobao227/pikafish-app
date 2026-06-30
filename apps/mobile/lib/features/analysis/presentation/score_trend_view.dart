@@ -80,9 +80,5 @@ double _trendValue(int scoreCp) {
 }
 
 String _scoreLabel(ScoreHistoryPoint point) {
-  if (point.mate case final mate?) {
-    final sign = mate > 0 ? '+' : '';
-    return 'Mate $sign$mate';
-  }
-  return formatScoreCp(point.scoreCp);
+  return formatAnalysisScore(scoreCp: point.scoreCp, mate: point.mate);
 }

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../domain/analysis_score.dart';
+
 const analysisMetricBlue = Color(0xFF0611A8);
 const analysisMetricRed = Color(0xFFD11A1A);
 
 Color analysisScoreColor({int? scoreCp, int? mate}) {
-  if (mate != null) {
-    return mate < 0 ? analysisMetricRed : analysisMetricBlue;
-  }
-  if (scoreCp != null && scoreCp < 0) {
+  final displayScoreCp = analysisDisplayScoreCp(scoreCp: scoreCp, mate: mate);
+  if (displayScoreCp != null && displayScoreCp < 0) {
     return analysisMetricRed;
   }
   return analysisMetricBlue;
@@ -69,6 +69,11 @@ class MutedText extends StatelessWidget {
 
 String formatScoreCp(int scoreCp) {
   return '$scoreCp';
+}
+
+String formatAnalysisScore({int? scoreCp, int? mate}) {
+  final displayScoreCp = analysisDisplayScoreCp(scoreCp: scoreCp, mate: mate);
+  return displayScoreCp == null ? '--' : formatScoreCp(displayScoreCp);
 }
 
 String formatNullableInt(int? value) {

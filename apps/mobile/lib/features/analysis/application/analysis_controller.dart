@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:pikafish_mobile/core/protocol/messages.dart';
 import 'package:pikafish_mobile/core/protocol/ws_client.dart';
+import 'package:pikafish_mobile/features/analysis/domain/analysis_score.dart';
 import 'package:pikafish_mobile/features/analysis/domain/analysis_state.dart';
 import 'package:pikafish_mobile/features/analysis/domain/move_line.dart';
 
@@ -337,7 +338,7 @@ class AnalysisController extends ChangeNotifier {
       return scoreCp;
     }
     final mate = line.mate ?? 0;
-    return mate >= 0 ? 30000 : -30000;
+    return scoreCpForMate(mate);
   }
 
   void _handleClientError(Object error) {

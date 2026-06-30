@@ -57,12 +57,5 @@ String _principalVariation(MoveLine? line) {
 }
 
 String _scoreLabel(MoveLine line) {
-  if (line.mate case final mate?) {
-    final sign = mate > 0 ? '+' : '';
-    return 'Mate $sign$mate';
-  }
-  if (line.scoreCp case final scoreCp?) {
-    return formatScoreCp(scoreCp);
-  }
-  return '--';
+  return formatAnalysisScore(scoreCp: line.scoreCp, mate: line.mate);
 }

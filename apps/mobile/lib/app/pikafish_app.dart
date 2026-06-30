@@ -11,6 +11,7 @@ import '../core/protocol/ws_client.dart';
 import '../features/analysis/application/analysis_controller.dart';
 import '../features/analysis/data/local_analysis_client.dart';
 import '../features/analysis/data/local_engine_runtime.dart';
+import '../features/analysis/domain/analysis_score.dart';
 import '../features/analysis/domain/move_line.dart';
 import '../features/analysis/domain/analysis_state.dart';
 import '../features/analysis/presentation/analysis_panel.dart';
@@ -61,7 +62,6 @@ typedef AppUpdateLauncher = Future<bool> Function(Uri uri);
 
 const pikafishStartingFen =
     'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
-const _terminalWinScore = 31999;
 
 class _TerminalAnalysisResult {
   const _TerminalAnalysisResult({required this.message, required this.scoreCp});
@@ -190,8 +190,10 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   late AnalysisSource _activeAnalysisSource;
   Directory? _ownedRecordRoot;
   Timer? _recordPlaybackTimer;
+  Timer? _inAppTipTimer;
   String? _lastEngineMoveFen;
   String? _pendingPonderMoveUci;
+  String? _inAppTipMessage;
   var _showLocalFallbackAction = false;
   var _recordPlaybackActive = false;
 
@@ -231,6 +233,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   @override
   void dispose() {
     _recordPlaybackTimer?.cancel();
+    _inAppTipTimer?.cancel();
     widget.settingsController?.removeListener(_handleSettingsChanged);
     _gameRecordController.removeListener(_handleGameRecordChanged);
     if (widget.gameRecordController == null) {
@@ -333,38 +336,46 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         ),
       ),
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final useSideBySide =
-                constraints.maxWidth >= 700 &&
-                constraints.maxWidth > constraints.maxHeight;
-            final compactPanel = useSideBySide || constraints.maxWidth <= 520;
-            final board = _BoardVisualViewport(
-              boardThemeId: _settings.boardThemeId,
-              child: BoardView(
-                position: _position,
-                boardThemeId: _settings.boardThemeId,
-                flipped: _boardFlipped,
-                selectedSquare: _selectedSquare,
-                lastMoveFromSquare: _lastMoveFromSquare,
-                lastMoveSquare: _lastMoveSquare,
-                onSquareTap: _handleSquareTap,
-                onMoveRequested: _tryMove,
-                arrows: _boardArrows(analysisState),
-              ),
-            );
-            final panel = _analysisPanel(analysisState, compactPanel);
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final useSideBySide =
+                    constraints.maxWidth >= 700 &&
+                    constraints.maxWidth > constraints.maxHeight;
+                final compactPanel =
+                    useSideBySide || constraints.maxWidth <= 520;
+                final board = _BoardVisualViewport(
+                  boardThemeId: _settings.boardThemeId,
+                  child: BoardView(
+                    position: _position,
+                    boardThemeId: _settings.boardThemeId,
+                    flipped: _boardFlipped,
+                    selectedSquare: _selectedSquare,
+                    lastMoveFromSquare: _lastMoveFromSquare,
+                    lastMoveSquare: _lastMoveSquare,
+                    onSquareTap: _handleSquareTap,
+                    onMoveRequested: _tryMove,
+                    arrows: _boardArrows(analysisState),
+                  ),
+                );
+                final panel = _analysisPanel(analysisState, compactPanel);
 
-            if (useSideBySide) {
-              return _SideBySideAnalysisLayout(
-                constraints: constraints,
-                board: board,
-                panel: panel,
-              );
-            }
+                if (useSideBySide) {
+                  return _SideBySideAnalysisLayout(
+                    constraints: constraints,
+                    board: board,
+                    panel: panel,
+                  );
+                }
 
-            return _StackedAnalysisLayout(board: board, panel: panel);
-          },
+                return _StackedAnalysisLayout(board: board, panel: panel);
+              },
+            ),
+            if (_inAppTipMessage case final tipMessage?)
+              _InAppTip(message: tipMessage),
+          ],
         ),
       ),
     );
@@ -1183,6 +1194,20 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  void _showInAppTip(String message) {
+    if (!mounted) {
+      return;
+    }
+    _inAppTipTimer?.cancel();
+    setState(() => _inAppTipMessage = message);
+    _inAppTipTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _inAppTipMessage = null);
+    });
+  }
+
   void _handleSquareTap(BoardSquare square) {
     final selected = _selectedSquare;
     final piece = _position.pieceAt(square.file, square.rank);
@@ -1216,7 +1241,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
     if (MoveRules.leavesMovingSideInCheck(_position, from, to)) {
       setState(() => _selectedSquare = null);
-      _showSnackBar('\u7981\u6b62\u9001\u5c06');
+      _showInAppTip('\u7981\u6b62\u9001\u5c06');
       return;
     }
 
@@ -1675,7 +1700,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       message: redWon
           ? '\u606d\u559c\u4f60\uff0c\u4f60\u8d62\u4e86\uff01'
           : '\u4f60\u8f93\u4e86\uff0c\u8bf7\u518d\u63a5\u518d\u5389\u3002',
-      scoreCp: redWon ? _terminalWinScore : -_terminalWinScore,
+      scoreCp: redWon ? analysisMateWinScoreCp : -analysisMateWinScoreCp,
     );
   }
 
@@ -1971,6 +1996,55 @@ class _SettingsSubmenuRow extends StatelessWidget {
             const SizedBox(width: 18),
             Expanded(child: Text(label, style: textStyle)),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InAppTip extends StatelessWidget {
+  const _InAppTip({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return IgnorePointer(
+      child: Align(
+        alignment: const Alignment(0, 0.42),
+        child: Material(
+          key: const ValueKey('in_app_tip'),
+          color: Colors.transparent,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              border: Border.all(color: const Color(0xFFE4D6E8)),
+              borderRadius: BorderRadius.circular(8),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x26000000),
+                  blurRadius: 14,
+                  offset: Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+              child: Text(
+                message,
+                key: const ValueKey('in_app_tip_message'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: const Color(0xFFC13B8A),
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

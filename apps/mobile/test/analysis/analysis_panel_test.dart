@@ -237,6 +237,62 @@ void main() {
     expect(find.textContaining('\u70ae\u516b\u5e73\u4e03'), findsNothing);
   });
 
+  testWidgets('mate scores display as fixed numeric scores', (tester) async {
+    final state = AnalysisState.initial().copyWithAnalysisData(
+      enabled: true,
+      connection: AnalysisConnectionState.analyzing,
+      depth: 89,
+      elapsedMs: 43100,
+      nps: 4597000,
+      lines: [
+        MoveLine(
+          multipv: 1,
+          depth: 89,
+          mate: 1,
+          pv: const ['h2e2'],
+          pvCn: const ['\u5175\u516d\u8fdb\u4e00'],
+          arrows: const [],
+          raw: 'info depth 89 multipv 1 score mate 1 pv h2e2',
+        ),
+        MoveLine(
+          multipv: 2,
+          depth: 88,
+          mate: -4,
+          pv: const ['h7h6'],
+          pvCn: const ['\u5175\u516d\u5e73\u4e03'],
+          arrows: const [],
+          raw: 'info depth 88 multipv 2 score mate -4 pv h7h6',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 390,
+            height: 320,
+            child: AnalysisPanel(
+              state: state,
+              compact: true,
+              hideThinkingDetails: true,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('Mate'), findsNothing);
+    expect(find.textContaining('\u5206\u6570: 31999'), findsWidgets);
+    expect(find.textContaining('\u5206\u6570: -31999'), findsOneWidget);
+
+    await tester.tap(find.text('\u5bfc\u822a'));
+    await tester.pump();
+
+    expect(find.textContaining('31999  \u6df1 89'), findsOneWidget);
+    expect(find.textContaining('Mate'), findsNothing);
+  });
+
   testWidgets('can hide score and thinking move details', (tester) async {
     final state = AnalysisState.initial().copyWithAnalysisData(
       enabled: true,
