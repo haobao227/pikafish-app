@@ -6,6 +6,8 @@ import 'package:pikafish_mobile/features/analysis/presentation/analysis_panel.da
 import 'package:pikafish_mobile/features/board/domain/fen_codec.dart';
 import 'package:pikafish_mobile/features/game_record/application/game_record_state.dart';
 import 'package:pikafish_mobile/features/game_record/domain/game_record_tree.dart';
+import 'package:pikafish_mobile/features/opening_book/data/cloud_opening_book_repository.dart';
+import 'package:pikafish_mobile/features/opening_book/domain/opening_book_candidate.dart';
 
 void main() {
   testWidgets('empty analysis state shows placeholders and no null text', (
@@ -122,7 +124,7 @@ void main() {
 
     expect(find.text('\u601d\u8003'), findsOneWidget);
     expect(find.text('\u5bfc\u822a'), findsOneWidget);
-    expect(find.text('\u5f00\u5c40\u5e93'), findsNothing);
+    expect(find.text('\u5f00\u5c40\u5e93'), findsOneWidget);
     expect(find.text('\u8d8b\u52bf\u56fe'), findsNothing);
     expect(find.text('\u7528\u65f6'), findsNothing);
 
@@ -539,7 +541,7 @@ void main() {
   });
 
   testWidgets(
-    'does not expose opening book tab while advanced tabs are hidden',
+    'exposes opening book tab for cloud book candidates',
     (tester) async {
       final state = AnalysisState.initial().copyWithAnalysisData(
         enabled: true,
@@ -559,10 +561,50 @@ void main() {
         ),
       );
 
-      expect(find.text('\u5f00\u5c40\u5e93'), findsNothing);
+      expect(find.text('\u5f00\u5c40\u5e93'), findsOneWidget);
       expect(find.text('\u70ae\u4e8c\u5e73\u4e94'), findsOneWidget);
     },
   );
+
+  testWidgets('passes current record ply to opening book tab', (tester) async {
+    const startFen =
+        'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
+    final tree = GameRecordTree.initial(FenCodec.parse(startFen))
+        .addMove('h2e2')
+        .addMove('h9g7')
+        .addMove('b0c2')
+        .addMove('c6c5')
+        .addMove('a0a1');
+    final repository = _RecordingCloudOpeningBookRepository();
+    final state = AnalysisState.initial().copyWithAnalysisData(
+      enabled: true,
+      connection: AnalysisConnectionState.analyzing,
+      currentFen: tree.currentNode.afterFen,
+      lines: const [],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AnalysisPanel(
+            state: state,
+            recordState: GameRecordState(
+              tree: tree,
+              savedRecords: const [],
+              historyRecords: const [],
+            ),
+            openingBookRepository: repository,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('\u5f00\u5c40\u5e93'));
+    await tester.pumpAndSettle();
+
+    expect(repository.requests.single.includeKnownMoves, isFalse);
+    expect(repository.requests.single.includeEndgameBook, isTrue);
+  });
 }
 
 MoveLine _line() {
@@ -575,4 +617,27 @@ MoveLine _line() {
     arrows: const [],
     raw: 'info depth 18 multipv 1 score cp 36 pv h2e2 h9g7',
   );
+}
+
+class _RecordingCloudOpeningBookRepository extends CloudOpeningBookRepository {
+  _RecordingCloudOpeningBookRepository()
+    : super(
+        endpoint: Uri.parse('http://example.test/chessdb.php'),
+        timeout: const Duration(seconds: 2),
+      );
+
+  final requests = <({bool includeKnownMoves, bool includeEndgameBook})>[];
+
+  @override
+  Future<CloudBookQueryResult> queryCandidates(
+    String fen, {
+    required bool includeKnownMoves,
+    required bool includeEndgameBook,
+  }) async {
+    requests.add((
+      includeKnownMoves: includeKnownMoves,
+      includeEndgameBook: includeEndgameBook,
+    ));
+    return const CloudBookQueryResult.status(CloudBookResultKind.noBestMove);
+  }
 }

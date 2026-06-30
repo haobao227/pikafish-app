@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/features/board/domain/board_theme.dart';
 import 'package:pikafish_mobile/features/engine_play/domain/engine_play_settings.dart';
+import 'package:pikafish_mobile/features/opening_book/domain/opening_book_settings.dart';
 import 'package:pikafish_mobile/features/settings/domain/app_settings.dart';
 
 void main() {
@@ -40,6 +41,18 @@ void main() {
         settings.enginePlaySettings.minimumMoveDelay,
         const Duration(seconds: 1),
       );
+      expect(settings.openingBookSettings.useCloudEngineOpeningBook, isTrue);
+      expect(settings.openingBookSettings.useCloudBook, isTrue);
+      expect(
+        settings.openingBookSettings.cloudBookUrl,
+        'http://www.chessdb.cn/chessdb.php',
+      );
+      expect(settings.openingBookSettings.timeoutSeconds, 2);
+      expect(settings.openingBookSettings.preferCloudBook, isFalse);
+      expect(settings.openingBookSettings.useKnownMoves, isTrue);
+      expect(settings.openingBookSettings.useEndgameBook, isTrue);
+      expect(settings.openingBookSettings.useCandidateMoves, isFalse);
+      expect(settings.openingBookSettings.outOfBookPlyLimit, 5);
     });
 
     test('round trips through json', () {
@@ -69,6 +82,17 @@ void main() {
           backgroundThinkingAfterBookOnly: false,
           engineStartupWait: Duration(seconds: 25),
         ),
+        openingBookSettings: OpeningBookSettings(
+          useCloudEngineOpeningBook: false,
+          useCloudBook: true,
+          cloudBookUrl: 'https://example.test/chessdb.php',
+          timeoutSeconds: 5,
+          preferCloudBook: true,
+          useKnownMoves: false,
+          useEndgameBook: false,
+          useCandidateMoves: true,
+          outOfBookPlyLimit: 12,
+        ),
       );
 
       final decoded = AppSettings.fromJson(settings.toJson());
@@ -88,6 +112,10 @@ void main() {
         decoded.enginePlaySettings.toJson(),
         settings.enginePlaySettings.toJson(),
       );
+      expect(
+        decoded.openingBookSettings.toJson(),
+        settings.openingBookSettings.toJson(),
+      );
     });
 
     test('defaults missing json fields for compatibility', () {
@@ -106,6 +134,13 @@ void main() {
       expect(empty.boardThemeId, 'default');
       expect(empty.arrowColorValues, const [0xFF2E7D32, 0xFF1D4ED8]);
       expect(empty.enginePlaySettings.maxMoveTime, const Duration(seconds: 10));
+      expect(
+        empty.openingBookSettings.cloudBookUrl,
+        'http://www.chessdb.cn/chessdb.php',
+      );
+      expect(empty.openingBookSettings.timeoutSeconds, 2);
+      expect(empty.openingBookSettings.outOfBookPlyLimit, 5);
+      expect(partial.openingBookSettings.useCloudBook, isTrue);
       expect(partial.serverUrl, 'ws://server:8787');
       expect(partial.accessKey, isEmpty);
       expect(partial.multipv, 3);
@@ -117,6 +152,33 @@ void main() {
       expect(partial.localPonder, isFalse);
       expect(partial.boardThemeId, 'default');
     });
+
+    test(
+      'accepts opening book out-of-book ply limits from zero through 200',
+      () {
+        for (final limit in [0, 5, 200]) {
+          expect(
+            AppSettings.fromJson({
+              'openingBookSettings': {'outOfBookPlyLimit': limit},
+            }).openingBookSettings.outOfBookPlyLimit,
+            limit,
+          );
+        }
+
+        expect(
+          () => AppSettings.fromJson({
+            'openingBookSettings': {'outOfBookPlyLimit': -1},
+          }),
+          throwsFormatException,
+        );
+        expect(
+          () => AppSettings.fromJson({
+            'openingBookSettings': {'outOfBookPlyLimit': 201},
+          }),
+          throwsFormatException,
+        );
+      },
+    );
 
     test('accepts old three-arrow color settings by using the first two', () {
       final settings = AppSettings.fromJson({

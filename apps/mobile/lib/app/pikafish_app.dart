@@ -42,6 +42,8 @@ import '../features/game_record/domain/game_record_tree.dart';
 import '../features/game_record/domain/record_collection.dart';
 import '../features/game_record/presentation/game_record_library_screen.dart';
 import '../features/game_record/presentation/online_record_subscription_dialog.dart';
+import '../features/opening_book/data/cloud_opening_book_repository.dart';
+import '../features/opening_book/presentation/opening_book_settings_screen.dart';
 import '../features/settings/application/settings_controller.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/presentation/analysis_settings_screen.dart';
@@ -67,6 +69,7 @@ class PikafishApp extends StatelessWidget {
     this.settingsController,
     this.gameRecordController,
     this.onlineRecordRepository,
+    this.openingBookRepository,
     this.appUpdateControllerFactory,
     this.appUpdateLauncher,
     this.enableStartupUpdateCheck = false,
@@ -86,6 +89,7 @@ class PikafishApp extends StatelessWidget {
   final SettingsController? settingsController;
   final GameRecordController? gameRecordController;
   final OnlineRecordRepository? onlineRecordRepository;
+  final CloudOpeningBookRepository? openingBookRepository;
   final AppUpdateControllerFactory? appUpdateControllerFactory;
   final AppUpdateLauncher? appUpdateLauncher;
   final bool enableStartupUpdateCheck;
@@ -101,6 +105,7 @@ class PikafishApp extends StatelessWidget {
       settingsController: settingsController,
       gameRecordController: gameRecordController,
       onlineRecordRepository: onlineRecordRepository,
+      openingBookRepository: openingBookRepository,
       appUpdateControllerFactory: appUpdateControllerFactory,
       appUpdateLauncher: appUpdateLauncher,
       enableStartupUpdateCheck: enableStartupUpdateCheck,
@@ -130,6 +135,7 @@ class _AnalysisHome extends StatefulWidget {
     required this.onlineRecordRepository,
     required this.appUpdateControllerFactory,
     required this.appUpdateLauncher,
+    required this.openingBookRepository,
     required this.enableStartupUpdateCheck,
     required this.serverUrl,
     required this.accessKey,
@@ -140,6 +146,7 @@ class _AnalysisHome extends StatefulWidget {
   final SettingsController? settingsController;
   final GameRecordController? gameRecordController;
   final OnlineRecordRepository? onlineRecordRepository;
+  final CloudOpeningBookRepository? openingBookRepository;
   final AppUpdateControllerFactory? appUpdateControllerFactory;
   final AppUpdateLauncher? appUpdateLauncher;
   final bool enableStartupUpdateCheck;
@@ -159,6 +166,8 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   BoardSquare? _selectedSquare;
   BoardSquare? _lastMoveFromSquare;
   BoardSquare? _lastMoveSquare;
+  String? _openingBookPreviewMove;
+  String? _openingBookPreviewFen;
   var _boardFlipped = false;
   var _variationCursor = 1;
   EnginePlaySide? _enginePlaySide;
@@ -336,6 +345,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           state: analysisState,
           compact: compactPanel,
           recordState: _gameRecordController.state,
+          openingBookSettings: _settings.openingBookSettings,
+          openingBookRepository: widget.openingBookRepository,
+          onOpeningBookPreviewMoveChanged: _setOpeningBookPreviewMove,
           onRecordNodeSelected: _goToRecordNode,
           onRecordBranchSelected: _goToRecordBranch,
           onRecordCommentChanged: _updateRecordComment,
@@ -396,6 +408,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       enginePlaySettings:
           settings?.enginePlaySettings ??
           const AppSettings.defaults().enginePlaySettings,
+      openingBookSettings:
+          settings?.openingBookSettings ??
+          const AppSettings.defaults().openingBookSettings,
     );
   }
 
@@ -438,6 +453,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         break;
       case AnalysisToolbarMenuAction.localEngineDiagnostics:
         _openLocalEngineDiagnostics();
+        break;
+      case AnalysisToolbarMenuAction.openingBookSettings:
+        _openOpeningBookSettings();
         break;
       case AnalysisToolbarMenuAction.otherSettings:
         _openOtherSettings();
@@ -526,7 +544,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
                 _SettingsSubmenuRow(
                   iconName: 'book',
                   label: '\u5f00\u5c40\u5e93\u8bbe\u7f6e',
-                  enabled: false,
+                  action: AnalysisToolbarMenuAction.openingBookSettings,
                 ),
                 _SettingsSubmenuRow(
                   iconName: 'other',
@@ -800,6 +818,27 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
             LocalEngineDiagnosticsScreen(initialSettings: _settings),
       ),
     );
+  }
+
+  Future<void> _openOpeningBookSettings() async {
+    final edited = await Navigator.of(context).push<AppSettings>(
+      MaterialPageRoute(
+        builder: (context) =>
+            OpeningBookSettingsScreen(initialSettings: _settings),
+      ),
+    );
+
+    if (!mounted || edited == null) {
+      return;
+    }
+
+    final controller = widget.settingsController;
+    if (controller == null) {
+      _applySettings(edited);
+      return;
+    }
+
+    await controller.save(edited);
   }
 
   Future<void> _openOtherSettings() async {
@@ -1571,10 +1610,45 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   }
 
   List<BoardArrow> _boardArrows(AnalysisState state) {
+    final openingBookPreview = _openingBookPreviewArrow();
+    if (openingBookPreview != null) {
+      return [openingBookPreview];
+    }
     return [
       ..._analysisArrows(state),
       if (_recordBranchPreviewArrow() case final arrow?) arrow,
     ];
+  }
+
+  void _setOpeningBookPreviewMove(String? move) {
+    final currentFen = FenCodec.write(_position);
+    if (_openingBookPreviewMove == move &&
+        (move == null || _openingBookPreviewFen == currentFen)) {
+      return;
+    }
+    setState(() {
+      _openingBookPreviewMove = move;
+      _openingBookPreviewFen = move == null ? null : currentFen;
+    });
+  }
+
+  BoardArrow? _openingBookPreviewArrow() {
+    final moveText = _openingBookPreviewMove;
+    if (moveText == null ||
+        _openingBookPreviewFen != FenCodec.write(_position)) {
+      return null;
+    }
+    try {
+      final move = UciMove.parse(moveText);
+      return BoardArrow(
+        from: move.from,
+        to: move.to,
+        rank: 1,
+        color: Color(_settings.ownArrowColorValue),
+      );
+    } on FormatException {
+      return null;
+    }
   }
 
   List<BoardArrow> _analysisArrows(AnalysisState state) {

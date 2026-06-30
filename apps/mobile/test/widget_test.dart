@@ -159,7 +159,7 @@ void main() {
     expect(find.byType(ChoiceChip), findsNothing);
     expect(find.text('\u601d\u8003'), findsOneWidget);
     expect(find.text('\u5bfc\u822a'), findsOneWidget);
-    expect(find.text('\u5f00\u5c40\u5e93'), findsNothing);
+    expect(find.text('\u5f00\u5c40\u5e93'), findsOneWidget);
     expect(find.text('\u8d8b\u52bf\u56fe'), findsNothing);
     expect(find.text('\u7528\u65f6'), findsNothing);
   });
@@ -216,7 +216,7 @@ void main() {
     expect(find.byType(ChoiceChip), findsNothing);
     expect(find.text('\u601d\u8003'), findsOneWidget);
     expect(find.text('\u5bfc\u822a'), findsOneWidget);
-    expect(find.text('\u5f00\u5c40\u5e93'), findsNothing);
+    expect(find.text('\u5f00\u5c40\u5e93'), findsOneWidget);
   });
 
   testWidgets('keeps settings usable on small phones', (

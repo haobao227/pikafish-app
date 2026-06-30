@@ -19,6 +19,7 @@ enum AnalysisToolbarMenuAction {
   settingsMenu,
   engineSettings,
   localEngineDiagnostics,
+  openingBookSettings,
   otherSettings,
   editPosition,
   gameRecordMenu,

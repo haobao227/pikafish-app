@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../game_record/application/game_record_state.dart';
+import '../../opening_book/data/cloud_opening_book_repository.dart';
+import '../../opening_book/domain/opening_book_settings.dart';
 import '../../game_record/presentation/game_record_navigation_view.dart';
 import '../domain/analysis_state.dart';
 import 'analysis_error_banner.dart';
@@ -26,6 +28,9 @@ class AnalysisPanel extends StatefulWidget {
     this.onRecordGoNext,
     this.onRecordGoLast,
     this.onErrorDismissed,
+    this.openingBookSettings = const OpeningBookSettings.defaults(),
+    this.openingBookRepository,
+    this.onOpeningBookPreviewMoveChanged,
     this.compact = false,
   });
 
@@ -41,6 +46,9 @@ class AnalysisPanel extends StatefulWidget {
   final VoidCallback? onRecordGoNext;
   final VoidCallback? onRecordGoLast;
   final VoidCallback? onErrorDismissed;
+  final OpeningBookSettings openingBookSettings;
+  final CloudOpeningBookRepository? openingBookRepository;
+  final ValueChanged<String?>? onOpeningBookPreviewMoveChanged;
   final bool compact;
 
   @override
@@ -81,7 +89,7 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
             _AnalysisTabBar(
               selected: _selectedTab,
               compact: compact,
-              onSelected: (tab) => setState(() => _selectedTab = tab),
+              onSelected: _selectTab,
             ),
             SizedBox(height: gap),
             _buildSelectedView(),
@@ -94,7 +102,14 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
   Widget _buildSelectedView() {
     return switch (_selectedTab) {
       _AnalysisPanelTab.thinking => ThinkingAnalysisView(state: state),
-      _AnalysisPanelTab.book => OpeningBookView(state: state),
+      _AnalysisPanelTab.book => OpeningBookView(
+        state: state,
+        settings: widget.openingBookSettings,
+        repository: widget.openingBookRepository,
+        currentPly: widget.recordState?.currentNode.ply ?? 0,
+        compact: widget.compact,
+        onPreviewMoveChanged: widget.onOpeningBookPreviewMoveChanged,
+      ),
       _AnalysisPanelTab.navigation => _buildNavigationView(),
       _AnalysisPanelTab.trend => ScoreTrendView(state: state),
       _AnalysisPanelTab.time => TimeUsageView(state: state),
@@ -119,12 +134,20 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
       onGoLast: widget.onRecordGoLast,
     );
   }
+
+  void _selectTab(_AnalysisPanelTab tab) {
+    if (tab != _AnalysisPanelTab.book) {
+      widget.onOpeningBookPreviewMoveChanged?.call(null);
+    }
+    setState(() => _selectedTab = tab);
+  }
 }
 
 enum _AnalysisPanelTab { thinking, book, navigation, trend, time }
 
 const _visibleAnalysisPanelTabs = [
   _AnalysisPanelTab.thinking,
+  _AnalysisPanelTab.book,
   _AnalysisPanelTab.navigation,
 ];
 

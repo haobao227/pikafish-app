@@ -1,5 +1,6 @@
 import '../../board/domain/board_theme.dart';
 import '../../engine_play/domain/engine_play_settings.dart';
+import '../../opening_book/domain/opening_book_settings.dart';
 
 const defaultArrowColorValues = <int>[0xFF2E7D32, 0xFF1D4ED8];
 
@@ -23,6 +24,7 @@ class AppSettings {
     this.localPonder = false,
     this.boardThemeId = defaultBoardThemeId,
     this.arrowColorValues = defaultArrowColorValues,
+    this.openingBookSettings = const OpeningBookSettings.defaults(),
     this.enginePlaySettings = const EnginePlaySettings.defaults(),
   });
 
@@ -38,7 +40,8 @@ class AppSettings {
       localPonder = false,
       boardThemeId = defaultBoardThemeId,
       arrowColorValues = defaultArrowColorValues,
-      enginePlaySettings = const EnginePlaySettings.defaults();
+      enginePlaySettings = const EnginePlaySettings.defaults(),
+      openingBookSettings = const OpeningBookSettings.defaults();
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     const defaults = AppSettings.defaults();
@@ -85,6 +88,11 @@ class AppSettings {
         'enginePlaySettings',
         defaults.enginePlaySettings,
       ),
+      openingBookSettings: _openingBookSettingsField(
+        json,
+        'openingBookSettings',
+        defaults.openingBookSettings,
+      ),
     );
   }
 
@@ -99,6 +107,7 @@ class AppSettings {
   final bool localPonder;
   final String boardThemeId;
   final List<int> arrowColorValues;
+  final OpeningBookSettings openingBookSettings;
   final EnginePlaySettings enginePlaySettings;
 
   int get ownArrowColorValue => arrowColorValueForRank(1);
@@ -125,6 +134,7 @@ class AppSettings {
     bool? localPonder,
     String? boardThemeId,
     List<int>? arrowColorValues,
+    OpeningBookSettings? openingBookSettings,
     EnginePlaySettings? enginePlaySettings,
   }) {
     return AppSettings(
@@ -140,6 +150,7 @@ class AppSettings {
       boardThemeId: boardThemeId ?? this.boardThemeId,
       arrowColorValues: arrowColorValues ?? this.arrowColorValues,
       enginePlaySettings: enginePlaySettings ?? this.enginePlaySettings,
+      openingBookSettings: openingBookSettings ?? this.openingBookSettings,
     );
   }
 
@@ -156,6 +167,7 @@ class AppSettings {
       'localPonder': localPonder,
       'boardThemeId': boardThemeId,
       'arrowColorValues': arrowColorValues,
+      'openingBookSettings': openingBookSettings.toJson(),
       'enginePlaySettings': enginePlaySettings.toJson(),
     };
   }
@@ -307,6 +319,21 @@ EnginePlaySettings _enginePlaySettingsField(
   }
   if (value is Map<String, dynamic>) {
     return EnginePlaySettings.fromJson(value);
+  }
+  throw FormatException('Expected object field "$key"');
+}
+
+OpeningBookSettings _openingBookSettingsField(
+  Map<String, dynamic> json,
+  String key,
+  OpeningBookSettings fallback,
+) {
+  final value = json[key];
+  if (value == null) {
+    return fallback;
+  }
+  if (value is Map<String, dynamic>) {
+    return OpeningBookSettings.fromJson(value);
   }
   throw FormatException('Expected object field "$key"');
 }
