@@ -6,6 +6,8 @@ import 'package:pikafish_mobile/core/protocol/ws_client.dart';
 import 'package:pikafish_mobile/features/analysis/domain/analysis_score.dart';
 import 'package:pikafish_mobile/features/analysis/domain/analysis_state.dart';
 import 'package:pikafish_mobile/features/analysis/domain/move_line.dart';
+import 'package:pikafish_mobile/features/board/domain/fen_codec.dart';
+import 'package:pikafish_mobile/features/board/domain/position_state.dart';
 
 class AnalysisController extends ChangeNotifier {
   AnalysisController({AnalysisClient? client})
@@ -272,7 +274,10 @@ class AnalysisController extends ChangeNotifier {
   }
 
   void _handleAnalysisUpdate(AnalysisUpdate message) {
-    final lines = message.lines.map(MoveLine.fromDto).toList(growable: false);
+    final lines = _normalizeMateScores(
+      message.lines.map(MoveLine.fromDto).toList(growable: false),
+      message.fen,
+    );
 
     _setState(
       _state.copyWithAnalysisData(
@@ -288,6 +293,41 @@ class AnalysisController extends ChangeNotifier {
         errorText: null,
       ),
     );
+  }
+
+  static List<MoveLine> _normalizeMateScores(
+    List<MoveLine> lines,
+    String fen,
+  ) {
+    final sideToMove = _sideToMoveFromFen(fen);
+    if (sideToMove != SideToMove.black) {
+      return lines;
+    }
+
+    return [
+      for (final line in lines)
+        if (line.mate case final mate?)
+          MoveLine(
+            multipv: line.multipv,
+            depth: line.depth,
+            scoreCp: line.scoreCp,
+            mate: -mate,
+            pv: line.pv,
+            pvCn: line.pvCn,
+            arrows: line.arrows,
+            raw: line.raw,
+          )
+        else
+          line,
+    ];
+  }
+
+  static SideToMove? _sideToMoveFromFen(String fen) {
+    try {
+      return FenCodec.parse(fen).sideToMove;
+    } on FormatException {
+      return null;
+    }
   }
 
   List<ScoreHistoryPoint> _nextScoreHistory(

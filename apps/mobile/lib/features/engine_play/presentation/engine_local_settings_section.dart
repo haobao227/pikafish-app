@@ -103,7 +103,6 @@ class EngineLocalSettingsSection extends StatelessWidget {
           settingKey: 'local_engine_move_time_seconds',
           selectedValue: moveTimeSeconds,
           options: const [
-            _IntOption(1, '1秒'),
             _IntOption(2, '2秒'),
             _IntOption(5, '5秒'),
             _IntOption(10, '10秒'),
@@ -117,7 +116,6 @@ class EngineLocalSettingsSection extends StatelessWidget {
           settingKey: 'local_engine_max_depth',
           selectedValue: maxDepth,
           options: const [
-            _IntOption(8, '8'),
             _IntOption(12, '12'),
             _IntOption(16, '16'),
             _IntOption(20, '20'),

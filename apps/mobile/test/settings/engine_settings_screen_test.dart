@@ -90,6 +90,23 @@ void main() {
 
     await tester.tap(find.text('本地引擎'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('local_engine_move_time_seconds_1')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('local_engine_move_time_seconds_2')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('local_engine_max_depth_8')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('local_engine_max_depth_12')),
+      findsOneWidget,
+    );
+
     await tester.tap(find.byKey(const ValueKey('local_engine_threads_2')));
     await tester.tap(find.byKey(const ValueKey('local_engine_hash_mb_32')));
     await tester.tap(

@@ -5,6 +5,7 @@ import 'package:pikafish_mobile/core/protocol/messages.dart';
 import 'package:pikafish_mobile/core/protocol/ws_client.dart';
 import 'package:pikafish_mobile/features/analysis/application/analysis_controller.dart';
 import 'package:pikafish_mobile/features/analysis/data/local_engine_runtime.dart';
+import 'package:pikafish_mobile/features/analysis/domain/analysis_score.dart';
 import 'package:pikafish_mobile/features/analysis/domain/analysis_state.dart';
 import 'package:pikafish_mobile/features/analysis/domain/move_line.dart';
 
@@ -153,6 +154,32 @@ void main() {
       expect(controller.state.scoreHistory.single.elapsedMs, 2100);
       expect(controller.state.scoreHistory.single.mate, 3);
       expect(controller.state.scoreHistory.single.scoreCp, greaterThan(0));
+    });
+
+    test('normalizes mate scores to red perspective from fen side', () {
+      final blackToMoveController = AnalysisController();
+      addTearDown(blackToMoveController.dispose);
+      blackToMoveController.handleServerMessage(
+        _updateWithMate(_fenB, 16, 1, 2100),
+      );
+
+      expect(blackToMoveController.state.lines.single.mate, -1);
+      expect(
+        blackToMoveController.state.scoreHistory.single.scoreCp,
+        -analysisMateWinScoreCp,
+      );
+
+      final redToMoveController = AnalysisController();
+      addTearDown(redToMoveController.dispose);
+      redToMoveController.handleServerMessage(
+        _updateWithMate(_fenA, 16, -4, 2100),
+      );
+
+      expect(redToMoveController.state.lines.single.mate, -4);
+      expect(
+        redToMoveController.state.scoreHistory.single.scoreCp,
+        -analysisMateWinScoreCp,
+      );
     });
 
     test('maps active and inactive analysis state messages', () {

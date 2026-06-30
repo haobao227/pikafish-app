@@ -43,12 +43,12 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
   ], 64);
   late var _localMoveTimeSeconds = _selectedValue(
     widget.initialSettings.localMoveTimeSeconds,
-    [0, 1, 2, 5, 10],
+    [0, 2, 5, 10],
     2,
   );
   late var _localMaxDepth = _selectedValue(
     widget.initialSettings.localMaxDepth,
-    [0, 8, 12, 16, 20, 24],
+    [0, 12, 16, 20, 24],
     16,
   );
   late var _localPonder = widget.initialSettings.localPonder;
