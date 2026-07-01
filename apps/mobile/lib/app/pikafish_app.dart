@@ -41,6 +41,7 @@ import '../features/game_record/data/http_online_record_repository.dart';
 import '../features/game_record/data/online_record_repository.dart';
 import '../features/game_record/domain/game_record_tree.dart';
 import '../features/game_record/domain/record_collection.dart';
+import '../features/game_record/export/game_animation_exporter.dart';
 import '../features/game_record/presentation/game_record_library_screen.dart';
 import '../features/game_record/presentation/online_record_subscription_dialog.dart';
 import '../features/opening_book/data/cloud_opening_book_repository.dart';
@@ -79,6 +80,7 @@ class PikafishApp extends StatelessWidget {
     this.gameRecordController,
     this.onlineRecordRepository,
     this.openingBookRepository,
+    this.gameAnimationExporter,
     this.appUpdateControllerFactory,
     this.appUpdateLauncher,
     this.soundEffectPlayer,
@@ -100,6 +102,7 @@ class PikafishApp extends StatelessWidget {
   final GameRecordController? gameRecordController;
   final OnlineRecordRepository? onlineRecordRepository;
   final CloudOpeningBookRepository? openingBookRepository;
+  final GameAnimationExporter? gameAnimationExporter;
   final AppUpdateControllerFactory? appUpdateControllerFactory;
   final AppUpdateLauncher? appUpdateLauncher;
   final SoundEffectPlayer? soundEffectPlayer;
@@ -117,6 +120,7 @@ class PikafishApp extends StatelessWidget {
       gameRecordController: gameRecordController,
       onlineRecordRepository: onlineRecordRepository,
       openingBookRepository: openingBookRepository,
+      gameAnimationExporter: gameAnimationExporter,
       appUpdateControllerFactory: appUpdateControllerFactory,
       appUpdateLauncher: appUpdateLauncher,
       soundEffectPlayer: soundEffectPlayer,
@@ -146,6 +150,7 @@ class _AnalysisHome extends StatefulWidget {
     required this.gameRecordController,
     required this.onlineRecordRepository,
     required this.openingBookRepository,
+    required this.gameAnimationExporter,
     required this.appUpdateControllerFactory,
     required this.appUpdateLauncher,
     required this.soundEffectPlayer,
@@ -160,6 +165,7 @@ class _AnalysisHome extends StatefulWidget {
   final GameRecordController? gameRecordController;
   final OnlineRecordRepository? onlineRecordRepository;
   final CloudOpeningBookRepository? openingBookRepository;
+  final GameAnimationExporter? gameAnimationExporter;
   final AppUpdateControllerFactory? appUpdateControllerFactory;
   final AppUpdateLauncher? appUpdateLauncher;
   final SoundEffectPlayer? soundEffectPlayer;
@@ -467,6 +473,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       moveHintDisplayMode:
           settings?.moveHintDisplayMode ??
           const AppSettings.defaults().moveHintDisplayMode,
+      openingBookSettings:
+          settings?.openingBookSettings ??
+          const AppSettings.defaults().openingBookSettings,
       hideScore: settings?.hideScore ?? const AppSettings.defaults().hideScore,
       hideThinkingDetails:
           settings?.hideThinkingDetails ??
@@ -539,6 +548,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
         break;
       case AnalysisToolbarMenuAction.pastePositionOrGame:
         unawaited(_pastePositionOrGame());
+        break;
+      case AnalysisToolbarMenuAction.exportAnimatedGif:
+        unawaited(_exportCurrentGameAnimation());
         break;
       case AnalysisToolbarMenuAction.gameRecords:
       case AnalysisToolbarMenuAction.openGame:
@@ -1060,6 +1072,40 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
   Future<void> _saveCurrentGame() async {
     await _gameRecordController.saveCurrent();
     _showSnackBar('\u68cb\u8c31\u5df2\u4fdd\u5b58');
+  }
+
+  Future<void> _exportCurrentGameAnimation() async {
+    _showSnackBar('\u6b63\u5728\u5bfc\u51fa\u52a8\u56fe...');
+    final exporter =
+        widget.gameAnimationExporter ?? const GifGameAnimationExporter();
+    final tree = _gameRecordController.state.tree;
+    try {
+      final result = await exporter.export(
+        record: tree.record,
+        currentNodeId: tree.currentNode.id,
+        boardThemeId: _settings.boardThemeId,
+        flipped: _boardFlipped,
+      );
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      _showSnackBar(
+        result.frameCount > 1
+            ? '\u52a8\u56fe\u5df2\u4fdd\u5b58\u5230\u76f8\u518c'
+            : '\u5f53\u524d\u5c40\u9762\u5df2\u4fdd\u5b58\u5230\u76f8\u518c',
+      );
+    } on GameAnimationExportException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      }
+      _showSnackBar(error.message);
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      }
+      _showSnackBar('\u5bfc\u51fa\u52a8\u56fe\u5931\u8d25');
+    }
   }
 
   Future<void> _openGameRecordLibrary() async {
@@ -1833,6 +1879,10 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
   List<BoardArrow> _analysisArrows(AnalysisState state) {
     final boardArrows = <BoardArrow>[];
+    if (state.currentFen != FenCodec.write(_position)) {
+      return boardArrows;
+    }
+
     final bestLine = _bestEngineLine(state.lines);
     if (bestLine == null) {
       return boardArrows;

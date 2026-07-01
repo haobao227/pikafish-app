@@ -19,6 +19,7 @@ import 'package:pikafish_mobile/features/game_record/domain/game_record.dart';
 import 'package:pikafish_mobile/features/game_record/domain/game_record_tree.dart';
 import 'package:pikafish_mobile/features/game_record/domain/online_record.dart';
 import 'package:pikafish_mobile/features/game_record/domain/record_collection.dart';
+import 'package:pikafish_mobile/features/game_record/export/game_animation_exporter.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -60,6 +61,34 @@ void main() {
     expect(find.text('粘贴 局面/棋谱'), findsOneWidget);
     expect(find.text('打开棋谱'), findsOneWidget);
     expect(find.text('保存棋谱'), findsOneWidget);
+  });
+
+  testWidgets('export animated gif action saves current game line', (
+    tester,
+  ) async {
+    final exporter = _FakeGameAnimationExporter();
+
+    await tester.pumpWidget(
+      PikafishApp(
+        gameRecordController: controller,
+        gameAnimationExporter: exporter,
+      ),
+    );
+    await _openGameRecordSubmenu(tester);
+    expect(find.text('\u5bfc\u51fa\u52a8\u56fe'), findsOneWidget);
+
+    await tester.tap(find.text('\u5bfc\u51fa\u52a8\u56fe'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(exporter.calls, 1);
+    expect(exporter.record, controller.state.tree.record);
+    expect(exporter.currentNodeId, controller.state.tree.currentNode.id);
+    expect(exporter.boardThemeId, 'wood2');
+    expect(
+      find.text('\u5f53\u524d\u5c40\u9762\u5df2\u4fdd\u5b58\u5230\u76f8\u518c'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('copy position writes full FEN to the system clipboard', (
@@ -503,6 +532,33 @@ List<BoardArrow> _paintedBoardArrows(WidgetTester tester) {
     }
   }
   return const [];
+}
+
+class _FakeGameAnimationExporter implements GameAnimationExporter {
+  var calls = 0;
+  GameRecord? record;
+  String? currentNodeId;
+  String? boardThemeId;
+  bool? flipped;
+
+  @override
+  Future<GameAnimationExportResult> export({
+    required GameRecord record,
+    required String currentNodeId,
+    required String boardThemeId,
+    required bool flipped,
+  }) async {
+    calls += 1;
+    this.record = record;
+    this.currentNodeId = currentNodeId;
+    this.boardThemeId = boardThemeId;
+    this.flipped = flipped;
+    return const GameAnimationExportResult(
+      filePath: 'test.gif',
+      galleryUri: 'content://pikafish/test.gif',
+      frameCount: 1,
+    );
+  }
 }
 
 class _MemoryGameRecordRepository extends GameRecordRepository {

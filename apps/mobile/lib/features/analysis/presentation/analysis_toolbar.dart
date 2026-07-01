@@ -26,6 +26,7 @@ enum AnalysisToolbarMenuAction {
   copyPosition,
   copyGame,
   pastePositionOrGame,
+  exportAnimatedGif,
   gameRecords,
   openGame,
   saveGame,
@@ -354,6 +355,12 @@ class _SettingsMenuButton extends StatelessWidget {
               onPressed: () =>
                   onSelected(AnalysisToolbarMenuAction.pastePositionOrGame),
               child: const Text('\u7c98\u8d34 \u5c40\u9762/\u68cb\u8c31'),
+            ),
+            MenuItemButton(
+              leadingIcon: const _MenuSvgIcon('save'),
+              onPressed: () =>
+                  onSelected(AnalysisToolbarMenuAction.exportAnimatedGif),
+              child: const Text('\u5bfc\u51fa\u52a8\u56fe'),
             ),
             const Divider(height: 1),
             MenuItemButton(

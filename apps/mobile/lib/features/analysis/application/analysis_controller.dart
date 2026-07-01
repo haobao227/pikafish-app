@@ -178,14 +178,18 @@ class AnalysisController extends ChangeNotifier {
     }
     client.ponderHit(fen: fen);
     _setState(
-      _state
-          .copyWith(
-            enabled: true,
-            connection: AnalysisConnectionState.analyzing,
-            currentFen: fen,
-            scoreHistory: const [],
-          )
-          .clearErrorText(),
+      _state.copyWithAnalysisData(
+        enabled: true,
+        connection: AnalysisConnectionState.analyzing,
+        currentFen: fen,
+        depth: null,
+        elapsedMs: null,
+        nodes: null,
+        nps: null,
+        lines: const [],
+        scoreHistory: const [],
+        errorText: null,
+      ),
     );
   }
 
@@ -295,10 +299,7 @@ class AnalysisController extends ChangeNotifier {
     );
   }
 
-  static List<MoveLine> _normalizeMateScores(
-    List<MoveLine> lines,
-    String fen,
-  ) {
+  static List<MoveLine> _normalizeMateScores(List<MoveLine> lines, String fen) {
     final sideToMove = _sideToMoveFromFen(fen);
     if (sideToMove != SideToMove.black) {
       return lines;

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/app/pikafish_app.dart';
 import 'package:pikafish_mobile/core/protocol/messages.dart';
+import 'package:pikafish_mobile/core/storage/local_store.dart';
 import 'package:pikafish_mobile/core/protocol/ws_client.dart';
 import 'package:pikafish_mobile/features/analysis/presentation/analysis_panel.dart';
 import 'package:pikafish_mobile/features/board/domain/board_theme.dart';
@@ -19,7 +20,9 @@ import 'package:pikafish_mobile/features/game_record/application/game_record_con
 import 'package:pikafish_mobile/features/game_record/data/game_record_repository.dart';
 import 'package:pikafish_mobile/features/opening_book/data/cloud_opening_book_repository.dart';
 import 'package:pikafish_mobile/features/opening_book/domain/opening_book_candidate.dart';
+import 'package:pikafish_mobile/features/settings/application/settings_controller.dart';
 import 'package:pikafish_mobile/features/sound/domain/sound_effect_player.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('engine play settings reserve future control hooks', () {
@@ -253,6 +256,53 @@ void main() {
       find.byKey(const ValueKey('opening_book_cloud_url')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('keeps saved opening book out-of-book ply when reopened', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final settingsController = SettingsController(LocalStore(preferences));
+    await settingsController.load();
+
+    await tester.pumpWidget(
+      PikafishApp(settingsController: settingsController),
+    );
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u5f00\u5c40\u5e93\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('opening_book_out_of_book_ply_limit')),
+      '7',
+    );
+    await tester.tap(find.text('\u4fdd\u5b58\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+
+    expect(
+      settingsController.settings.openingBookSettings.outOfBookPlyLimit,
+      7,
+    );
+
+    await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('\u5f00\u5c40\u5e93\u8bbe\u7f6e'));
+    await tester.pumpAndSettle();
+
+    final editable = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const ValueKey('opening_book_out_of_book_ply_limit')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(editable.controller.text, '7');
   });
 
   testWidgets('previews opening book candidate on board without moving', (
@@ -1196,6 +1246,31 @@ void main() {
       'type': 'ponderhit',
       'fen': 'rnbakabnr/9/4c2c1/p1p1p1p1p/9/9/P1P1P1P1P/1CN1C4/9/R1BAKABNR b',
     });
+    expect(_currentBoard(tester).arrows, isEmpty);
+  });
+
+  testWidgets('hides analysis arrows when update fen is stale', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    await tester.pumpWidget(PikafishApp(analysisClient: client));
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+
+    client.emit(
+      _analysisUpdateFromLines([
+        ['h2e2', 'h9g7'],
+      ], fen: 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b'),
+    );
+    await tester.pump();
+
+    expect(_currentBoard(tester).arrows, isEmpty);
   });
 
   testWidgets('local engine ponder miss stops and restarts analysis', (
