@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:pikafish_mobile/features/board/domain/fen_codec.dart';
 import 'package:pikafish_mobile/features/board/domain/piece.dart';
+import 'package:pikafish_mobile/features/board/domain/square.dart';
 import 'package:pikafish_mobile/features/photo_recognition/domain/electronic_board_recognizer.dart';
+import 'package:pikafish_mobile/features/photo_recognition/domain/piece_classifier.dart';
 
 void main() {
   group('ElectronicBoardRecognizer', () {
@@ -124,6 +126,34 @@ void main() {
         FenCodec.write(result.position),
         '1nbakabnr/4r4/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
       );
+    });
+
+    test('uses an injected piece classifier to build the position', () {
+      final classifier = _FixedPieceClassifier(
+        const PhotoPieceClassification(
+          pieces: [
+            RecognizedPhotoPiece(
+              square: BoardSquare(4, 0),
+              piece: Piece(PieceColor.black, PieceRole.king),
+            ),
+            RecognizedPhotoPiece(
+              square: BoardSquare(4, 9),
+              piece: Piece(PieceColor.red, PieceRole.king),
+            ),
+          ],
+          unresolvedCount: 3,
+        ),
+      );
+      final bytes = _syntheticTencentScreenshot(redAtTop: false);
+
+      final result = ElectronicBoardRecognizer(
+        classifier: classifier,
+      ).recognize(bytes);
+
+      expect(classifier.lastInput?.detectedPieces.length, 32);
+      expect(classifier.lastInput?.redAtTop, isFalse);
+      expect(result.unresolvedPieceCount, 3);
+      expect(FenCodec.write(result.position), '4k4/9/9/9/9/9/9/9/9/4K4 w');
     });
   });
 }
@@ -352,4 +382,17 @@ class _SyntheticGrid {
   int xForFile(int file) => (left + width * file / 8).round();
 
   int yForRank(int rank) => (top + height * rank / 9).round();
+}
+
+class _FixedPieceClassifier extends PieceClassifier {
+  _FixedPieceClassifier(this.classification);
+
+  final PhotoPieceClassification classification;
+  PhotoPieceClassificationInput? lastInput;
+
+  @override
+  PhotoPieceClassification classify(PhotoPieceClassificationInput input) {
+    lastInput = input;
+    return classification;
+  }
 }

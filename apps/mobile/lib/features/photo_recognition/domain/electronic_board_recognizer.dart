@@ -6,6 +6,8 @@ import 'package:image/image.dart' as img;
 import '../../board/domain/piece.dart';
 import '../../board/domain/position_state.dart';
 import '../../board/domain/square.dart';
+import 'piece_classifier.dart';
+import 'rule_based_piece_classifier.dart';
 
 class PhotoRecognitionResult {
   const PhotoRecognitionResult({
@@ -29,7 +31,11 @@ class PhotoRecognitionException implements Exception {
 }
 
 class ElectronicBoardRecognizer {
-  const ElectronicBoardRecognizer();
+  const ElectronicBoardRecognizer({
+    this.classifier = const RuleBasedPieceClassifier(),
+  });
+
+  final PieceClassifier classifier;
 
   PhotoRecognitionResult recognize(Uint8List bytes) {
     final image = img.decodeImage(bytes);
@@ -45,37 +51,23 @@ class ElectronicBoardRecognizer {
     }
 
     final redAtTop = _isRedDisplayedAtTop(detected);
-    final templates = <_TemplateKey, List<_GlyphMask>>{};
-    final unresolved = <_DetectedPiece>[];
+    final classification = classifier.classify(
+      PhotoPieceClassificationInput(
+        detectedPieces: detected,
+        redAtTop: redAtTop,
+      ),
+    );
     final board = List.generate(
       BoardSquare.rankCount,
       (_) => List<Piece?>.filled(BoardSquare.fileCount, null),
     );
 
-    for (final piece in detected) {
-      final square = _logicalSquare(piece.file, piece.rank, redAtTop: redAtTop);
-      final role = _startingRoleFor(piece.color, square.file, square.rank);
-      if (role == null) {
-        unresolved.add(piece);
+    for (final recognized in classification.pieces) {
+      final square = recognized.square;
+      if (!square.isInsideBoard) {
         continue;
       }
-      board[square.rank][square.file] = Piece(piece.color, role);
-      templates
-          .putIfAbsent(_TemplateKey(piece.color, role), () => <_GlyphMask>[])
-          .add(piece.glyph);
-    }
-
-    var unresolvedCount = 0;
-    for (final piece in unresolved) {
-      final role = _classifyByTemplate(piece, templates);
-      if (role == null) {
-        if (!piece.isNearMiss) {
-          unresolvedCount += 1;
-        }
-        continue;
-      }
-      final square = _logicalSquare(piece.file, piece.rank, redAtTop: redAtTop);
-      board[square.rank][square.file] = Piece(piece.color, role);
+      board[square.rank][square.file] = recognized.piece;
     }
 
     return PhotoRecognitionResult(
@@ -85,7 +77,7 @@ class ElectronicBoardRecognizer {
         mode: BoardMode.edit,
       ),
       detectedPieceCount: detected.length,
-      unresolvedPieceCount: unresolvedCount,
+      unresolvedPieceCount: classification.unresolvedCount,
     );
   }
 
@@ -145,8 +137,8 @@ class ElectronicBoardRecognizer {
     return candidates.first;
   }
 
-  List<_DetectedPiece> _detectPieces(img.Image image, _Grid grid) {
-    final pieces = <_DetectedPiece>[];
+  List<DetectedPhotoPiece> _detectPieces(img.Image image, _Grid grid) {
+    final pieces = <DetectedPhotoPiece>[];
     final radius = math.max(12, (grid.cellSize * 0.38).round());
     for (var rank = 0; rank < BoardSquare.rankCount; rank += 1) {
       for (var file = 0; file < BoardSquare.fileCount; file += 1) {
@@ -163,9 +155,9 @@ class ElectronicBoardRecognizer {
           continue;
         }
         pieces.add(
-          _DetectedPiece(
-            file: file,
-            rank: rank,
+          DetectedPhotoPiece(
+            displayFile: file,
+            displayRank: rank,
             color: sample.color,
             isNearMiss: sample.isNearMiss,
             glyph: _glyphMask(
@@ -308,7 +300,7 @@ class ElectronicBoardRecognizer {
     return colors;
   }
 
-  _GlyphMask _glyphMask(
+  PhotoGlyphMask _glyphMask(
     img.Image image,
     int centerX,
     int centerY,
@@ -337,14 +329,14 @@ class ElectronicBoardRecognizer {
             : _isBlackPieceGlyph(r, g, b);
       }
     }
-    return _GlyphMask(bits, _normalizeGlyphBits(bits, size));
+    return PhotoGlyphMask(bits, _normalizeGlyphBits(bits, size));
   }
 
-  bool _isRedDisplayedAtTop(List<_DetectedPiece> pieces) {
+  bool _isRedDisplayedAtTop(List<DetectedPhotoPiece> pieces) {
     var topRed = 0;
     var topBlack = 0;
     for (final piece in pieces) {
-      if (piece.rank > 3) {
+      if (piece.displayRank > 3) {
         continue;
       }
       if (piece.color == PieceColor.red) {
@@ -354,51 +346,6 @@ class ElectronicBoardRecognizer {
       }
     }
     return topRed > topBlack;
-  }
-
-  BoardSquare _logicalSquare(
-    int displayFile,
-    int displayRank, {
-    required bool redAtTop,
-  }) {
-    if (!redAtTop) {
-      return BoardSquare(displayFile, displayRank);
-    }
-    return BoardSquare(
-      BoardSquare.fileCount - 1 - displayFile,
-      BoardSquare.rankCount - 1 - displayRank,
-    );
-  }
-
-  PieceRole? _classifyByTemplate(
-    _DetectedPiece piece,
-    Map<_TemplateKey, List<_GlyphMask>> templates,
-  ) {
-    PieceRole? bestRole;
-    var bestScore = 0.0;
-    var secondBestScore = 0.0;
-    for (final entry in templates.entries) {
-      if (entry.key.color != piece.color) {
-        continue;
-      }
-      for (final template in entry.value) {
-        final score = piece.glyph.similarity(template);
-        if (score > bestScore) {
-          secondBestScore = bestScore;
-          bestScore = score;
-          bestRole = entry.key.role;
-        } else if (score > secondBestScore) {
-          secondBestScore = score;
-        }
-      }
-    }
-    if (bestScore >= 0.5) {
-      return bestRole;
-    }
-
-    final hasClearMatch =
-        bestScore >= 0.32 && bestScore - secondBestScore >= 0.06;
-    return hasClearMatch ? bestRole : null;
   }
 }
 
@@ -511,42 +458,6 @@ List<_Segment> _segments(
   return result;
 }
 
-PieceRole? _startingRoleFor(PieceColor color, int file, int rank) {
-  const backRank = [
-    PieceRole.rook,
-    PieceRole.knight,
-    PieceRole.bishop,
-    PieceRole.advisor,
-    PieceRole.king,
-    PieceRole.advisor,
-    PieceRole.bishop,
-    PieceRole.knight,
-    PieceRole.rook,
-  ];
-  if (color == PieceColor.black) {
-    if (rank == 0) {
-      return backRank[file];
-    }
-    if (rank == 2 && (file == 1 || file == 7)) {
-      return PieceRole.cannon;
-    }
-    if (rank == 3 && file.isEven) {
-      return PieceRole.pawn;
-    }
-  } else {
-    if (rank == 9) {
-      return backRank[file];
-    }
-    if (rank == 7 && (file == 1 || file == 7)) {
-      return PieceRole.cannon;
-    }
-    if (rank == 6 && file.isEven) {
-      return PieceRole.pawn;
-    }
-  }
-  return null;
-}
-
 class _Grid {
   const _Grid({
     required this.left,
@@ -614,22 +525,6 @@ class _SquareMetrics {
   final double darkRatio;
 }
 
-class _DetectedPiece {
-  const _DetectedPiece({
-    required this.file,
-    required this.rank,
-    required this.color,
-    required this.isNearMiss,
-    required this.glyph,
-  });
-
-  final int file;
-  final int rank;
-  final PieceColor color;
-  final bool isNearMiss;
-  final _GlyphMask glyph;
-}
-
 class _PieceSample {
   const _PieceSample({
     required this.centerX,
@@ -644,55 +539,4 @@ class _PieceSample {
   final PieceColor color;
   final double score;
   final bool isNearMiss;
-}
-
-class _TemplateKey {
-  const _TemplateKey(this.color, this.role);
-
-  final PieceColor color;
-  final PieceRole role;
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        other is _TemplateKey && color == other.color && role == other.role;
-  }
-
-  @override
-  int get hashCode => Object.hash(color, role);
-}
-
-class _GlyphMask {
-  const _GlyphMask(this.bits, this.normalizedBits);
-
-  final List<bool> bits;
-  final List<bool> normalizedBits;
-
-  double similarity(_GlyphMask other) {
-    final rawSimilarity = _jaccard(bits, other.bits);
-    final normalizedSimilarity = _jaccard(
-      normalizedBits,
-      other.normalizedBits,
-    );
-    return math.max(rawSimilarity, normalizedSimilarity);
-  }
-
-  double _jaccard(List<bool> aBits, List<bool> bBits) {
-    var intersection = 0;
-    var union = 0;
-    for (var index = 0; index < aBits.length; index += 1) {
-      final a = aBits[index];
-      final b = bBits[index];
-      if (a || b) {
-        union += 1;
-        if (a && b) {
-          intersection += 1;
-        }
-      }
-    }
-    if (union == 0) {
-      return 0;
-    }
-    return intersection / union;
-  }
 }
