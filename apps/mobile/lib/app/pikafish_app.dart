@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/protocol/messages.dart';
@@ -46,6 +47,7 @@ import '../features/game_record/presentation/game_record_library_screen.dart';
 import '../features/game_record/presentation/online_record_subscription_dialog.dart';
 import '../features/opening_book/data/cloud_opening_book_repository.dart';
 import '../features/opening_book/presentation/opening_book_settings_screen.dart';
+import '../features/photo_recognition/domain/electronic_board_recognizer.dart';
 import '../features/settings/application/settings_controller.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/presentation/analysis_settings_screen.dart';
@@ -857,15 +859,59 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       return;
     }
 
-    await _showRecognitionProgress();
-    if (!mounted) {
+    if (source == _PhotoRecognitionSource.camera) {
+      _showSnackBar('拍照识别会在下一阶段接入，请先从图库选择截图');
       return;
     }
 
-    await _openPositionEditor();
+    late final Uint8List? bytes;
+    try {
+      bytes = await _pickGalleryImageBytes();
+    } on Object {
+      if (mounted) {
+        _showSnackBar('无法读取图片');
+      }
+      return;
+    }
+    if (!mounted || bytes == null) {
+      return;
+    }
+
+    try {
+      final result = await _recognizeImageWithProgress(bytes);
+      if (!mounted) {
+        return;
+      }
+      final message = result.unresolvedPieceCount > 0
+          ? '识别完成，${result.unresolvedPieceCount} 个棋子需要手动复核'
+          : '识别完成，请复核后保存';
+      _showSnackBar(message);
+      await _openPositionEditor(initialPosition: result.position);
+    } on PhotoRecognitionException catch (error) {
+      if (mounted) {
+        _showSnackBar(error.message);
+      }
+    } on Object {
+      if (mounted) {
+        _showSnackBar('识别失败，请换一张清晰截图');
+      }
+    }
   }
 
-  Future<void> _showRecognitionProgress() async {
+  Future<Uint8List?> _pickGalleryImageBytes() async {
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      requestFullMetadata: false,
+    );
+    if (file == null) {
+      return null;
+    }
+    return file.readAsBytes();
+  }
+
+  Future<PhotoRecognitionResult> _recognizeImageWithProgress(
+    Uint8List bytes,
+  ) async {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -891,15 +937,14 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
       },
     );
 
-    // TODO: Replace this placeholder delay with camera/gallery image capture
-    // and the real board-recognition pipeline.
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-
-    if (!mounted) {
-      return;
+    try {
+      await Future<void>.delayed(Duration.zero);
+      return const ElectronicBoardRecognizer().recognize(bytes);
+    } finally {
+      if (mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
     }
-
-    Navigator.of(context, rootNavigator: true).pop();
   }
 
   Future<void> _openEngineSettings() async {
@@ -972,7 +1017,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     await controller.save(edited);
   }
 
-  Future<void> _openPositionEditor() async {
+  Future<void> _openPositionEditor({PositionState? initialPosition}) async {
     if (_analysisController.state.enabled) {
       _analysisController.stopAnalysis();
     }
@@ -980,7 +1025,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     final edited = await Navigator.of(context).push<PositionState>(
       MaterialPageRoute(
         builder: (context) => PositionEditorScreen(
-          initialPosition: _position,
+          initialPosition: initialPosition ?? _position,
           boardThemeId: _settings.boardThemeId,
         ),
       ),

@@ -595,7 +595,7 @@ void main() {
     });
   });
 
-  testWidgets('photo recognition shell opens picker and editor review', (
+  testWidgets('photo recognition shell shows source picker and camera tip', (
     WidgetTester tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(430, 900));
@@ -615,31 +615,16 @@ void main() {
     expect(find.text('\u56fe\u5e93\u9009\u62e9'), findsOneWidget);
     expect(find.text('\u53d6\u6d88'), findsOneWidget);
 
-    await tester.tap(find.text('\u56fe\u5e93\u9009\u62e9'));
+    await tester.tap(find.text('\u62cd\u7167'));
     await tester.pump();
 
     expect(
-      find.text('\u6b63\u5728\u5206\u6790\u8bf7\u7a0d\u7b49\u51e0\u79d2'),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining(
-        '\u8bf7\u624b\u5de5\u4fee\u6539\u8bc6\u522b\u9519\u8bef\u7684\u68cb\u5b50',
-      ),
-      findsOneWidget,
-    );
-
-    await tester.pump(const Duration(milliseconds: 800));
-    await tester.pumpAndSettle();
-
-    expect(find.text('\u7f16\u8f91\u5c40\u9762'), findsOneWidget);
-    expect(find.byType(BoardView), findsOneWidget);
-    expect(
       find.text(
-        '\u9009\u4e2d\u68cb\u5b50\u540e,\u70b9\u51fb\u4e0b\u65b9\u68cb\u76d2,\u53ef\u4ee5\u79fb\u9664\u8be5\u68cb\u5b50\u3002',
+        '\u62cd\u7167\u8bc6\u522b\u4f1a\u5728\u4e0b\u4e00\u9636\u6bb5\u63a5\u5165\uff0c\u8bf7\u5148\u4ece\u56fe\u5e93\u9009\u62e9\u622a\u56fe',
       ),
       findsOneWidget,
     );
+    expect(find.text('\u7f16\u8f91\u5c40\u9762'), findsNothing);
   });
 
   testWidgets('opens connection diagnostics from the toolbar menu', (
