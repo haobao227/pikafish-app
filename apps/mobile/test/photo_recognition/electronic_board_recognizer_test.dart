@@ -31,10 +31,110 @@ void main() {
         'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
       );
     });
+
+    test('classifies a moved cannon when its screenshot center is shifted', () {
+      final bytes = _syntheticTencentScreenshot(
+        redAtTop: false,
+        pieceAt: (file, rank) {
+          if (file == 7 && rank == 7) {
+            return null;
+          }
+          if (file == 4 && rank == 7) {
+            return const Piece(PieceColor.red, PieceRole.cannon);
+          }
+          return _startingPieceAt(file, rank);
+        },
+        offsetFor: (file, rank, piece) {
+          if (file == 4 && rank == 7) {
+            return const _Point(20, -10);
+          }
+          return _Point.zero;
+        },
+      );
+
+      final result = const ElectronicBoardRecognizer().recognize(bytes);
+
+      expect(result.unresolvedPieceCount, 0);
+      expect(
+        FenCodec.write(result.position),
+        'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w',
+      );
+    });
+
+    test('does not count nearby move markings as unresolved pieces', () {
+      final bytes = _syntheticTencentScreenshot(
+        redAtTop: false,
+        decorate: (image, grid) {
+          final x = grid.xForFile(4);
+          final y = grid.yForRank(5);
+          img.drawLine(
+            image,
+            x1: x + 10,
+            y1: y - 22,
+            x2: x + 28,
+            y2: y + 18,
+            color: img.ColorRgb8(190, 40, 36),
+            thickness: 8,
+          );
+          img.drawLine(
+            image,
+            x1: x + 15,
+            y1: y - 20,
+            x2: x + 33,
+            y2: y + 16,
+            color: img.ColorRgb8(70, 48, 36),
+            thickness: 4,
+          );
+        },
+      );
+
+      final result = const ElectronicBoardRecognizer().recognize(bytes);
+
+      expect(result.unresolvedPieceCount, 0);
+      expect(
+        FenCodec.write(result.position),
+        'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+      );
+    });
+
+    test('classifies a moved black piece with an off-center glyph', () {
+      final bytes = _syntheticTencentScreenshot(
+        redAtTop: false,
+        pieceAt: (file, rank) {
+          if (file == 0 && rank == 0) {
+            return null;
+          }
+          if (file == 4 && rank == 1) {
+            return const Piece(PieceColor.black, PieceRole.rook);
+          }
+          return _startingPieceAt(file, rank);
+        },
+        glyphOffsetFor: (file, rank, piece) {
+          if (file == 4 && rank == 1) {
+            return const _Point(16, -10);
+          }
+          return _Point.zero;
+        },
+      );
+
+      final result = const ElectronicBoardRecognizer().recognize(bytes);
+
+      expect(result.unresolvedPieceCount, 0);
+      expect(
+        FenCodec.write(result.position),
+        '1nbakabnr/4r4/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+      );
+    });
   });
 }
 
-Uint8List _syntheticTencentScreenshot({required bool redAtTop}) {
+Uint8List _syntheticTencentScreenshot({
+  required bool redAtTop,
+  Piece? Function(int file, int rank)? pieceAt,
+  _Point Function(int file, int rank, Piece piece)? offsetFor,
+  _Point Function(int file, int rank, Piece piece)? glyphOffsetFor,
+  void Function(img.Image image, _SyntheticGrid grid)? decorate,
+}) {
   final image = img.Image(width: 1080, height: 1900);
   img.fill(image, color: img.ColorRgb8(68, 42, 24));
 
@@ -55,6 +155,12 @@ Uint8List _syntheticTencentScreenshot({required bool redAtTop}) {
   final gridTop = boardTop + boardHeight * 0.06;
   final gridWidth = boardWidth * 0.88;
   final gridHeight = boardHeight * 0.88;
+  final grid = _SyntheticGrid(
+    left: gridLeft,
+    top: gridTop,
+    width: gridWidth,
+    height: gridHeight,
+  );
   for (var file = 0; file < 9; file += 1) {
     final x = (gridLeft + gridWidth * file / 8).round();
     img.drawLine(
@@ -82,7 +188,9 @@ Uint8List _syntheticTencentScreenshot({required bool redAtTop}) {
 
   for (var rank = 0; rank < 10; rank += 1) {
     for (var file = 0; file < 9; file += 1) {
-      final piece = _startingPieceAt(file, rank);
+      final piece = pieceAt != null
+          ? pieceAt(file, rank)
+          : _startingPieceAt(file, rank);
       if (piece == null) {
         continue;
       }
@@ -90,9 +198,19 @@ Uint8List _syntheticTencentScreenshot({required bool redAtTop}) {
       final displayRank = redAtTop ? 9 - rank : rank;
       final x = (gridLeft + gridWidth * displayFile / 8).round();
       final y = (gridTop + gridHeight * displayRank / 9).round();
-      _drawSyntheticPiece(image, x: x, y: y, piece: piece);
+      final offset = offsetFor?.call(file, rank, piece) ?? _Point.zero;
+      final glyphOffset =
+          glyphOffsetFor?.call(file, rank, piece) ?? _Point.zero;
+      _drawSyntheticPiece(
+        image,
+        x: x + offset.x,
+        y: y + offset.y,
+        piece: piece,
+        glyphOffset: glyphOffset,
+      );
     }
   }
+  decorate?.call(image, grid);
 
   return Uint8List.fromList(img.encodeJpg(image, quality: 92));
 }
@@ -135,6 +253,7 @@ void _drawSyntheticPiece(
   required int x,
   required int y,
   required Piece piece,
+  _Point glyphOffset = _Point.zero,
 }) {
   const radius = 42;
   final isRed = piece.color == PieceColor.red;
@@ -155,18 +274,20 @@ void _drawSyntheticPiece(
   final stroke = isRed
       ? img.ColorRgb8(178, 43, 40)
       : img.ColorRgb8(224, 225, 216);
-  final left = x - 22;
-  final right = x + 22;
-  final top = y - 22;
-  final bottom = y + 22;
+  final glyphX = x + glyphOffset.x;
+  final glyphY = y + glyphOffset.y;
+  final left = glyphX - 22;
+  final right = glyphX + 22;
+  final top = glyphY - 22;
+  final bottom = glyphY + 22;
   switch (piece.role) {
     case PieceRole.rook:
-      _line(image, x, top, x, bottom, stroke);
+      _line(image, glyphX, top, glyphX, bottom, stroke);
       _line(image, left, top, right, top, stroke);
       _line(image, left, bottom, right, bottom, stroke);
       break;
     case PieceRole.knight:
-      _line(image, left, y, right, y, stroke);
+      _line(image, left, glyphY, right, glyphY, stroke);
       _line(image, right, top, right, bottom, stroke);
       break;
     case PieceRole.bishop:
@@ -174,13 +295,13 @@ void _drawSyntheticPiece(
       _line(image, right, top, left, bottom, stroke);
       break;
     case PieceRole.advisor:
-      _line(image, x, top, x, bottom, stroke);
-      _line(image, left, y, right, y, stroke);
+      _line(image, glyphX, top, glyphX, bottom, stroke);
+      _line(image, left, glyphY, right, glyphY, stroke);
       _line(image, left, top, right, bottom, stroke);
       break;
     case PieceRole.king:
-      _line(image, x, top, x, bottom, stroke);
-      _line(image, left, y, right, y, stroke);
+      _line(image, glyphX, top, glyphX, bottom, stroke);
+      _line(image, left, glyphY, right, glyphY, stroke);
       break;
     case PieceRole.cannon:
       _line(image, left, top, right, top, stroke);
@@ -189,7 +310,7 @@ void _drawSyntheticPiece(
       _line(image, left, bottom, left, top, stroke);
       break;
     case PieceRole.pawn:
-      img.fillCircle(image, x: x, y: y, radius: 14, color: stroke);
+      img.fillCircle(image, x: glyphX, y: glyphY, radius: 14, color: stroke);
       break;
   }
 }
@@ -204,4 +325,31 @@ void _line(img.Image image, int x1, int y1, int x2, int y2, img.Color color) {
     color: color,
     thickness: 7,
   );
+}
+
+class _Point {
+  const _Point(this.x, this.y);
+
+  static const zero = _Point(0, 0);
+
+  final int x;
+  final int y;
+}
+
+class _SyntheticGrid {
+  const _SyntheticGrid({
+    required this.left,
+    required this.top,
+    required this.width,
+    required this.height,
+  });
+
+  final double left;
+  final double top;
+  final double width;
+  final double height;
+
+  int xForFile(int file) => (left + width * file / 8).round();
+
+  int yForRank(int rank) => (top + height * rank / 9).round();
 }
