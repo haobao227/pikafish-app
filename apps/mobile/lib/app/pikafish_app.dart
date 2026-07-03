@@ -939,7 +939,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
     try {
       await Future<void>.delayed(Duration.zero);
-      return const ElectronicBoardRecognizer().recognize(bytes);
+      return await const ElectronicBoardRecognizer().recognize(bytes);
     } finally {
       if (mounted) {
         Navigator.of(context, rootNavigator: true).pop();

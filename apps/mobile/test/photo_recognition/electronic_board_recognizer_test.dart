@@ -10,10 +10,10 @@ import 'package:pikafish_mobile/features/photo_recognition/domain/piece_classifi
 
 void main() {
   group('ElectronicBoardRecognizer', () {
-    test('recognizes a screenshot with black pieces at the top', () {
+    test('recognizes a screenshot with black pieces at the top', () async {
       final bytes = _syntheticTencentScreenshot(redAtTop: false);
 
-      final result = const ElectronicBoardRecognizer().recognize(bytes);
+      final result = await const ElectronicBoardRecognizer().recognize(bytes);
 
       expect(result.detectedPieceCount, 32);
       expect(
@@ -22,48 +22,54 @@ void main() {
       );
     });
 
-    test('normalizes a flipped screenshot with red pieces at the top', () {
-      final bytes = _syntheticTencentScreenshot(redAtTop: true);
+    test(
+      'normalizes a flipped screenshot with red pieces at the top',
+      () async {
+        final bytes = _syntheticTencentScreenshot(redAtTop: true);
 
-      final result = const ElectronicBoardRecognizer().recognize(bytes);
+        final result = await const ElectronicBoardRecognizer().recognize(bytes);
 
-      expect(result.detectedPieceCount, 32);
-      expect(
-        FenCodec.write(result.position),
-        'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
-      );
-    });
+        expect(result.detectedPieceCount, 32);
+        expect(
+          FenCodec.write(result.position),
+          'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
+        );
+      },
+    );
 
-    test('classifies a moved cannon when its screenshot center is shifted', () {
-      final bytes = _syntheticTencentScreenshot(
-        redAtTop: false,
-        pieceAt: (file, rank) {
-          if (file == 7 && rank == 7) {
-            return null;
-          }
-          if (file == 4 && rank == 7) {
-            return const Piece(PieceColor.red, PieceRole.cannon);
-          }
-          return _startingPieceAt(file, rank);
-        },
-        offsetFor: (file, rank, piece) {
-          if (file == 4 && rank == 7) {
-            return const _Point(20, -10);
-          }
-          return _Point.zero;
-        },
-      );
+    test(
+      'classifies a moved cannon when its screenshot center is shifted',
+      () async {
+        final bytes = _syntheticTencentScreenshot(
+          redAtTop: false,
+          pieceAt: (file, rank) {
+            if (file == 7 && rank == 7) {
+              return null;
+            }
+            if (file == 4 && rank == 7) {
+              return const Piece(PieceColor.red, PieceRole.cannon);
+            }
+            return _startingPieceAt(file, rank);
+          },
+          offsetFor: (file, rank, piece) {
+            if (file == 4 && rank == 7) {
+              return const _Point(20, -10);
+            }
+            return _Point.zero;
+          },
+        );
 
-      final result = const ElectronicBoardRecognizer().recognize(bytes);
+        final result = await const ElectronicBoardRecognizer().recognize(bytes);
 
-      expect(result.unresolvedPieceCount, 0);
-      expect(
-        FenCodec.write(result.position),
-        'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w',
-      );
-    });
+        expect(result.unresolvedPieceCount, 0);
+        expect(
+          FenCodec.write(result.position),
+          'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w',
+        );
+      },
+    );
 
-    test('does not count nearby move markings as unresolved pieces', () {
+    test('does not count nearby move markings as unresolved pieces', () async {
       final bytes = _syntheticTencentScreenshot(
         redAtTop: false,
         decorate: (image, grid) {
@@ -90,7 +96,7 @@ void main() {
         },
       );
 
-      final result = const ElectronicBoardRecognizer().recognize(bytes);
+      final result = await const ElectronicBoardRecognizer().recognize(bytes);
 
       expect(result.unresolvedPieceCount, 0);
       expect(
@@ -99,7 +105,7 @@ void main() {
       );
     });
 
-    test('classifies a moved black piece with an off-center glyph', () {
+    test('classifies a moved black piece with an off-center glyph', () async {
       final bytes = _syntheticTencentScreenshot(
         redAtTop: false,
         pieceAt: (file, rank) {
@@ -119,7 +125,7 @@ void main() {
         },
       );
 
-      final result = const ElectronicBoardRecognizer().recognize(bytes);
+      final result = await const ElectronicBoardRecognizer().recognize(bytes);
 
       expect(result.unresolvedPieceCount, 0);
       expect(
@@ -128,7 +134,7 @@ void main() {
       );
     });
 
-    test('uses an injected piece classifier to build the position', () {
+    test('uses an injected piece classifier to build the position', () async {
       final classifier = _FixedPieceClassifier(
         const PhotoPieceClassification(
           pieces: [
@@ -146,7 +152,7 @@ void main() {
       );
       final bytes = _syntheticTencentScreenshot(redAtTop: false);
 
-      final result = ElectronicBoardRecognizer(
+      final result = await ElectronicBoardRecognizer(
         classifier: classifier,
       ).recognize(bytes);
 
@@ -155,6 +161,34 @@ void main() {
       expect(result.unresolvedPieceCount, 3);
       expect(FenCodec.write(result.position), '4k4/9/9/9/9/9/9/9/9/4K4 w');
     });
+
+    test(
+      'passes fixed-size piece patches to the injected async classifier',
+      () async {
+        final classifier = _FixedPieceClassifier(
+          const PhotoPieceClassification(
+            pieces: [
+              RecognizedPhotoPiece(
+                square: BoardSquare(4, 0),
+                piece: Piece(PieceColor.black, PieceRole.king),
+              ),
+            ],
+            unresolvedCount: 0,
+          ),
+        );
+        final bytes = _syntheticTencentScreenshot(redAtTop: false);
+
+        final result = await ElectronicBoardRecognizer(
+          classifier: classifier,
+        ).recognize(bytes);
+
+        final firstPatch = classifier.lastInput!.detectedPieces.first.patch;
+        expect(firstPatch.width, 48);
+        expect(firstPatch.height, 48);
+        expect(firstPatch.rgbBytes.length, 48 * 48 * 3);
+        expect(result.detectedPieceCount, 32);
+      },
+    );
   });
 }
 
@@ -391,7 +425,9 @@ class _FixedPieceClassifier extends PieceClassifier {
   PhotoPieceClassificationInput? lastInput;
 
   @override
-  PhotoPieceClassification classify(PhotoPieceClassificationInput input) {
+  Future<PhotoPieceClassification> classify(
+    PhotoPieceClassificationInput input,
+  ) async {
     lastInput = input;
     return classification;
   }

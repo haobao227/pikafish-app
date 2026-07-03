@@ -5,7 +5,9 @@ class RuleBasedPieceClassifier extends PieceClassifier {
   const RuleBasedPieceClassifier();
 
   @override
-  PhotoPieceClassification classify(PhotoPieceClassificationInput input) {
+  Future<PhotoPieceClassification> classify(
+    PhotoPieceClassificationInput input,
+  ) async {
     final templates = <_TemplateKey, List<PhotoGlyphMask>>{};
     final unresolved = <DetectedPhotoPiece>[];
     final pieces = <RecognizedPhotoPiece>[];

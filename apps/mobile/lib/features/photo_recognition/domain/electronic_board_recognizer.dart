@@ -37,7 +37,7 @@ class ElectronicBoardRecognizer {
 
   final PieceClassifier classifier;
 
-  PhotoRecognitionResult recognize(Uint8List bytes) {
+  Future<PhotoRecognitionResult> recognize(Uint8List bytes) async {
     final image = img.decodeImage(bytes);
     if (image == null) {
       throw const PhotoRecognitionException('无法读取图片');
@@ -51,7 +51,7 @@ class ElectronicBoardRecognizer {
     }
 
     final redAtTop = _isRedDisplayedAtTop(detected);
-    final classification = classifier.classify(
+    final classification = await classifier.classify(
       PhotoPieceClassificationInput(
         detectedPieces: detected,
         redAtTop: redAtTop,
@@ -167,6 +167,7 @@ class ElectronicBoardRecognizer {
               radius,
               sample.color,
             ),
+            patch: _piecePatch(image, sample.centerX, sample.centerY, radius),
           ),
         );
       }
@@ -330,6 +331,42 @@ class ElectronicBoardRecognizer {
       }
     }
     return PhotoGlyphMask(bits, _normalizeGlyphBits(bits, size));
+  }
+
+  PhotoPiecePatch _piecePatch(
+    img.Image image,
+    int centerX,
+    int centerY,
+    int radius,
+  ) {
+    const outputSize = PhotoPiecePatch.inputSize;
+    final bytes = Uint8List(outputSize * outputSize * 3);
+    final sampleRadius = radius * 1.08;
+    var byteIndex = 0;
+    for (var py = 0; py < outputSize; py += 1) {
+      for (var px = 0; px < outputSize; px += 1) {
+        final sourceX =
+            (centerX + ((px + 0.5) / outputSize - 0.5) * sampleRadius * 2)
+                .round()
+                .clamp(0, image.width - 1)
+                .toInt();
+        final sourceY =
+            (centerY + ((py + 0.5) / outputSize - 0.5) * sampleRadius * 2)
+                .round()
+                .clamp(0, image.height - 1)
+                .toInt();
+        final pixel = image.getPixel(sourceX, sourceY);
+        bytes[byteIndex] = pixel.r.toInt().clamp(0, 255).toInt();
+        bytes[byteIndex + 1] = pixel.g.toInt().clamp(0, 255).toInt();
+        bytes[byteIndex + 2] = pixel.b.toInt().clamp(0, 255).toInt();
+        byteIndex += 3;
+      }
+    }
+    return PhotoPiecePatch(
+      width: outputSize,
+      height: outputSize,
+      rgbBytes: bytes,
+    );
   }
 
   bool _isRedDisplayedAtTop(List<DetectedPhotoPiece> pieces) {

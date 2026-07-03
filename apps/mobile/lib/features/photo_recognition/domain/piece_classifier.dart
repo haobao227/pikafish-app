@@ -1,10 +1,14 @@
+import 'dart:typed_data';
+
 import '../../board/domain/piece.dart';
 import '../../board/domain/square.dart';
 
 abstract class PieceClassifier {
   const PieceClassifier();
 
-  PhotoPieceClassification classify(PhotoPieceClassificationInput input);
+  Future<PhotoPieceClassification> classify(
+    PhotoPieceClassificationInput input,
+  );
 }
 
 class PhotoPieceClassificationInput {
@@ -41,6 +45,7 @@ class DetectedPhotoPiece {
     required this.color,
     required this.isNearMiss,
     required this.glyph,
+    required this.patch,
   });
 
   final int displayFile;
@@ -48,6 +53,7 @@ class DetectedPhotoPiece {
   final PieceColor color;
   final bool isNearMiss;
   final PhotoGlyphMask glyph;
+  final PhotoPiecePatch patch;
 
   BoardSquare logicalSquare({required bool redAtTop}) {
     if (!redAtTop) {
@@ -57,6 +63,38 @@ class DetectedPhotoPiece {
       BoardSquare.fileCount - 1 - displayFile,
       BoardSquare.rankCount - 1 - displayRank,
     );
+  }
+}
+
+class PhotoPiecePatch {
+  const PhotoPiecePatch({
+    required this.width,
+    required this.height,
+    required this.rgbBytes,
+  });
+
+  static const inputSize = 48;
+
+  final int width;
+  final int height;
+  final Uint8List rgbBytes;
+
+  List<List<List<List<double>>>> toModelInput() {
+    final rows = <List<List<double>>>[];
+    var byteIndex = 0;
+    for (var y = 0; y < height; y += 1) {
+      final row = <List<double>>[];
+      for (var x = 0; x < width; x += 1) {
+        row.add([
+          rgbBytes[byteIndex] / 255.0,
+          rgbBytes[byteIndex + 1] / 255.0,
+          rgbBytes[byteIndex + 2] / 255.0,
+        ]);
+        byteIndex += 3;
+      }
+      rows.add(row);
+    }
+    return [rows];
   }
 }
 
