@@ -48,6 +48,7 @@ import '../features/game_record/presentation/online_record_subscription_dialog.d
 import '../features/opening_book/data/cloud_opening_book_repository.dart';
 import '../features/opening_book/presentation/opening_book_settings_screen.dart';
 import '../features/photo_recognition/domain/electronic_board_recognizer.dart';
+import '../features/photo_recognition/domain/photo_recognition_classifier_factory.dart';
 import '../features/settings/application/settings_controller.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/presentation/analysis_settings_screen.dart';
@@ -939,7 +940,10 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
     try {
       await Future<void>.delayed(Duration.zero);
-      return await const ElectronicBoardRecognizer().recognize(bytes);
+      final classifier = PhotoRecognitionClassifierFactory.build();
+      return await ElectronicBoardRecognizer(
+        classifier: classifier,
+      ).recognize(bytes);
     } finally {
       if (mounted) {
         Navigator.of(context, rootNavigator: true).pop();

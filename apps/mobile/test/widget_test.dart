@@ -627,6 +627,26 @@ void main() {
     expect(find.text('\u7f16\u8f91\u5c40\u9762'), findsNothing);
   });
 
+  testWidgets(
+    'photo recognition keeps gallery flow available without model runner',
+    (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 900));
+      addTearDown(() async {
+        await tester.binding.setSurfaceSize(null);
+      });
+
+      await tester.pumpWidget(const PikafishApp());
+
+      await tester.tap(find.byTooltip('\u8bbe\u7f6e'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('\u62cd\u7167\u8bc6\u522b'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('\u56fe\u5e93\u9009\u62e9'), findsOneWidget);
+      expect(find.text('\u62cd\u7167'), findsOneWidget);
+    },
+  );
+
   testWidgets('opens connection diagnostics from the toolbar menu', (
     WidgetTester tester,
   ) async {
