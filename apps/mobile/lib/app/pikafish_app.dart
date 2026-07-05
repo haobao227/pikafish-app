@@ -47,6 +47,7 @@ import '../features/game_record/presentation/game_record_library_screen.dart';
 import '../features/game_record/presentation/online_record_subscription_dialog.dart';
 import '../features/opening_book/data/cloud_opening_book_repository.dart';
 import '../features/opening_book/presentation/opening_book_settings_screen.dart';
+import '../features/photo_recognition/data/tflite_piece_model_runner.dart';
 import '../features/photo_recognition/domain/electronic_board_recognizer.dart';
 import '../features/photo_recognition/domain/photo_recognition_classifier_factory.dart';
 import '../features/settings/application/settings_controller.dart';
@@ -90,7 +91,7 @@ class PikafishApp extends StatelessWidget {
     this.enableStartupUpdateCheck = false,
     this.serverUrl = const String.fromEnvironment(
       'PIKAFISH_SERVER_URL',
-      defaultValue: 'ws://10.0.2.2:8787',
+      defaultValue: defaultServerUrl,
     ),
     this.accessKey = const String.fromEnvironment(
       'PIKAFISH_ACCESS_KEY',
@@ -133,7 +134,7 @@ class PikafishApp extends StatelessWidget {
     );
 
     return MaterialApp(
-      title: '\u5c0f\u9c7c\u8c61\u68cb',
+      title: '\u5f08\u8c61',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0EA5A4)),
         useMaterial3: true,
@@ -406,6 +407,7 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
           hideScore: _settings.hideScore,
           hideThinkingDetails: _settings.hideThinkingDetails,
           maxThinkingMoveCount: _settings.maxThinkingMoveCount,
+          scorePerspective: scorePerspectiveForBoardFlipped(_boardFlipped),
           openingBookSettings: _settings.openingBookSettings,
           openingBookRepository: widget.openingBookRepository,
           onOpeningBookPreviewMoveChanged: _setOpeningBookPreviewMove,
@@ -667,6 +669,9 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
     setState(() {
       _boardFlipped = !_boardFlipped;
     });
+    if (_analysisController.state.enabled) {
+      _analysisController.updatePosition(FenCodec.write(_position));
+    }
   }
 
   void _toggleRecordPlayback() {
@@ -940,10 +945,22 @@ class _AnalysisHomeState extends State<_AnalysisHome> {
 
     try {
       await Future<void>.delayed(Duration.zero);
-      final classifier = PhotoRecognitionClassifierFactory.build();
-      return await ElectronicBoardRecognizer(
-        classifier: classifier,
-      ).recognize(bytes);
+      TflitePieceModelRunner? modelRunner;
+      try {
+        modelRunner = await TflitePieceModelRunner.load();
+      } on Object {
+        modelRunner = null;
+      }
+      try {
+        final classifier = PhotoRecognitionClassifierFactory.build(
+          modelRunner: modelRunner,
+        );
+        return await ElectronicBoardRecognizer(
+          classifier: classifier,
+        ).recognize(bytes);
+      } finally {
+        modelRunner?.close();
+      }
     } finally {
       if (mounted) {
         Navigator.of(context, rootNavigator: true).pop();

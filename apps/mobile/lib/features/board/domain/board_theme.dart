@@ -42,6 +42,16 @@ const chessBoardThemeLayout = BoardThemeLayout(
   pieceDiameter: 50,
 );
 
+const trialBoardThemeLayout = BoardThemeLayout(
+  sourceWidth: 864,
+  sourceHeight: 960,
+  originX: 48,
+  originY: 48,
+  cellWidth: 96,
+  cellHeight: 96,
+  pieceDiameter: 96,
+);
+
 const coordinateCroppedBackgroundCrop = BoardThemeBackgroundCrop(
   top: 28,
   bottom: 28,
@@ -51,6 +61,19 @@ const availableBoardThemes = [
   BoardTheme(id: 'wood2', menuLabel: '01_wood2', layout: wood2BoardThemeLayout),
   BoardTheme(id: 'default', menuLabel: '02_default'),
   BoardTheme(id: 'chess', menuLabel: '03_chess', layout: chessBoardThemeLayout),
+  BoardTheme(
+    id: 'trial',
+    menuLabel: '04_trial',
+    layout: trialBoardThemeLayout,
+    boardAssetFileName: 'board.jpg',
+  ),
+  BoardTheme(
+    id: 'wood',
+    menuLabel: '05_wood',
+    pieceScale: 0.88,
+    layout: trialBoardThemeLayout,
+    boardAssetFileName: 'board.jpg',
+  ),
 ];
 
 class BoardThemeLayout {
@@ -100,6 +123,7 @@ class BoardTheme {
     this.backgroundSourceWidth,
     this.backgroundSourceHeight,
     this.backgroundCrop = const BoardThemeBackgroundCrop(),
+    this.boardAssetFileName = 'board.png',
   });
 
   final String id;
@@ -109,6 +133,7 @@ class BoardTheme {
   final double? backgroundSourceWidth;
   final double? backgroundSourceHeight;
   final BoardThemeBackgroundCrop backgroundCrop;
+  final String boardAssetFileName;
 
   double get assetSourceWidth => backgroundSourceWidth ?? layout.sourceWidth;
 
@@ -125,7 +150,8 @@ BoardTheme boardThemeById(String id) {
 }
 
 String boardAssetPath(String themeId) {
-  return 'assets/themes/${_safeThemeId(themeId)}/board/board.png';
+  final theme = boardThemeById(themeId);
+  return 'assets/themes/${theme.id}/board/${theme.boardAssetFileName}';
 }
 
 String pieceAssetPath(String themeId, Piece piece) {
@@ -143,11 +169,11 @@ String pieceAssetPath(String themeId, Piece piece) {
 }
 
 String selectionMaskAssetPath(String themeId) {
-  return 'assets/themes/${_safeThemeId(themeId)}/pieces/mask.png';
+  return 'assets/themes/${_markerThemeId(themeId)}/pieces/mask.png';
 }
 
 String lastMoveMaskAssetPath(String themeId) {
-  return 'assets/themes/${_safeThemeId(themeId)}/pieces/mask2.png';
+  return 'assets/themes/${_markerThemeId(themeId)}/pieces/mask2.png';
 }
 
 String normalizeBoardThemeId(String? themeId) {
@@ -169,4 +195,11 @@ String _safeThemeId(String themeId) {
     }
   }
   return defaultBoardThemeId;
+}
+
+String _markerThemeId(String themeId) {
+  final safeThemeId = _safeThemeId(themeId);
+  return safeThemeId == 'trial' || safeThemeId == 'wood'
+      ? defaultBoardThemeId
+      : safeThemeId;
 }

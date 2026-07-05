@@ -31,25 +31,23 @@ class _EngineSettingsScreenState extends State<EngineSettingsScreen> {
   late var _analysisSource = widget.initialSettings.analysisSource;
   late var _localThreads = _selectedValue(
     widget.initialSettings.engineThreads,
-    [1, 2, 4],
-    1,
+    localEngineThreadOptions,
+    localEngineThreadOptions.first,
   );
-  late var _localHashMb = _selectedValue(widget.initialSettings.engineHashMb, [
-    16,
-    32,
-    64,
-    128,
-    256,
-  ], 64);
+  late var _localHashMb = _selectedValue(
+    widget.initialSettings.engineHashMb,
+    localEngineHashMbOptions,
+    localEngineHashMbOptions.first,
+  );
   late var _localMoveTimeSeconds = _selectedValue(
     widget.initialSettings.localMoveTimeSeconds,
-    [0, 2, 5, 10],
-    2,
+    localEngineMoveTimeSecondsOptions,
+    localEngineMoveTimeSecondsOptions.first,
   );
   late var _localMaxDepth = _selectedValue(
     widget.initialSettings.localMaxDepth,
-    [0, 12, 16, 20, 24],
-    16,
+    localEngineMaxDepthOptions,
+    localEngineMaxDepthOptions.first,
   );
   late var _localPonder = widget.initialSettings.localPonder;
   late var _difficultyType =

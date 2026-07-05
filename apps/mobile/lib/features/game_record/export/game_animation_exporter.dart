@@ -125,9 +125,9 @@ class GameAnimationGifRenderer {
 
     final theme = boardThemeById(boardThemeId);
     final assetBundle = _assetBundle ?? rootBundle;
-    final boardImage = await _loadPng(assetBundle, boardAssetPath(theme.id));
+    final boardImage = await _loadImage(assetBundle, boardAssetPath(theme.id));
     final pieces = <String, img.Image>{};
-    final markerImage = await _loadPng(
+    final markerImage = await _loadImage(
       assetBundle,
       lastMoveMaskAssetPath(theme.id),
     );
@@ -239,7 +239,7 @@ class GameAnimationGifRenderer {
     if (cached != null) {
       return cached;
     }
-    final decoded = await _loadPng(
+    final decoded = await _loadImage(
       assetBundle,
       pieceAssetPath(boardThemeId, piece),
     );
@@ -270,9 +270,9 @@ class GameAnimationGifRenderer {
     );
   }
 
-  Future<img.Image> _loadPng(AssetBundle assetBundle, String path) async {
+  Future<img.Image> _loadImage(AssetBundle assetBundle, String path) async {
     final data = await assetBundle.load(path);
-    final decoded = img.decodePng(data.buffer.asUint8List());
+    final decoded = img.decodeImage(data.buffer.asUint8List());
     if (decoded == null) {
       throw GameAnimationExportException('无法读取动图素材：$path');
     }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../domain/analysis_score.dart';
 import '../domain/analysis_state.dart';
 import 'analysis_view_common.dart';
 
@@ -9,16 +10,18 @@ class AnalysisStatusBar extends StatelessWidget {
     required this.state,
     this.compact = false,
     this.hideScore = false,
+    this.scorePerspective = AnalysisScorePerspective.red,
   });
 
   final AnalysisState state;
   final bool compact;
   final bool hideScore;
+  final AnalysisScorePerspective scorePerspective;
 
   @override
   Widget build(BuildContext context) {
     if (compact) {
-      final metricColor = _scoreColor(state);
+      final metricColor = _scoreColor(state, scorePerspective);
 
       return SizedBox(
         height: 24,
@@ -35,7 +38,7 @@ class AnalysisStatusBar extends StatelessWidget {
               if (!hideScore)
                 _InlineMetric(
                   label: '\u5206\u6570',
-                  value: _scoreLabel(state),
+                  value: _scoreLabel(state, scorePerspective),
                   valueColor: metricColor,
                 ),
               _InlineMetric(
@@ -74,26 +77,46 @@ class AnalysisStatusBar extends StatelessWidget {
 
   static String _formatInt(int? value) => value == null ? '--' : '$value';
 
-  static String _scoreLabel(AnalysisState state) {
+  static String _scoreLabel(
+    AnalysisState state,
+    AnalysisScorePerspective perspective,
+  ) {
     if (state.terminalScoreCp case final terminalScoreCp?) {
-      return formatScoreCp(terminalScoreCp);
+      return formatAnalysisScore(
+        scoreCp: terminalScoreCp,
+        perspective: perspective,
+      );
     }
     if (state.lines.isEmpty) {
       return '--';
     }
     final bestLine = state.lines.first;
-    return formatAnalysisScore(scoreCp: bestLine.scoreCp, mate: bestLine.mate);
+    return formatAnalysisScore(
+      scoreCp: bestLine.scoreCp,
+      mate: bestLine.mate,
+      perspective: perspective,
+    );
   }
 
-  static Color _scoreColor(AnalysisState state) {
+  static Color _scoreColor(
+    AnalysisState state,
+    AnalysisScorePerspective perspective,
+  ) {
     if (state.terminalScoreCp case final terminalScoreCp?) {
-      return analysisScoreColor(scoreCp: terminalScoreCp);
+      return analysisScoreColor(
+        scoreCp: terminalScoreCp,
+        perspective: perspective,
+      );
     }
     if (state.lines.isEmpty) {
       return analysisMetricBlue;
     }
     final bestLine = state.lines.first;
-    return analysisScoreColor(scoreCp: bestLine.scoreCp, mate: bestLine.mate);
+    return analysisScoreColor(
+      scoreCp: bestLine.scoreCp,
+      mate: bestLine.mate,
+      perspective: perspective,
+    );
   }
 
   static String _connectionLabel(AnalysisConnectionState connection) {

@@ -39,7 +39,7 @@ void main() {
 
     expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
-      '\u5c0f\u9c7c\u8c61\u68cb',
+      '\u5f08\u8c61',
     );
     expect(find.byTooltip('\u8bbe\u7f6e'), findsOneWidget);
     expect(find.byTooltip('\u65b0\u5efa\u5c40\u9762'), findsOneWidget);
@@ -679,8 +679,8 @@ void main() {
 
     expect(find.text('01_wood2'), findsOneWidget);
     expect(find.text('02_default'), findsOneWidget);
-    expect(find.text('02_trial'), findsNothing);
-    expect(find.text('03_wood'), findsNothing);
+    expect(find.text('04_trial'), findsOneWidget);
+    expect(find.text('05_wood'), findsOneWidget);
 
     await tester.tap(find.text('02_default'));
     await tester.pumpAndSettle();
@@ -1103,6 +1103,79 @@ void main() {
     expect(_currentBoard(tester).position.sideToMove, beforeFenSide);
   });
 
+  testWidgets('flipping board refreshes active analysis for bottom side view', (
+    WidgetTester tester,
+  ) async {
+    final client = _FakeAnalysisClient();
+    addTearDown(client.close);
+
+    await tester.pumpWidget(PikafishApp(analysisClient: client));
+
+    await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
+    await tester.pump();
+    client.emit(
+      AnalysisUpdate(
+        fen: pikafishStartingFen,
+        maxDepth: 24,
+        elapsedMs: 5300,
+        nps: 3932000,
+        lines: [
+          AnalysisLineDto(
+            multipv: 1,
+            depth: 24,
+            scoreCp: 324,
+            pv: ['h2e2'],
+            pvCn: ['\u70ae\u4e8c\u5e73\u4e94'],
+            arrows: [],
+            raw: 'info depth 24 multipv 1 score cp 324 pv h2e2',
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.textContaining('\u5206\u6570: 324  \u5927\u4f18'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('\u6362\u4f4d\u7f6e'));
+    await tester.pump();
+
+    expect(_currentBoard(tester).flipped, isTrue);
+    expect(client.commands.last, {
+      'type': 'update_position',
+      'fen': pikafishStartingFen,
+    });
+    expect(find.text('\u6682\u65e0\u5206\u6790'), findsOneWidget);
+
+    client.emit(
+      AnalysisUpdate(
+        fen: pikafishStartingFen,
+        maxDepth: 24,
+        elapsedMs: 5400,
+        nps: 3932000,
+        lines: [
+          AnalysisLineDto(
+            multipv: 1,
+            depth: 24,
+            scoreCp: 324,
+            pv: ['h2e2'],
+            pvCn: ['\u70ae\u4e8c\u5e73\u4e94'],
+            arrows: [],
+            raw: 'info depth 24 multipv 1 score cp 324 pv h2e2',
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.textContaining('\u5206\u6570: -324  \u5927\u52a3'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('engine red starts analysis and auto plays best move', (
     WidgetTester tester,
   ) async {
@@ -1518,7 +1591,7 @@ void main() {
     expect(localClient.commands.single['type'], 'start_analysis');
   });
 
-  testWidgets('changes candidate mode to single best move before analysis', (
+  testWidgets('registration keeps online analysis in multi candidate mode', (
     WidgetTester tester,
   ) async {
     final client = _FakeAnalysisClient();
@@ -1536,8 +1609,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('\u8054\u7f51\u6ce8\u518c'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('\u5355\u4e00\u6700\u4f73\u62db'));
-    await tester.pump();
+    expect(find.byKey(const ValueKey('settings_threads')), findsNothing);
+    expect(find.byKey(const ValueKey('settings_hash_mb')), findsNothing);
     await tester.tap(find.text('\u4fdd\u5b58'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('\u5f00\u59cb\u5206\u6790'));
@@ -1546,11 +1619,11 @@ void main() {
     expect(client.commands.single, {
       'type': 'start_analysis',
       'fen': 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w',
-      'multipv': 1,
+      'multipv': 3,
     });
   });
 
-  testWidgets('saves server connection and engine parameters from settings', (
+  testWidgets('saves server connection from registration settings', (
     WidgetTester tester,
   ) async {
     final client = _FakeAnalysisClient();
@@ -1576,11 +1649,8 @@ void main() {
       find.byKey(const ValueKey('settings_access_key')),
       'server-key',
     );
-    await tester.enterText(find.byKey(const ValueKey('settings_threads')), '2');
-    await tester.enterText(
-      find.byKey(const ValueKey('settings_hash_mb')),
-      '128',
-    );
+    expect(find.byKey(const ValueKey('settings_threads')), findsNothing);
+    expect(find.byKey(const ValueKey('settings_hash_mb')), findsNothing);
     await tester.tap(find.text('\u4fdd\u5b58'));
     await tester.pumpAndSettle();
 

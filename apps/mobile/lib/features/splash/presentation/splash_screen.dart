@@ -54,7 +54,7 @@ class _SplashScreenState extends State<SplashScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '小鱼象棋',
+                '弈象',
                 style: TextStyle(
                   color: Color(0xFF8F0F16),
                   fontSize: 36,

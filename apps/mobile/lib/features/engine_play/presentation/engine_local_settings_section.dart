@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../common/presentation/app_ui.dart';
+import '../../settings/domain/app_settings.dart';
 
 class EngineLocalSettingsSection extends StatelessWidget {
   const EngineLocalSettingsSection({
@@ -76,11 +77,7 @@ class EngineLocalSettingsSection extends StatelessWidget {
           title: '线程数',
           settingKey: 'local_engine_threads',
           selectedValue: threads,
-          options: const [
-            _IntOption(1, '1'),
-            _IntOption(2, '2'),
-            _IntOption(4, '4'),
-          ],
+          options: _intOptions(localEngineThreadOptions),
           onSelected: onThreadsChanged,
         ),
         const SizedBox(height: 18),
@@ -88,13 +85,10 @@ class EngineLocalSettingsSection extends StatelessWidget {
           title: 'Hash',
           settingKey: 'local_engine_hash_mb',
           selectedValue: hashMb,
-          options: const [
-            _IntOption(16, '16 MB'),
-            _IntOption(32, '32 MB'),
-            _IntOption(64, '64 MB'),
-            _IntOption(128, '128 MB'),
-            _IntOption(256, '256 MB'),
-          ],
+          options: _intOptions(
+            localEngineHashMbOptions,
+            labelBuilder: (value) => '$value MB',
+          ),
           onSelected: onHashMbChanged,
         ),
         const SizedBox(height: 18),
@@ -102,12 +96,10 @@ class EngineLocalSettingsSection extends StatelessWidget {
           title: '单次分析时间',
           settingKey: 'local_engine_move_time_seconds',
           selectedValue: moveTimeSeconds,
-          options: const [
-            _IntOption(2, '2秒'),
-            _IntOption(5, '5秒'),
-            _IntOption(10, '10秒'),
-            _IntOption(0, '持续'),
-          ],
+          options: _intOptions(
+            localEngineMoveTimeSecondsOptions,
+            labelBuilder: (value) => value == 0 ? '持续' : '$value秒',
+          ),
           onSelected: onMoveTimeSecondsChanged,
         ),
         const SizedBox(height: 18),
@@ -115,13 +107,10 @@ class EngineLocalSettingsSection extends StatelessWidget {
           title: '最大深度',
           settingKey: 'local_engine_max_depth',
           selectedValue: maxDepth,
-          options: const [
-            _IntOption(12, '12'),
-            _IntOption(16, '16'),
-            _IntOption(20, '20'),
-            _IntOption(24, '24'),
-            _IntOption(0, '不限制'),
-          ],
+          options: _intOptions(
+            localEngineMaxDepthOptions,
+            labelBuilder: (value) => value == 0 ? '不限制' : '$value',
+          ),
           onSelected: onMaxDepthChanged,
         ),
         const SizedBox(height: 18),
@@ -188,4 +177,14 @@ class _IntOption {
 
   final int value;
   final String label;
+}
+
+List<_IntOption> _intOptions(
+  List<int> values, {
+  String Function(int value)? labelBuilder,
+}) {
+  return [
+    for (final value in values)
+      _IntOption(value, labelBuilder?.call(value) ?? '$value'),
+  ];
 }

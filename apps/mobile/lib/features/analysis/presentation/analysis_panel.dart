@@ -4,6 +4,7 @@ import '../../game_record/application/game_record_state.dart';
 import '../../game_record/presentation/game_record_navigation_view.dart';
 import '../../opening_book/data/cloud_opening_book_repository.dart';
 import '../../opening_book/domain/opening_book_settings.dart';
+import '../domain/analysis_score.dart';
 import '../domain/analysis_state.dart';
 import 'analysis_error_banner.dart';
 import 'analysis_status_bar.dart';
@@ -31,6 +32,7 @@ class AnalysisPanel extends StatefulWidget {
     this.hideScore = false,
     this.hideThinkingDetails = false,
     this.maxThinkingMoveCount = 8,
+    this.scorePerspective = AnalysisScorePerspective.red,
     this.openingBookSettings = const OpeningBookSettings.defaults(),
     this.openingBookRepository,
     this.onOpeningBookPreviewMoveChanged,
@@ -52,6 +54,7 @@ class AnalysisPanel extends StatefulWidget {
   final bool hideScore;
   final bool hideThinkingDetails;
   final int maxThinkingMoveCount;
+  final AnalysisScorePerspective scorePerspective;
   final OpeningBookSettings openingBookSettings;
   final CloudOpeningBookRepository? openingBookRepository;
   final ValueChanged<String?>? onOpeningBookPreviewMoveChanged;
@@ -87,6 +90,7 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
               state: state,
               compact: compact,
               hideScore: widget.hideScore,
+              scorePerspective: widget.scorePerspective,
             ),
             SizedBox(height: gap),
             if (state.errorText case final errorText?) ...[
@@ -116,6 +120,7 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
         hideScore: widget.hideScore,
         hideThinkingDetails: widget.hideThinkingDetails,
         maxThinkingMoveCount: widget.maxThinkingMoveCount,
+        scorePerspective: widget.scorePerspective,
       ),
       _AnalysisPanelTab.book => OpeningBookView(
         state: state,
@@ -134,7 +139,10 @@ class _AnalysisPanelState extends State<AnalysisPanel> {
   Widget _buildNavigationView() {
     final recordState = widget.recordState;
     if (recordState == null) {
-      return NavigationView(state: state);
+      return NavigationView(
+        state: state,
+        scorePerspective: widget.scorePerspective,
+      );
     }
     return GameRecordNavigationView(
       tree: recordState.tree,

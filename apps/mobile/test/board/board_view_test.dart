@@ -14,15 +14,56 @@ void main() {
     test('visible themes use calibrated visual piece scales', () {
       expect(boardThemeById('wood2').pieceScale, 1.0);
       expect(boardThemeById('default').pieceScale, 1.0);
+      expect(boardThemeById('trial').pieceScale, 1.0);
+      expect(boardThemeById('wood').pieceScale, closeTo(0.88, 0.001));
       expect(boardThemeById(defaultBoardThemeId).pieceScale, 1.0);
     });
 
     test('hidden or unknown themes fall back to the default theme', () {
-      expect(boardThemeById('trial').id, 'wood2');
-      expect(boardThemeById('wood').id, 'wood2');
       expect(boardThemeById('ink').id, 'wood2');
-      expect(boardAssetPath('trial'), 'assets/themes/wood2/board/board.png');
-      expect(boardAssetPath('wood'), 'assets/themes/wood2/board/board.png');
+      expect(boardAssetPath('ink'), 'assets/themes/wood2/board/board.png');
+    });
+
+    test('trial theme uses original jpeg board asset', () {
+      expect(boardThemeById('trial').id, 'trial');
+      expect(boardAssetPath('trial'), 'assets/themes/trial/board/board.jpg');
+      expect(boardThemeById('trial').layout.sourceWidth, 864);
+      expect(boardThemeById('trial').layout.sourceHeight, 960);
+    });
+
+    test('wood theme uses refreshed original app assets', () {
+      expect(boardThemeById('wood').id, 'wood');
+      expect(boardAssetPath('wood'), 'assets/themes/wood/board/board.jpg');
+      expect(boardThemeById('wood').layout.sourceWidth, 864);
+      expect(boardThemeById('wood').layout.sourceHeight, 960);
+      expect(boardThemeById('wood').layout.originX, 48);
+      expect(boardThemeById('wood').layout.originY, 48);
+      expect(boardThemeById('wood').layout.cellWidth, 96);
+      expect(boardThemeById('wood').layout.cellHeight, 96);
+      expect(boardThemeById('wood').layout.pieceDiameter, 96);
+      expect(boardThemeById('wood').pieceScale, closeTo(0.88, 0.001));
+    });
+
+    test('trial theme reuses default marker mask assets', () {
+      expect(
+        selectionMaskAssetPath('trial'),
+        'assets/themes/wood2/pieces/mask.png',
+      );
+      expect(
+        lastMoveMaskAssetPath('trial'),
+        'assets/themes/wood2/pieces/mask2.png',
+      );
+    });
+
+    test('wood theme reuses default marker mask assets', () {
+      expect(
+        selectionMaskAssetPath('wood'),
+        'assets/themes/wood2/pieces/mask.png',
+      );
+      expect(
+        lastMoveMaskAssetPath('wood'),
+        'assets/themes/wood2/pieces/mask2.png',
+      );
     });
 
     testWidgets(

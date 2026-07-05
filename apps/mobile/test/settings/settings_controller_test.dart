@@ -18,8 +18,8 @@ void main() {
           serverUrl: 'ws://server:8787',
           accessKey: 'stored',
           multipv: 2,
-          engineThreads: 3,
-          engineHashMb: 192,
+          engineThreads: 6,
+          engineHashMb: 256,
           analysisSource: AnalysisSource.local,
           localMoveTimeSeconds: 5,
           localMaxDepth: 20,
@@ -34,8 +34,8 @@ void main() {
       expect(controller.settings.serverUrl, 'ws://server:8787');
       expect(controller.settings.accessKey, 'stored');
       expect(controller.settings.multipv, 2);
-      expect(controller.settings.engineThreads, 3);
-      expect(controller.settings.engineHashMb, 192);
+      expect(controller.settings.engineThreads, 6);
+      expect(controller.settings.engineHashMb, 256);
       expect(controller.settings.analysisSource, AnalysisSource.local);
       expect(controller.settings.localMoveTimeSeconds, 5);
       expect(controller.settings.localMaxDepth, 20);
@@ -58,8 +58,8 @@ void main() {
         engineThreads: 2,
         engineHashMb: 128,
         analysisSource: AnalysisSource.local,
-        localMoveTimeSeconds: 1,
-        localMaxDepth: 12,
+        localMoveTimeSeconds: 5,
+        localMaxDepth: 16,
         localPonder: true,
       );
 
@@ -70,8 +70,8 @@ void main() {
       expect(store.loadSettings().engineThreads, 2);
       expect(store.loadSettings().engineHashMb, 128);
       expect(store.loadSettings().analysisSource, AnalysisSource.local);
-      expect(store.loadSettings().localMoveTimeSeconds, 1);
-      expect(store.loadSettings().localMaxDepth, 12);
+      expect(store.loadSettings().localMoveTimeSeconds, 5);
+      expect(store.loadSettings().localMaxDepth, 16);
       expect(store.loadSettings().localPonder, isTrue);
       expect(notifications, 1);
     });

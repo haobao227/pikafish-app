@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../domain/analysis_score.dart';
+import '../domain/analysis_score_judgement.dart';
 import '../domain/move_line.dart';
 import 'analysis_view_common.dart';
 
@@ -13,6 +15,7 @@ class MoveLineTile extends StatelessWidget {
     this.hideScore = false,
     this.hideThinkingDetails = false,
     this.maxMoveCount = 8,
+    this.scorePerspective = AnalysisScorePerspective.red,
   });
 
   final int index;
@@ -22,6 +25,7 @@ class MoveLineTile extends StatelessWidget {
   final bool hideScore;
   final bool hideThinkingDetails;
   final int maxMoveCount;
+  final AnalysisScorePerspective scorePerspective;
 
   @override
   Widget build(BuildContext context) {
@@ -41,11 +45,16 @@ class MoveLineTile extends StatelessWidget {
               elapsedMs: elapsedMs,
               nps: nps,
               hideScore: hideScore,
+              scorePerspective: scorePerspective,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleSmall?.copyWith(
-              color: analysisScoreColor(scoreCp: line.scoreCp, mate: line.mate),
+              color: analysisScoreColor(
+                scoreCp: line.scoreCp,
+                mate: line.mate,
+                perspective: scorePerspective,
+              ),
               fontWeight: FontWeight.w800,
               height: 1.15,
             ),
@@ -88,16 +97,37 @@ class MoveLineTile extends StatelessWidget {
     int? elapsedMs,
     int? nps,
     bool hideScore = false,
+    AnalysisScorePerspective scorePerspective = AnalysisScorePerspective.red,
   }) {
-    final scorePart = hideScore ? '' : '\u5206\u6570: ${_scoreLabel(line)}  ';
+    final scorePart = hideScore ? '' : _scorePart(line, scorePerspective);
     return '\u6df1\u5ea6: ${line.depth}  '
         '$scorePart'
         '${formatSecondsCn(elapsedMs)}  '
         'nps: ${formatNps(nps)}';
   }
 
-  static String _scoreLabel(MoveLine line) {
-    return formatAnalysisScore(scoreCp: line.scoreCp, mate: line.mate);
+  static String _scoreLabel(
+    MoveLine line,
+    AnalysisScorePerspective scorePerspective,
+  ) {
+    return formatAnalysisScore(
+      scoreCp: line.scoreCp,
+      mate: line.mate,
+      perspective: scorePerspective,
+    );
+  }
+
+  static String _scorePart(
+    MoveLine line,
+    AnalysisScorePerspective scorePerspective,
+  ) {
+    final judgement = analysisScoreJudgementLabel(
+      scoreCp: line.scoreCp,
+      mate: line.mate,
+      perspective: scorePerspective,
+    );
+    final judgementPart = judgement == null ? '' : '  $judgement';
+    return '\u5206\u6570: ${_scoreLabel(line, scorePerspective)}$judgementPart  ';
   }
 
   static List<String> _moveItems(MoveLine line, int maxMoveCount) {

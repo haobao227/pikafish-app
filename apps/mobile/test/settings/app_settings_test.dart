@@ -11,6 +11,8 @@ void main() {
         '01_wood2',
         '02_default',
         '03_chess',
+        '04_trial',
+        '05_wood',
       ]);
     });
 
@@ -20,10 +22,10 @@ void main() {
       expect(settings.serverUrl, 'ws://10.0.2.2:8787');
       expect(settings.accessKey, isEmpty);
       expect(settings.multipv, 3);
-      expect(settings.engineThreads, 1);
+      expect(settings.engineThreads, 4);
       expect(settings.engineHashMb, 64);
       expect(settings.analysisSource, AnalysisSource.online);
-      expect(settings.localMoveTimeSeconds, 2);
+      expect(settings.localMoveTimeSeconds, 5);
       expect(settings.localMaxDepth, 16);
       expect(settings.localPonder, isFalse);
       expect(settings.boardThemeId, 'wood2');
@@ -145,10 +147,10 @@ void main() {
       expect(empty.serverUrl, 'ws://10.0.2.2:8787');
       expect(empty.accessKey, isEmpty);
       expect(empty.multipv, 3);
-      expect(empty.engineThreads, 1);
+      expect(empty.engineThreads, 4);
       expect(empty.engineHashMb, 64);
       expect(empty.analysisSource, AnalysisSource.online);
-      expect(empty.localMoveTimeSeconds, 2);
+      expect(empty.localMoveTimeSeconds, 5);
       expect(empty.localMaxDepth, 16);
       expect(empty.localPonder, isFalse);
       expect(empty.boardThemeId, 'wood2');
@@ -169,14 +171,25 @@ void main() {
       expect(partial.serverUrl, 'ws://server:8787');
       expect(partial.accessKey, isEmpty);
       expect(partial.multipv, 3);
-      expect(partial.engineThreads, 1);
+      expect(partial.engineThreads, 4);
       expect(partial.engineHashMb, 64);
       expect(partial.analysisSource, AnalysisSource.online);
-      expect(partial.localMoveTimeSeconds, 2);
+      expect(partial.localMoveTimeSeconds, 5);
       expect(partial.localMaxDepth, 16);
       expect(partial.localPonder, isFalse);
       expect(partial.boardThemeId, 'wood2');
       expect(partial.openingBookSettings.useCloudBook, isTrue);
+    });
+
+    test('production build migrates legacy debug server url to online url', () {
+      expect(
+        normalizeServerUrl(defaultDebugServerUrl, productBuild: true),
+        defaultOnlineServerUrl,
+      );
+      expect(
+        normalizeServerUrl('ws://custom.example/ws', productBuild: true),
+        'ws://custom.example/ws',
+      );
     });
 
     test(
@@ -243,11 +256,11 @@ void main() {
     test('migrates hidden or unknown board themes back to default theme', () {
       expect(
         AppSettings.fromJson({'boardThemeId': 'trial'}).boardThemeId,
-        'wood2',
+        'trial',
       );
       expect(
         AppSettings.fromJson({'boardThemeId': 'wood'}).boardThemeId,
-        'wood2',
+        'wood',
       );
       expect(
         AppSettings.fromJson({'boardThemeId': 'ink'}).boardThemeId,
@@ -266,6 +279,20 @@ void main() {
       });
 
       expect(settings.arrowColorValues, const [0xFFEF4444, 0xFF1D4ED8]);
+    });
+
+    test('normalizes removed local engine options to current minimums', () {
+      final settings = AppSettings.fromJson({
+        'engineThreads': 1,
+        'engineHashMb': 16,
+        'localMoveTimeSeconds': 2,
+        'localMaxDepth': 12,
+      });
+
+      expect(settings.engineThreads, 2);
+      expect(settings.engineHashMb, 32);
+      expect(settings.localMoveTimeSeconds, 5);
+      expect(settings.localMaxDepth, 16);
     });
   });
 }

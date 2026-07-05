@@ -18,6 +18,7 @@ class AnalysisController extends ChangeNotifier {
   AnalysisClient _client;
   StreamSubscription<ServerMessage>? _clientSubscription;
   var _connected = false;
+  String? _requestedFen;
   AnalysisState _state = AnalysisState.initial();
 
   AnalysisState get state => _state;
@@ -68,6 +69,7 @@ class AnalysisController extends ChangeNotifier {
   }
 
   void disable({bool keepAnalysisData = false}) {
+    _requestedFen = null;
     if (keepAnalysisData) {
       _setState(
         _state.copyWith(
@@ -124,6 +126,7 @@ class AnalysisController extends ChangeNotifier {
   }
 
   void startAnalysis(String fen) {
+    _requestedFen = fen;
     enable(fen);
     _client.startAnalysis(fen: fen, multipv: _state.multipv);
   }
@@ -147,6 +150,7 @@ class AnalysisController extends ChangeNotifier {
         errorText: null,
       ),
     );
+    _requestedFen = fen;
     _client.updatePosition(fen: fen);
   }
 
@@ -176,6 +180,7 @@ class AnalysisController extends ChangeNotifier {
     if (client is! PonderCapableAnalysisClient) {
       return;
     }
+    _requestedFen = fen;
     client.ponderHit(fen: fen);
     _setState(
       _state.copyWithAnalysisData(
@@ -278,6 +283,11 @@ class AnalysisController extends ChangeNotifier {
   }
 
   void _handleAnalysisUpdate(AnalysisUpdate message) {
+    final requestedFen = _requestedFen;
+    if (requestedFen != null && message.fen != requestedFen) {
+      return;
+    }
+
     final lines = _normalizeMateScores(
       message.lines.map(MoveLine.fromDto).toList(growable: false),
       message.fen,

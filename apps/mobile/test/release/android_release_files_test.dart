@@ -45,7 +45,7 @@ void main() {
       expect(manifest, contains('android:label="@string/app_name"'));
       expect(
         File('android/app/src/main/res/values/strings.xml').readAsStringSync(),
-        contains('<string name="app_name">\u5c0f\u9c7c\u8c61\u68cb</string>'),
+        contains('<string name="app_name">\u5f08\u8c61</string>'),
       );
     });
 
@@ -142,6 +142,43 @@ void main() {
       expect(docs, contains('keytool -genkeypair'));
       expect(docs, contains('android/key.properties'));
       expect(docs, contains('android:usesCleartextTraffic'));
+    });
+
+    test('provides a safe environment-driven one click deploy script', () {
+      final script = File(
+        '../../scripts/android-release/deploy_android_release.ps1',
+      );
+
+      expect(script.existsSync(), isTrue);
+
+      final content = script.readAsStringSync();
+      expect(content, contains('deploy_android_release.local.ps1'));
+      expect(content, contains(r'& $localConfigPath'));
+      expect(content, contains(r'$env:PIKAFISH_RELEASE_HOST'));
+      expect(content, contains(r'$env:PIKAFISH_RELEASE_USER'));
+      expect(content, contains(r'$env:PIKAFISH_RELEASE_SSH_KEY'));
+      expect(content, contains(r'$env:PIKAFISH_RELEASE_PUBLIC_BASE_URL'));
+      expect(content, contains(r'$env:PIKAFISH_RELEASE_NOTES'));
+      expect(content, contains(r'[switch]$DryRun'));
+      expect(content, contains('"--build-name"'));
+      expect(content, contains(r'$versionName'));
+      expect(content, contains('"--build-number"'));
+      expect(content, contains(r'$versionCode.ToString()'));
+      expect(content, contains('createAndroidReleaseManifestCli.js'));
+      expect(content, contains('/api/app-release/latest?platform=android'));
+      expect(content, contains('Test-AndroidReleaseEndpoint'));
+      expect(content, contains('Invoke-WebRequest'));
+      expect(content, isNot(contains('verifyAndroidReleaseCli.js')));
+      expect(content, contains('mkdir -p'));
+      expect(content, isNot(contains('Remove-Item')));
+      expect(content, isNot(contains(' rm ')));
+      expect(content, isNot(contains('scp://')));
+
+      final gitignore = File('../../.gitignore').readAsStringSync();
+      expect(
+        gitignore,
+        contains('scripts/android-release/deploy_android_release.local.ps1'),
+      );
     });
   });
 }

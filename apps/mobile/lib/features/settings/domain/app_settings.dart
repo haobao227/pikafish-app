@@ -2,7 +2,17 @@ import '../../board/domain/board_theme.dart';
 import '../../engine_play/domain/engine_play_settings.dart';
 import '../../opening_book/domain/opening_book_settings.dart';
 
+const defaultOnlineServerUrl = 'ws://121.37.117.12/ws';
+const defaultDebugServerUrl = 'ws://10.0.2.2:8787';
+const _productBuild = bool.fromEnvironment('dart.vm.product');
+const defaultServerUrl = _productBuild
+    ? defaultOnlineServerUrl
+    : defaultDebugServerUrl;
 const defaultArrowColorValues = <int>[0xFF2E7D32, 0xFF1D4ED8];
+const localEngineThreadOptions = <int>[2, 4, 6, 8];
+const localEngineHashMbOptions = <int>[32, 64, 128, 256];
+const localEngineMoveTimeSecondsOptions = <int>[5, 10, 0];
+const localEngineMaxDepthOptions = <int>[16, 20, 24, 0];
 
 enum AnalysisSource {
   online,
@@ -21,7 +31,7 @@ class AppSettings {
     required this.engineThreads,
     required this.engineHashMb,
     this.analysisSource = AnalysisSource.online,
-    this.localMoveTimeSeconds = 2,
+    this.localMoveTimeSeconds = 5,
     this.localMaxDepth = 16,
     this.localPonder = false,
     this.boardThemeId = defaultBoardThemeId,
@@ -37,13 +47,13 @@ class AppSettings {
   });
 
   const AppSettings.defaults()
-    : serverUrl = 'ws://10.0.2.2:8787',
+    : serverUrl = defaultServerUrl,
       accessKey = '',
       multipv = 3,
-      engineThreads = 1,
+      engineThreads = 4,
       engineHashMb = 64,
       analysisSource = AnalysisSource.online,
-      localMoveTimeSeconds = 2,
+      localMoveTimeSeconds = 5,
       localMaxDepth = 16,
       localPonder = false,
       boardThemeId = defaultBoardThemeId,
@@ -60,33 +70,39 @@ class AppSettings {
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     const defaults = AppSettings.defaults();
     return AppSettings(
-      serverUrl: _stringField(json, 'serverUrl', defaults.serverUrl),
+      serverUrl: normalizeServerUrl(
+        _stringField(json, 'serverUrl', defaults.serverUrl),
+      ),
       accessKey: _stringField(json, 'accessKey', defaults.accessKey),
       multipv: _multipvField(json, 'multipv', defaults.multipv),
-      engineThreads: _positiveIntegerField(
+      engineThreads: _localEngineOptionField(
         json,
         'engineThreads',
         defaults.engineThreads,
+        localEngineThreadOptions,
       ),
-      engineHashMb: _positiveIntegerField(
+      engineHashMb: _localEngineOptionField(
         json,
         'engineHashMb',
         defaults.engineHashMb,
+        localEngineHashMbOptions,
       ),
       analysisSource: _analysisSourceField(
         json,
         'analysisSource',
         defaults.analysisSource,
       ),
-      localMoveTimeSeconds: _nonNegativeIntegerField(
+      localMoveTimeSeconds: _localEngineOptionField(
         json,
         'localMoveTimeSeconds',
         defaults.localMoveTimeSeconds,
+        localEngineMoveTimeSecondsOptions,
       ),
-      localMaxDepth: _localMaxDepthField(
+      localMaxDepth: _localEngineOptionField(
         json,
         'localMaxDepth',
         defaults.localMaxDepth,
+        localEngineMaxDepthOptions,
       ),
       localPonder: _boolField(json, 'localPonder', defaults.localPonder),
       boardThemeId: normalizeBoardThemeId(
@@ -240,6 +256,17 @@ class AppSettings {
   }
 }
 
+String normalizeServerUrl(
+  String serverUrl, {
+  bool productBuild = _productBuild,
+}) {
+  final trimmed = serverUrl.trim();
+  if (productBuild && trimmed == defaultDebugServerUrl) {
+    return defaultOnlineServerUrl;
+  }
+  return trimmed;
+}
+
 String _stringField(Map<String, dynamic> json, String key, String fallback) {
   final value = json[key];
   if (value == null) {
@@ -296,7 +323,12 @@ int _boundedIntegerField(
   throw FormatException('Expected "$key" to be $min through $max');
 }
 
-int _positiveIntegerField(Map<String, dynamic> json, String key, int fallback) {
+int _localEngineOptionField(
+  Map<String, dynamic> json,
+  String key,
+  int fallback,
+  List<int> allowedValues,
+) {
   final value = json[key];
   if (value == null) {
     return fallback;
@@ -304,38 +336,13 @@ int _positiveIntegerField(Map<String, dynamic> json, String key, int fallback) {
   if (value is! int) {
     throw FormatException('Expected integer field "$key"');
   }
-  if (value > 0) {
+  if (value < 0) {
+    throw FormatException('Expected "$key" to be non-negative');
+  }
+  if (allowedValues.contains(value)) {
     return value;
   }
-  throw FormatException('Expected "$key" to be positive');
-}
-
-int _nonNegativeIntegerField(
-  Map<String, dynamic> json,
-  String key,
-  int fallback,
-) {
-  final value = json[key];
-  if (value == null) {
-    return fallback;
-  }
-  if (value is int && value >= 0) {
-    return value;
-  }
-  throw FormatException('Expected "$key" to be non-negative');
-}
-
-int _localMaxDepthField(Map<String, dynamic> json, String key, int fallback) {
-  final value = _nonNegativeIntegerField(json, key, fallback);
-  if (value == 0 ||
-      value == 8 ||
-      value == 12 ||
-      value == 16 ||
-      value == 20 ||
-      value == 24) {
-    return value;
-  }
-  throw FormatException('Expected "$key" to be 0, 8, 12, 16, 20, or 24');
+  return allowedValues.first;
 }
 
 bool _boolField(Map<String, dynamic> json, String key, bool fallback) {

@@ -1,24 +1,29 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../data/user_key_repository.dart';
 import '../domain/app_settings.dart';
 
 class AnalysisSettingsScreen extends StatefulWidget {
-  const AnalysisSettingsScreen({super.key, required this.initialSettings});
+  const AnalysisSettingsScreen({
+    super.key,
+    required this.initialSettings,
+    this.showServerUrlField = kDebugMode,
+  });
 
   final AppSettings initialSettings;
+  final bool showServerUrlField;
 
   @override
   State<AnalysisSettingsScreen> createState() => _AnalysisSettingsScreenState();
 }
 
 class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
+  static const _fixedCandidateMultipv = 3;
+
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _serverUrlController;
   late final TextEditingController _accessKeyController;
-  late final TextEditingController _engineThreadsController;
-  late final TextEditingController _engineHashMbController;
-  late var _multipv = widget.initialSettings.multipv;
   var _checkingKey = false;
   String? _keyCheckMessage;
   var _keyCheckOk = false;
@@ -27,22 +32,18 @@ class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
   void initState() {
     super.initState();
     final settings = widget.initialSettings;
-    _serverUrlController = TextEditingController(text: settings.serverUrl);
+    _serverUrlController = TextEditingController(
+      text: widget.showServerUrlField
+          ? settings.serverUrl
+          : defaultOnlineServerUrl,
+    );
     _accessKeyController = TextEditingController(text: settings.accessKey);
-    _engineThreadsController = TextEditingController(
-      text: settings.engineThreads.toString(),
-    );
-    _engineHashMbController = TextEditingController(
-      text: settings.engineHashMb.toString(),
-    );
   }
 
   @override
   void dispose() {
     _serverUrlController.dispose();
     _accessKeyController.dispose();
-    _engineThreadsController.dispose();
-    _engineHashMbController.dispose();
     super.dispose();
   }
 
@@ -63,18 +64,20 @@ class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
             children: [
               const _SectionTitle(text: '\u8054\u7f51\u6ce8\u518c'),
               const SizedBox(height: 12),
-              TextFormField(
-                key: const ValueKey('settings_server_url'),
-                controller: _serverUrlController,
-                keyboardType: TextInputType.url,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: '\u670d\u52a1\u5668\u5730\u5740',
-                  border: OutlineInputBorder(),
+              if (widget.showServerUrlField) ...[
+                TextFormField(
+                  key: const ValueKey('settings_server_url'),
+                  controller: _serverUrlController,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: '\u670d\u52a1\u5668\u5730\u5740',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: _validateServerUrl,
                 ),
-                validator: _validateServerUrl,
-              ),
-              const SizedBox(height: 12),
+                const SizedBox(height: 12),
+              ],
               TextFormField(
                 key: const ValueKey('settings_access_key'),
                 controller: _accessKeyController,
@@ -113,62 +116,6 @@ class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
                     ),
                 ],
               ),
-              const SizedBox(height: 24),
-              const _SectionTitle(text: '\u5019\u9009\u62db\u5206\u6790'),
-              const SizedBox(height: 12),
-              SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment(
-                    value: 1,
-                    icon: Icon(Icons.looks_one_outlined),
-                    label: Text('\u5355\u4e00\u6700\u4f73\u62db'),
-                  ),
-                  ButtonSegment(
-                    value: 3,
-                    icon: Icon(Icons.format_list_numbered_outlined),
-                    label: Text('\u591a\u5019\u9009\u62db'),
-                  ),
-                ],
-                selected: {_multipv == 1 ? 1 : 3},
-                onSelectionChanged: (selection) {
-                  setState(() => _multipv = selection.single);
-                },
-              ),
-              const SizedBox(height: 24),
-              const _SectionTitle(text: '\u5f15\u64ce\u53c2\u6570'),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      key: const ValueKey('settings_threads'),
-                      controller: _engineThreadsController,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Threads',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) =>
-                          _validatePositiveInteger(value, 'Threads'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      key: const ValueKey('settings_hash_mb'),
-                      controller: _engineHashMbController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Hash MB',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) =>
-                          _validatePositiveInteger(value, 'Hash MB'),
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
@@ -182,17 +129,16 @@ class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
     }
 
     final settings = widget.initialSettings.copyWith(
-      serverUrl: _serverUrlController.text.trim(),
+      serverUrl: _effectiveServerUrl(),
       accessKey: _accessKeyController.text.trim(),
-      multipv: _multipv,
-      engineThreads: int.parse(_engineThreadsController.text.trim()),
-      engineHashMb: int.parse(_engineHashMbController.text.trim()),
+      multipv: _fixedCandidateMultipv,
     );
     Navigator.of(context).pop(settings);
   }
 
   Future<void> _checkUserKey() async {
-    final serverUrlError = _validateServerUrl(_serverUrlController.text);
+    final serverUrl = _effectiveServerUrl();
+    final serverUrlError = _validateServerUrl(serverUrl);
     final accessKeyError = _validateAccessKey(_accessKeyController.text);
     if (serverUrlError != null || accessKeyError != null) {
       setState(() {
@@ -209,7 +155,7 @@ class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
 
     try {
       final result = await UserKeyRepository().check(
-        serverUrl: _serverUrlController.text,
+        serverUrl: serverUrl,
         userKey: _accessKeyController.text,
       );
       if (!mounted) {
@@ -236,6 +182,12 @@ class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
     }
   }
 
+  String _effectiveServerUrl() {
+    return widget.showServerUrlField
+        ? _serverUrlController.text.trim()
+        : defaultOnlineServerUrl;
+  }
+
   String? _validateServerUrl(String? value) {
     final uri = Uri.tryParse(value?.trim() ?? '');
     if (uri == null ||
@@ -249,14 +201,6 @@ class _AnalysisSettingsScreenState extends State<AnalysisSettingsScreen> {
   String? _validateAccessKey(String? value) {
     if ((value ?? '').trim().isEmpty) {
       return '用户 Key 不能为空';
-    }
-    return null;
-  }
-
-  String? _validatePositiveInteger(String? value, String label) {
-    final parsed = int.tryParse(value?.trim() ?? '');
-    if (parsed == null || parsed < 1) {
-      return '$label \u5fc5\u987b\u5927\u4e8e 0';
     }
     return null;
   }

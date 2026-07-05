@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pikafish_mobile/features/board/domain/board_theme.dart';
@@ -59,4 +62,67 @@ void main() {
     expect(segment.start.dy, closeTo(449.4444444446, 0.01));
     expect(segment.end.dy, closeTo(449.4444444446, 0.01));
   });
+
+  test('arrow geometry uses tapered shaft and notched tail', () {
+    final layout = XiangqiBoardLayout.fromSize(const Size(432, 472));
+    const arrow = BoardArrow(from: BoardSquare(1, 7), to: BoardSquare(6, 7));
+
+    final geometry = BoardPainter.arrowGeometryForTest(layout, arrow);
+
+    expect(geometry.end, layout.intersection(6, 7));
+    expect(geometry.start.dy, closeTo(layout.intersection(1, 7).dy, 0.01));
+    expect(geometry.tailNotch.dx, greaterThan(geometry.start.dx));
+    expect(geometry.tailLeft.dx, closeTo(geometry.start.dx, 0.01));
+    expect(geometry.tailRight.dx, closeTo(geometry.start.dx, 0.01));
+    expect(geometry.tailLeft.dy, greaterThan(geometry.tailNotch.dy));
+    expect(geometry.tailRight.dy, lessThan(geometry.tailNotch.dy));
+    expect(
+      (geometry.tailNotch - geometry.start).distance,
+      lessThan(layout.cellSize * 0.14),
+    );
+
+    final shaftStartWidth =
+        (geometry.shaftStartLeft - geometry.shaftStartRight).distance;
+    final shaftEndWidth =
+        (geometry.shaftEndLeft - geometry.shaftEndRight).distance;
+    expect(shaftEndWidth, lessThan(shaftStartWidth));
+  });
+
+  test(
+    'arrow painter does not draw darker outline outside filled shape',
+    () async {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      const size = Size(432, 472);
+
+      const painter = BoardPainter(
+        drawBoard: false,
+        arrows: [
+          BoardArrow(
+            from: BoardSquare(1, 7),
+            to: BoardSquare(6, 7),
+            color: Color(0xFF4C5CDE),
+          ),
+        ],
+      );
+
+      painter.paint(canvas, size);
+      final image = await recorder.endRecording().toImage(
+        size.width.toInt(),
+        size.height.toInt(),
+      );
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+
+      expect(_pixelAlpha(bytes!, x: 150, y: 331, width: size.width.toInt()), 0);
+    },
+  );
+}
+
+int _pixelAlpha(
+  ByteData bytes, {
+  required int x,
+  required int y,
+  required int width,
+}) {
+  return bytes.getUint8(((y * width) + x) * 4 + 3);
 }

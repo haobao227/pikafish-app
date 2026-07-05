@@ -13,7 +13,7 @@ void main() {
       ),
     );
 
-    expect(find.text('小鱼象棋'), findsOneWidget);
+    expect(find.text('弈象'), findsOneWidget);
     expect(find.text('正在加载'), findsOneWidget);
     expect(find.text('主界面'), findsNothing);
 
@@ -21,7 +21,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('主界面'), findsOneWidget);
-    expect(find.text('小鱼象棋'), findsNothing);
+    expect(find.text('弈象'), findsNothing);
     expect(find.text('正在加载'), findsNothing);
   });
 }

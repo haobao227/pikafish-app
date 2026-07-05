@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pikafish_mobile/features/analysis/domain/analysis_score.dart';
 import 'package:pikafish_mobile/features/analysis/domain/analysis_state.dart';
 import 'package:pikafish_mobile/features/analysis/domain/move_line.dart';
 import 'package:pikafish_mobile/features/analysis/presentation/analysis_panel.dart';
@@ -224,7 +225,9 @@ void main() {
     expect(find.byKey(const ValueKey('analysis_move_list')), findsOneWidget);
     expect(find.textContaining('\u6df1\u5ea6: 40'), findsWidgets);
     expect(
-      find.text('\u6df1\u5ea6: 40  \u5206\u6570: 89  6.1\u79d2  nps: 49,686K'),
+      find.text(
+        '\u6df1\u5ea6: 40  \u5206\u6570: 89  \u7565\u4f18  6.1\u79d2  nps: 49,686K',
+      ),
       findsOneWidget,
     );
     expect(find.textContaining('\u5206\u6570: 89'), findsWidgets);
@@ -235,6 +238,53 @@ void main() {
     expect(find.textContaining('\u70ae\u4e8c\u5e73\u4e94'), findsOneWidget);
     expect(find.textContaining('\u5352\uff13\u8fdb\uff11'), findsOneWidget);
     expect(find.textContaining('\u70ae\u516b\u5e73\u4e03'), findsNothing);
+  });
+
+  testWidgets('black score perspective inverts summary score and judgement', (
+    tester,
+  ) async {
+    final state = AnalysisState.initial().copyWithAnalysisData(
+      enabled: true,
+      connection: AnalysisConnectionState.analyzing,
+      depth: 24,
+      elapsedMs: 5300,
+      nps: 3932000,
+      lines: [
+        MoveLine(
+          multipv: 1,
+          depth: 24,
+          scoreCp: 324,
+          pv: const ['h2e2'],
+          pvCn: const ['炮二平五'],
+          arrows: const [],
+          raw: 'info depth 24 multipv 1 score cp 324 pv h2e2',
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 390,
+            height: 320,
+            child: AnalysisPanel(
+              state: state,
+              compact: true,
+              scorePerspective: AnalysisScorePerspective.black,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('分数: -324  大劣'), findsOneWidget);
+    final summaryFinder = find.descendant(
+      of: find.byKey(const ValueKey('analysis_log_line_0')),
+      matching: find.textContaining('分数: -324  大劣'),
+    );
+    final summary = tester.widget<Text>(summaryFinder);
+    expect(summary.style?.color, const Color(0xFFD11A1A));
   });
 
   testWidgets('mate scores display as fixed numeric scores', (tester) async {
@@ -283,8 +333,14 @@ void main() {
     );
 
     expect(find.textContaining('Mate'), findsNothing);
-    expect(find.textContaining('\u5206\u6570: 31999'), findsWidgets);
-    expect(find.textContaining('\u5206\u6570: -31999'), findsOneWidget);
+    expect(
+      find.textContaining('\u5206\u6570: 31999  \u80dc\u52bf'),
+      findsWidgets,
+    );
+    expect(
+      find.textContaining('\u5206\u6570: -31999  \u8d25\u52bf'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('\u5bfc\u822a'));
     await tester.pump();
@@ -468,7 +524,7 @@ void main() {
 
     final summaryFinder = find.descendant(
       of: find.byKey(const ValueKey('analysis_log_line_0')),
-      matching: find.text('深度: 20  分数: -1520  2.9秒  nps: 940K'),
+      matching: find.text('深度: 20  分数: -1520  败势  2.9秒  nps: 940K'),
     );
 
     final summary = tester.widget<Text>(summaryFinder);

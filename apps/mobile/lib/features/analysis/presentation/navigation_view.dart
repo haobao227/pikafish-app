@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 
+import '../domain/analysis_score.dart';
 import '../domain/analysis_state.dart';
 import '../domain/move_line.dart';
 import 'analysis_view_common.dart';
 
 class NavigationView extends StatelessWidget {
-  const NavigationView({super.key, required this.state});
+  const NavigationView({
+    super.key,
+    required this.state,
+    this.scorePerspective = AnalysisScorePerspective.red,
+  });
 
   final AnalysisState state;
+  final AnalysisScorePerspective scorePerspective;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +30,7 @@ class NavigationView extends StatelessWidget {
               children: [
                 if (bestLine != null)
                   Text(
-                    '${_scoreLabel(bestLine)}  \u6df1 ${bestLine.depth}',
+                    '${_scoreLabel(bestLine, scorePerspective)}  \u6df1 ${bestLine.depth}',
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -56,6 +62,10 @@ String _principalVariation(MoveLine? line) {
   return line.pv.join('  ');
 }
 
-String _scoreLabel(MoveLine line) {
-  return formatAnalysisScore(scoreCp: line.scoreCp, mate: line.mate);
+String _scoreLabel(MoveLine line, AnalysisScorePerspective scorePerspective) {
+  return formatAnalysisScore(
+    scoreCp: line.scoreCp,
+    mate: line.mate,
+    perspective: scorePerspective,
+  );
 }

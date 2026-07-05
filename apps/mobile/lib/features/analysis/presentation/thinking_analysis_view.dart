@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../domain/analysis_score.dart';
 import '../domain/analysis_state.dart';
 import 'move_line_tile.dart';
 
@@ -12,12 +13,14 @@ class ThinkingAnalysisView extends StatelessWidget {
     this.hideScore = false,
     this.hideThinkingDetails = false,
     this.maxThinkingMoveCount = 8,
+    this.scorePerspective = AnalysisScorePerspective.red,
   });
 
   final AnalysisState state;
   final bool hideScore;
   final bool hideThinkingDetails;
   final int maxThinkingMoveCount;
+  final AnalysisScorePerspective scorePerspective;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +53,7 @@ class ThinkingAnalysisView extends StatelessWidget {
                   hideScore: hideScore,
                   hideThinkingDetails: hideThinkingDetails,
                   maxMoveCount: maxThinkingMoveCount,
+                  scorePerspective: scorePerspective,
                 );
               },
             ),

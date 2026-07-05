@@ -351,6 +351,29 @@ void main() {
       expect(controller.state.errorText, isNull);
     });
 
+    test('ignores stale analysis updates for previous fen after moving', () {
+      final client = _FakeAnalysisClient();
+      final controller = AnalysisController(client: client);
+      addTearDown(controller.dispose);
+
+      controller.startAnalysis(_fenA);
+      controller.handleServerMessage(_updateWithMetrics(_fenA));
+      controller.updatePosition(_fenB);
+
+      controller.handleServerMessage(_updateWithMetrics(_fenA));
+
+      expect(controller.state.currentFen, _fenB);
+      expect(controller.state.depth, isNull);
+      expect(controller.state.elapsedMs, isNull);
+      expect(controller.state.lines, isEmpty);
+
+      controller.handleServerMessage(_updateWithMetrics(_fenB));
+
+      expect(controller.state.currentFen, _fenB);
+      expect(controller.state.lines, hasLength(1));
+      expect(controller.state.depth, 18);
+    });
+
     test('subscribes to client messages after connecting', () async {
       final client = _FakeAnalysisClient();
       final controller = AnalysisController(client: client);

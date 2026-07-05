@@ -5,8 +5,16 @@ import '../domain/analysis_score.dart';
 const analysisMetricBlue = Color(0xFF0611A8);
 const analysisMetricRed = Color(0xFFD11A1A);
 
-Color analysisScoreColor({int? scoreCp, int? mate}) {
-  final displayScoreCp = analysisDisplayScoreCp(scoreCp: scoreCp, mate: mate);
+Color analysisScoreColor({
+  int? scoreCp,
+  int? mate,
+  AnalysisScorePerspective perspective = AnalysisScorePerspective.red,
+}) {
+  final displayScoreCp = analysisDisplayScoreCp(
+    scoreCp: scoreCp,
+    mate: mate,
+    perspective: perspective,
+  );
   if (displayScoreCp != null && displayScoreCp < 0) {
     return analysisMetricRed;
   }
@@ -71,8 +79,16 @@ String formatScoreCp(int scoreCp) {
   return '$scoreCp';
 }
 
-String formatAnalysisScore({int? scoreCp, int? mate}) {
-  final displayScoreCp = analysisDisplayScoreCp(scoreCp: scoreCp, mate: mate);
+String formatAnalysisScore({
+  int? scoreCp,
+  int? mate,
+  AnalysisScorePerspective perspective = AnalysisScorePerspective.red,
+}) {
+  final displayScoreCp = analysisDisplayScoreCp(
+    scoreCp: scoreCp,
+    mate: mate,
+    perspective: perspective,
+  );
   return displayScoreCp == null ? '--' : formatScoreCp(displayScoreCp);
 }
 

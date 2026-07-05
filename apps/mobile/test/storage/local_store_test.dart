@@ -17,10 +17,10 @@ void main() {
       expect(settings.serverUrl, 'ws://10.0.2.2:8787');
       expect(settings.accessKey, isEmpty);
       expect(settings.multipv, 3);
-      expect(settings.engineThreads, 1);
+      expect(settings.engineThreads, 4);
       expect(settings.engineHashMb, 64);
       expect(settings.analysisSource, AnalysisSource.online);
-      expect(settings.localMoveTimeSeconds, 2);
+      expect(settings.localMoveTimeSeconds, 5);
       expect(settings.localMaxDepth, 16);
       expect(settings.localPonder, isFalse);
     });

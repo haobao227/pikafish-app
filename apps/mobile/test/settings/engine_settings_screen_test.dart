@@ -90,13 +90,23 @@ void main() {
 
     await tester.tap(find.text('本地引擎'));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('local_engine_threads_1')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('local_engine_threads_6')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('local_engine_threads_8')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('local_engine_hash_mb_16')), findsNothing);
     expect(
       find.byKey(const ValueKey('local_engine_move_time_seconds_1')),
       findsNothing,
     );
     expect(
       find.byKey(const ValueKey('local_engine_move_time_seconds_2')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.byKey(const ValueKey('local_engine_max_depth_8')),
@@ -104,7 +114,7 @@ void main() {
     );
     expect(
       find.byKey(const ValueKey('local_engine_max_depth_12')),
-      findsOneWidget,
+      findsNothing,
     );
 
     await tester.tap(find.byKey(const ValueKey('local_engine_threads_2')));
@@ -132,5 +142,54 @@ void main() {
     expect(saved?.localMaxDepth, 20);
     expect(saved?.multipv, const AppSettings.defaults().multipv);
     expect(saved?.localPonder, isTrue);
+  });
+
+  testWidgets('normalizes legacy local engine selections on save', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 900));
+    addTearDown(() async {
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    AppSettings? saved;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            return ElevatedButton(
+              onPressed: () async {
+                saved = await Navigator.of(context).push<AppSettings>(
+                  MaterialPageRoute(
+                    builder: (context) => EngineSettingsScreen(
+                      initialSettings: const AppSettings.defaults().copyWith(
+                        analysisSource: AnalysisSource.local,
+                        engineThreads: 1,
+                        engineHashMb: 16,
+                        localMoveTimeSeconds: 2,
+                        localMaxDepth: 12,
+                      ),
+                    ),
+                  ),
+                );
+              },
+              child: const Text('open legacy'),
+            );
+          },
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open legacy'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('保存设置'));
+    await tester.pumpAndSettle();
+
+    expect(saved?.analysisSource, AnalysisSource.local);
+    expect(saved?.engineThreads, 2);
+    expect(saved?.engineHashMb, 32);
+    expect(saved?.localMoveTimeSeconds, 5);
+    expect(saved?.localMaxDepth, 16);
   });
 }

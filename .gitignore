@@ -10,6 +10,7 @@ Thumbs.db
 !.env.example
 *.key
 *.pem
+scripts/android-release/deploy_android_release.local.ps1
 
 # Server runtime data and generated local state
 server/data/admin/access-keys.json
